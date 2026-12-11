@@ -130,3 +130,7 @@ This is a development roadmap, not a claim that these features are already avail
 - [Security and vulnerability reporting](SECURITY.md)
 - [Report a problem or request a feature](https://github.com/amirhossin1395/AHM-Browser/issues)
 - [View automated builds](https://github.com/amirhossin1395/AHM-Browser/actions)
+
+## ابزارهای داخلی AHM
+در پنل **آزمایشگاه ابزارهای AHM**، نسخه دسکتاپ شامل QR Code Studio با خروجی PNG، آزمون زمان پاسخ HTTP/HTTPS و DNS Lookup است. Android نیز ابزار ساخت و ذخیره QR، آزمون زمان پاسخ HTTP/HTTPS و بررسی DNS سیستم را دارد. آزمون تأخیر، ICMP ping نیست و زمان پاسخ درخواست HTTP HEAD را گزارش می‌کند.
+
