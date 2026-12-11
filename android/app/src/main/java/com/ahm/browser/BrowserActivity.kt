@@ -13,6 +13,7 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.InetAddress
+import org.json.JSONObject
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -105,6 +106,8 @@ class BrowserActivity : Activity() {
         }
         root.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         root.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        val weather = button("آب‌وهوای شهر  •  © 2026") { showWeather() }
+        root.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
             text = "AHM Browser 1.00 ULTRA  •  © 2026 AHM Browser"
@@ -141,6 +144,95 @@ class BrowserActivity : Activity() {
             }.show()
     }
 
+
+
+    // IP-based city detection is approximate, opt-in on each launch, and editable.
+    // The IP lookup provider receives the network IP; no GPS permission is requested.
+    private fun showWeather() {
+        val prefs = getSharedPreferences("ahm_weather", MODE_PRIVATE)
+        val city = EditText(this).apply {
+            hint = "نام شهر"
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+            setText(prefs.getString("city", "") ?: "")
+        }
+        val result = TextView(this).apply {
+            setTextColor(0xFFDCEAFF.toInt())
+            textSize = 14f
+            text = "شهر را وارد کن یا با IP به‌صورت تقریبی تشخیص بده."
+            setPadding(0, dp(10), 0, dp(8))
+        }
+        val detect = Button(this).apply { text = "تشخیص شهر از IP"; isAllCaps = false }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(12), dp(18), dp(8))
+            addView(city); addView(detect); addView(result)
+        }
+        fun getText(url: String): String {
+            val connection = URL(url).openConnection() as java.net.HttpURLConnection
+            connection.connectTimeout = 8000; connection.readTimeout = 8000
+            connection.setRequestProperty("Accept", "application/json")
+            return try { connection.inputStream.bufferedReader().use { it.readText() } }
+            finally { connection.disconnect() }
+        }
+        fun fetchForecast(name: String) {
+            val selected = name.trim()
+            if (selected.isBlank() || selected.length > 80) { city.error = "نام شهر را وارد کن"; return }
+            result.text = "در حال دریافت آب‌وهوا…"
+            thread {
+                val output = try {
+                    val geo = JSONObject(getText("https://geocoding-api.open-meteo.com/v1/search?name=" + Uri.encode(selected) + "&count=1&language=fa&format=json"))
+                    val places = geo.optJSONArray("results") ?: throw Exception("شهر پیدا نشد.")
+                    if (places.length() == 0) throw Exception("این شهر پیدا نشد.")
+                    val place = places.getJSONObject(0)
+                    val lat = place.getDouble("latitude"); val lon = place.getDouble("longitude")
+                    val query = "https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=auto"
+                    val current = JSONObject(getText(query)).getJSONObject("current")
+                    val code = current.optInt("weather_code")
+                    val description = when (code) {
+                        0 -> "آسمان صاف"; 1 -> "عمدتاً صاف"; 2 -> "نیمه‌ابری"; 3 -> "ابری"
+                        45, 48 -> "مه"; 51, 53, 55 -> "نم‌نم باران"; 61, 63, 65 -> "باران"
+                        71, 73, 75 -> "برف"; 80, 81, 82 -> "رگبار"; 95, 96, 99 -> "رعدوبرق"
+                        else -> "وضعیت متغیر"
+                    }
+                    val label = listOf(place.optString("name"), place.optString("admin1"), place.optString("country")).filter { it.isNotBlank() }.joinToString("، ")
+                    prefs.edit().putString("city", place.optString("name")).apply()
+                    city.setText(place.optString("name"))
+                    "$label\n$description\nدما: ${current.optDouble("temperature_2m")}°C • احساس‌شده: ${current.optDouble("apparent_temperature")}°C\nرطوبت: ${current.optInt("relative_humidity_2m")}٪ • باد: ${current.optDouble("wind_speed_10m")} km/h\nزمان داده: ${current.optString("time")}"
+                } catch (e: Exception) { "دریافت آب‌وهوا ناموفق بود: ${e.message}" }
+                runOnUiThread { result.text = output }
+            }
+        }
+        detect.setOnClickListener {
+            result.text = "در حال تشخیص تقریبی شهر از IP…"
+            thread {
+                val detected = try {
+                    val data = JSONObject(getText("https://ipapi.co/json/"))
+                    val name = data.optString("city")
+                    if (name.isBlank()) throw Exception("شهر از IP قابل تشخیص نیست.")
+                    name
+                } catch (e: Exception) { "" }
+                runOnUiThread {
+                    if (detected.isBlank()) result.text = "تشخیص IP ناموفق بود؛ شهر را دستی وارد کن."
+                    else { city.setText(detected); fetchForecast(detected) }
+                }
+            }
+        }
+        AlertDialog.Builder(this).setTitle("AHM Weather • © 2026").setView(content)
+            .setNegativeButton("بستن", null).setPositiveButton("نمایش آب‌وهوا", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val value = city.text.toString()
+                        prefs.edit().putString("city", value).apply()
+                        fetchForecast(value)
+                    }
+                }
+                dialog.show()
+            }
+        if (city.text.isNullOrBlank()) detect.performClick()
+        else fetchForecast(city.text.toString())
+    }
 
     private fun showInternalTools() {
         val options = arrayOf("ساخت QR Code", "تست تأخیر HTTP/HTTPS", "بررسی DNS دامنه")
