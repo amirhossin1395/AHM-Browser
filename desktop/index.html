@@ -34,8 +34,10 @@
       <button id="tool-ping-tab" type="button" data-i18n="pingTitle">AHM Ping Lab</button><button id="tool-dns-tab" type="button" data-i18n="dnsTitle">DNS Lookup</button>
     </div>
     <section id="qr-tool">
-      <label for="qr-input" data-i18n="qrInput">متن یا لینک برای ساخت QR</label>
-      <textarea id="qr-input" rows="3" maxlength="2000" placeholder="https://example.com"></textarea>
+      <label for="qr-format" data-i18n="qrFormat">نوع QR</label><select id="qr-format"><option value="text" data-i18n="qrText">متن یا لینک</option><option value="wifi" data-i18n="qrWifi">اتصال Wi-Fi</option></select>
+      <div id="qr-text-fields"><label for="qr-input" data-i18n="qrInput">متن یا لینک برای ساخت QR</label>
+      <textarea id="qr-input" rows="3" maxlength="2000" placeholder="https://example.com"></textarea></div>
+      <div id="qr-wifi-fields" hidden><label for="qr-wifi-ssid" data-i18n="qrSsid">نام شبکه Wi-Fi</label><input id="qr-wifi-ssid" maxlength="100"><label for="qr-wifi-password" data-i18n="qrWifiPassword">رمز Wi-Fi</label><input id="qr-wifi-password" type="password" maxlength="100"><label for="qr-wifi-security" data-i18n="qrWifiSecurity">امنیت شبکه</label><select id="qr-wifi-security"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">بدون رمز</option></select></div>
       <div class="tool-actions"><button id="qr-generate" type="button" data-i18n="qrGenerate">ساخت QR</button><button id="qr-download" type="button" disabled data-i18n="qrDownload">ذخیره PNG</button></div>
       <img id="qr-image" alt="QR code preview" hidden>
       <p id="qr-status" role="status" aria-live="polite"></p>
