@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, shell, safeStorage, net } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -6,7 +6,9 @@ const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, pwaRegistryPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, pwaRegistryPath, proxySettingsPath, proxyAuthPath, coreProcess;
+let proxyAuth = null;
+let proxySettings = { mode: "system", type: "http", host: "", port: 8080, bypass: "" };
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
@@ -183,7 +185,83 @@ function requestGoCore(method, params = {}) {
   });
 }
 
+
+function validateProxySettings(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("تنظیمات پروکسی معتبر نیست.");
+  const mode = ["system", "direct", "custom"].includes(input.mode) ? input.mode : "system";
+  if (mode !== "custom") return { mode, type: "http", host: "", port: 8080, bypass: "" };
+  const type = ["http", "https", "socks4", "socks5"].includes(input.type) ? input.type : "";
+  const host = typeof input.host === "string" ? input.host.trim() : "";
+  const port = Number(input.port);
+  if (!type || !host || host.length > 253 || !Number.isInteger(port) || port < 1 || port > 65535 ||
+      /[\s/@?#;]/.test(host) || host.includes("://")) throw new Error("نوع، میزبان یا پورت پروکسی معتبر نیست.");
+  let parsed;
+  try { parsed = new URL(type + "://" + host + ":" + port); } catch { throw new Error("نشانی میزبان پروکسی معتبر نیست."); }
+  if (!parsed.hostname || parsed.pathname !== "/" || parsed.username || parsed.password) throw new Error("میزبان پروکسی معتبر نیست.");
+  const bypass = typeof input.bypass === "string" ? input.bypass.trim() : "";
+  if (bypass.length > 1024 || /[\r\n]/.test(bypass)) throw new Error("فهرست استثناهای پروکسی بیش از حد یا نامعتبر است.");
+  return { mode, type, host, port, bypass };
+}
+async function persistProxySettings() {
+  const temp = proxySettingsPath + ".tmp";
+  await fs.writeFile(temp, JSON.stringify(proxySettings, null, 2), { mode: 0o600 });
+  await fs.rename(temp, proxySettingsPath);
+}
+async function persistProxyCredentials(username, password) {
+  proxyAuth = username && password ? { username, password } : null;
+  if (!proxyAuth) { await fs.rm(proxyAuthPath, { force: true }); return false; }
+  if (!safeStorage.isEncryptionAvailable()) { await fs.rm(proxyAuthPath, { force: true }); return false; }
+  const encrypted = safeStorage.encryptString(JSON.stringify(proxyAuth)).toString("base64");
+  const temp = proxyAuthPath + ".tmp";
+  await fs.writeFile(temp, encrypted, { mode: 0o600 });
+  await fs.rename(temp, proxyAuthPath);
+  return true;
+}
+async function restoreProxyCredentials() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return;
+    const encrypted = await fs.readFile(proxyAuthPath, "utf8");
+    const value = JSON.parse(safeStorage.decryptString(Buffer.from(encrypted, "base64")));
+    if (value && typeof value.username === "string" && typeof value.password === "string") proxyAuth = value;
+  } catch { proxyAuth = null; }
+}
+async function applyProxySettings(settings) {
+  proxySettings = validateProxySettings(settings);
+  if (proxySettings.mode === "custom") {
+    await browserSession.setProxy({
+      proxyRules: proxySettings.type + "://" + proxySettings.host + ":" + proxySettings.port,
+      proxyBypassRules: proxySettings.bypass ? proxySettings.bypass.split(/[;,]/).map(x => x.trim()).filter(Boolean).join(";") : ""
+    });
+  } else await browserSession.setProxy({ mode: proxySettings.mode });
+  return { ...proxySettings, authConfigured: !!proxyAuth };
+}
+function testProxyConnection() {
+  return new Promise((resolve, reject) => {
+    const request = net.request({ method: "HEAD", url: "https://example.com/", session: browserSession });
+    const timer = setTimeout(() => { request.abort(); reject(new Error("مهلت آزمون اتصال پروکسی تمام شد.")); }, 12000);
+    request.on("response", response => { clearTimeout(timer); response.resume(); resolve({ connected: true, statusCode: response.statusCode }); });
+    request.on("error", error => { clearTimeout(timer); reject(new Error("اتصال از مسیر پروکسی ناموفق بود: " + error.message)); });
+    request.end();
+  });
+}
+
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:proxy:get", event => { assertTrustedUi(event); return { ...proxySettings, authConfigured: !!proxyAuth }; });
+  ipcMain.handle("ahm:proxy:set", async (event, input) => {
+    assertTrustedUi(event);
+    const next = validateProxySettings(input);
+    if (next.mode !== "custom") await persistProxyCredentials("", "");
+    else if (input.keepExistingAuth !== true) {
+      const username = typeof input.username === "string" ? input.username.trim() : "";
+      const password = typeof input.password === "string" ? input.password : "";
+      if (!!username !== !!password) throw new Error("برای احراز هویت، نام کاربری و گذرواژه را هر دو وارد کن.");
+      await persistProxyCredentials(username, password);
+    }
+    await applyProxySettings(next);
+    await persistProxySettings();
+    return { ...proxySettings, authConfigured: !!proxyAuth, authPersisted: !!proxyAuth && safeStorage.isEncryptionAvailable() };
+  });
+  ipcMain.handle("ahm:proxy:test", async event => { assertTrustedUi(event); return testProxyConnection(); });
   ipcMain.handle("ahm:repository:open", async event => {
     assertTrustedUi(event);
     await shell.openExternal("https://github.com/amirhossin1395/AHM-Browser");
@@ -336,9 +414,18 @@ app.whenReady().then(async () => {
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
   pwaRegistryPath = path.join(app.getPath("userData"), "installed-pwas.json");
+  proxySettingsPath = path.join(app.getPath("userData"), "proxy-settings.json");
+  proxyAuthPath = path.join(app.getPath("userData"), "proxy-auth.enc");
+  try { proxySettings = validateProxySettings(JSON.parse(await fs.readFile(proxySettingsPath, "utf8"))); } catch { proxySettings = { mode: "system", type: "http", host: "", port: 8080, bypass: "" }; }
+  await restoreProxyCredentials();
   configureSecurity();
+  app.on("login", (event, _webContents, details, _authInfo, callback) => {
+    if (!details || !details.isProxy || !proxyAuth) return;
+    event.preventDefault();
+    callback(proxyAuth.username, proxyAuth.password);
+  });
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); await registerPwaIpc(); await restoreExtensions(); createWindow();
+  await applyProxySettings(proxySettings); registerExtensionIpc(); await registerPwaIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
