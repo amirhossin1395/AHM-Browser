@@ -78,7 +78,7 @@ function setSecurity(url) {
 }
 let lastHistoryURL = "";
 function recordHistory(url, title = "") {
-  if (!/^https?:\\/\\//i.test(url) || url === lastHistoryURL) return;
+  if (!(url.startsWith("https://") || url.startsWith("http://")) || url === lastHistoryURL) return;
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
@@ -101,7 +101,7 @@ view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity
 view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
 document.getElementById("save-bookmark").addEventListener("click",async()=>{
   const url=view.getURL();
-  if(!/^https?:\\/\\//i.test(url)){securityStatus.textContent=t("secureNote");return;}
+  if(!(url.startsWith("https://")||url.startsWith("http://"))){securityStatus.textContent=t("secureNote");return;}
   try{await window.ahmBrowser.core.request("bookmarks.add",{title:document.title.split(" — ")[0]||new URL(url).hostname,url});securityStatus.textContent="★ "+t("saveBookmark");}
   catch(error){securityStatus.textContent=error.message;}
 });
