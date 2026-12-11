@@ -424,7 +424,7 @@ function createWindow() {
   mainWindow.loadFile("index.html");
 }
 
-const HIGH_RISK_DOWNLOAD_EXTENSIONS = new Set([".exe",".msi",".dll",".scr",".com",".bat",".cmd",".ps1",".vbs",".js",".jar",".apk",".deb",".rpm",".appimage",".dmg",".pkg",".sh",".iso"]);
+const HIGH_RISK_DOWNLOAD_EXTENSIONS = new Set([".exe",".msi",".dll",".scr",".com",".bat",".cmd",".ps1",".vbs",".js",".jar",".apk",".deb",".rpm",".appimage",".dmg",".pkg",".sh",".iso",".zip",".7z",".rar",".tar",".gz",".xz"]);
 async function hashDownloadedFile(filePath) {
   const stat = await fs.lstat(filePath);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("فایل دانلودشده یک فایل عادی نیست.");
