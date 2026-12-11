@@ -375,7 +375,7 @@ async function registerPwaIpc() {
 
     const pwaWindow = new BrowserWindow({
       width: 1120, height: 780, minWidth: 420, minHeight: 560,
-      title: name, backgroundColor: "#080d18", autoHideMenuBar: true,
+      title: name + " — AHM Browser © 2026", backgroundColor: "#080d18", autoHideMenuBar: true,
       webPreferences: {
         partition: "persist:ahm-default", contextIsolation: true,
         nodeIntegration: false, sandbox: true, webSecurity: true,
@@ -394,7 +394,7 @@ async function registerPwaIpc() {
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
-    backgroundColor: "#080d18", title: "AHM Browser",
+    backgroundColor: "#080d18", title: "AHM Browser © 2026",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true,
       nodeIntegration: false, sandbox: true, webviewTag: true, webSecurity: true,
