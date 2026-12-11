@@ -32,7 +32,7 @@ bool valid_port(std::string_view port) noexcept {
 // Deliberately a conservative pre-filter, not a standards-complete URL parser.
 // The production Chromium adapter must parse/canonicalize with Chromium GURL.
 bool valid_authority(std::string_view authority) noexcept {
-        authority.find(static_cast<char>(92)) != std::string_view::npos ||
+    if (authority.empty() || authority.find('@') != std::string_view::npos ||
         authority.find(static_cast<char>(92)) != std::string_view::npos ||
         authority.find('%') != std::string_view::npos) {
         return false;
@@ -50,7 +50,7 @@ bool valid_authority(std::string_view authority) noexcept {
         return suffix.empty() || (suffix.front() == ':' && valid_port(suffix.substr(1)));
     }
 
-        authority.find(static_cast<char>(92)) != std::string_view::npos ||
+    if (authority.find('[') != std::string_view::npos ||
         authority.find(']') != std::string_view::npos) return false;
 
     const auto colon = authority.rfind(':');
