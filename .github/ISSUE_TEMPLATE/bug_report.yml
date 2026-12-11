@@ -1,0 +1,45 @@
+name: گزارش اشکال
+description: یک مشکل قابل بازتولید در AHM Browser را گزارش کنید.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: platform
+    attributes:
+      label: سیستم‌عامل
+      placeholder: Windows 11 / Ubuntu 24.04 / Android 14
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: نسخهٔ AHM Browser
+      placeholder: 1.0.0
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل بازتولید
+      description: قدم‌به‌قدم بنویسید چه کاری انجام دادید.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: نتیجهٔ مورد انتظار
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: نتیجهٔ واقعی و پیام خطا
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: بررسی حریم خصوصی
+      options:
+        - label: رمز، کوکی، توکن یا اطلاعات شخصی را در گزارش قرار نداده‌ام.
+          required: true

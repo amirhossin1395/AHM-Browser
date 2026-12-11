@@ -1,161 +1,106 @@
-# AHM Browser ULTRA 1.0.0
-
-<p align="center"><strong>One browser. Three platforms. One version.</strong><br>Windows 10/11 · Linux · Android</p>
-
-**زبان / Language:** فارسی | [English](#english)
+<div align="center">
+  <img src="assets/brand/ahm-browser-logo.jpg" width="180" alt="لوگوی رسمی AHM Browser">
+  <h1>AHM Browser</h1>
+  <p><strong>یک مرورگر، سه پلتفرم، یک نسخهٔ واحد</strong></p>
+  <p>Windows 10/11 · Linux · Android</p>
+  <p><a href="#فارسی">فارسی</a> · <a href="#english">English</a></p>
+</div>
 
 ---
 
-# فارسی
+## فارسی
 
-## نسخه اول واحد
+**AHM Browser** پروژهٔ مرورگر اختصاصی AHM است. نام رسمی محصول فقط **AHM Browser** است؛ «ULTRA» بخشی از نام محصول نیست.
 
-**AHM Browser ULTRA 1.0.0** خط محصول واحد AHM برای ویندوز، لینوکس و اندروید است. شماره نسخه در همه خروجی‌ها یکسان نگه داشته می‌شود و Google موتور جست‌وجوی پیش‌فرض است.
+> **وضعیت فعلی را درست بخوانید:** نسخهٔ مخزن روی 1.0.0 تنظیم شده و پوسته‌های اولیهٔ سه پلتفرم، جست‌وجو، زبان‌ها و پایهٔ امنیتی در حال توسعه‌اند. این شماره نسخه به‌تنهایی به معنی آماده بودن یک مرورگر کامل و پایدار نیست. خروجی نصب‌شدنی فقط زمانی انتشار محسوب می‌شود که ساخت CI موفق و فایل آن در بخش Releases یا Actions موجود باشد.
 
-> **شفافیت وضعیت:** شماره 1.0.0 در تنظیمات پروژه تثبیت شده است؛ این به معنی تکمیل همه امکانات پیشرفته یا انتشار پایدار نهایی نیست. این مخزن هنوز از Chromium/Electron در دسکتاپ و Android System WebView در اندروید استفاده می‌کند و موتور مستقل Chromium با برند AHM ندارد.
+### شروع سریع
 
-## پلتفرم‌ها و خروجی‌ها
+- [راهنمای شروع و ساخت](docs/START_HERE_FA.md)
+- [فهرست قابلیت‌ها و وضعیت واقعی آن‌ها](docs/FEATURES.md)
+- [پشتیبانی پلتفرم‌ها](docs/PLATFORM_SUPPORT.md)
+- [معماری نرم‌افزار](docs/ARCHITECTURE.md)
+- [نقشهٔ راه](docs/ROADMAP.md)
+- [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
+- [مشارکت در پروژه](CONTRIBUTING.md)
+- [تغییرات نسخه‌ها](CHANGELOG.md)
 
-- **Windows 10/11 x64:** نصب‌کننده EXE با NSIS.
-- **Linux x64:** AppImage، DEB و RPM؛ رابط دسکتاپ مشترک با ویندوز.
-- **Android:** برنامه Kotlin و APK.
+### پلتفرم‌ها
 
-## قابلیت‌های پیاده‌سازی‌شده در پایه فعلی
+| پلتفرم | خروجی هدف | فناوری پوسته |
+|---|---|---|
+| Windows 10/11 x64 | نصب‌کننده EXE | Electron + Chromium |
+| Linux x64 | AppImage / DEB / RPM | Electron + Chromium |
+| Android | APK | Kotlin + Android System WebView |
 
-- Google به‌عنوان موتور پیش‌فرض جست‌وجو در دسکتاپ و اندروید.
-- موتورهای Google، Bing، Yahoo، DuckDuckGo، Wikipedia و GitHub و افزودن موتور سفارشی در نسخه دسکتاپ.
-- رابط دسکتاپ HTML/CSS و پوسته Electron/Chromium.
-- زبان‌های رابط دسکتاپ: فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی؛ RTL برای فارسی و عربی.
-- سیاست HTTPS-first برای نشانی‌های دستی و رد خطاهای گواهی SSL.
-- پایه امنیتی Electron: context isolation، sandbox و محدودسازی IPC؛ افزونه‌های دسکتاپ در حد APIهای پشتیبانی‌شده Electron.
-- برنامه Android با Kotlin و WebView سیستم؛ رد گواهی SSL نامعتبر، مسدودسازی محتوای ترکیبی، فایل محلی و مجوزهای وب به‌صورت پیش‌فرض.
-- هسته پایه C/C++ و بررسی یکسان بودن شماره نسخه با Python.
-- ساخت خودکار Windows، Linux و Android با GitHub Actions.
+### قابلیت‌های موجود در پایهٔ فعلی
 
-## امکانات پیشرفته در دامنه توسعه
+- Google موتور جست‌وجوی پیش‌فرض است.
+- در دسکتاپ: Google، Bing، Yahoo، DuckDuckGo، Wikipedia و GitHub؛ همچنین امکان تعریف موتور سفارشی HTTPS.
+- رابط دسکتاپ با HTML و CSS؛ زبان‌های فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی.
+- راست‌چین برای فارسی و عربی.
+- بررسی گواهی TLS توسط Chromium یا Android System WebView و رد خطاهای گواهی در مسیرهای پیاده‌سازی‌شده.
+- محدودسازی مجوزهای وب و دسترسی فایل در تنظیمات پایه.
+- نصب دستی پوشهٔ افزونهٔ Manifest V3 در دسکتاپ؛ سازگاری APIها کامل نیست.
+- هستهٔ آزمایشی C/C++ و آزمون خودکار؛ ابزار کنترل نسخه با Python.
 
-تب‌های واقعی و گروه‌بندی، دانلود منیجر کامل، نشانک‌ها و تاریخچه، حالت خصوصی جداشده، مدیریت رمز امن، ضدردیابی و مسدودکننده تبلیغات، افزونه‌های کامل Manifest V3، همگام‌سازی اختیاری، واردکردن داده مرورگرها، PDF و Reader Mode، ترجمه، تصویر در تصویر، DevTools کامل، پروفایل‌های چندگانه، کنترل‌های پیشرفته کوکی و مجوزها، و موتور مستقل AHM مبتنی بر Chromium.
+### زبان‌های استفاده‌شده
 
-موارد این فهرست تا زمانی که کد و آزمون مربوطه اضافه نشده، قابلیت آماده محسوب نمی‌شوند.
-
-## معماری و زبان‌ها
-
-| زبان | کاربرد |
+| زبان | نقش |
 |---|---|
-| C | API سطح پایین هسته |
-| C++20 | هسته و سیاست‌های مرور |
-| Python 3 | اعتبارسنجی نسخه و ابزارهای ساخت/آزمون |
+| C | رابط سطح پایین هسته |
+| C++20 | هسته و سیاست‌های پایهٔ ناوبری |
+| Python 3 | ابزار کنترل نسخه و ابزارهای توسعه |
 | HTML | ساختار رابط دسکتاپ |
-| CSS | طراحی و چیدمان رابط |
-| Kotlin | برنامه Android |
+| CSS | ظاهر و چیدمان رابط |
+| Kotlin | برنامهٔ Android |
 
-## ساخت محلی
+### هدف‌های حرفه‌ای پروژه
 
-### Windows
-```powershell
-cd desktop
-npm install
-npm start
-npm run dist:win
-```
+مدیریت کامل تب‌ها و گروه‌ها، نشانک‌ها و تاریخچه، دانلود منیجر امن، حالت خصوصی با جداسازی واقعی داده‌ها، پروفایل‌های مستقل، کنترل مجوز هر سایت، ضدردیابی و فیلتر محتوا با کنترل روشن کاربر، مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، همگام‌سازی اختیاری و رمزگذاری‌شده، واردکردن/خروجی‌گرفتن داده‌ها، نمایشگر PDF، Reader Mode، ترجمه، تصویر در تصویر، افزونه‌های سازگارتر با Manifest V3، و در مسیر بلندمدت موتور AHM مبتنی بر Chromium.
 
-### Linux
-```bash
-cd desktop
-npm install
-npm start
-npm run dist:linux
-```
+**این موارد هدف توسعه‌اند، نه ادعای قابلیت آماده.** وضعیت دقیق هر مورد در [فهرست قابلیت‌ها](docs/FEATURES.md) مشخص شده است.
 
-### Android
-پیش‌نیاز: JDK 17، Android SDK 35 و Gradle 8.9+.
-```bash
-cd android
-gradle :app:assembleDebug
-```
+### ساخت محلی
 
-### C/C++ core
-```bash
-cmake -S engine -B engine/build
-cmake --build engine/build --config Release
-ctest --test-dir engine/build -C Release --output-on-failure
-```
+- Windows: از پوشهٔ `desktop` دستورهای `npm install` و سپس `npm run dist:win` را اجرا کنید.
+- Linux: از پوشهٔ `desktop` دستورهای `npm install` و سپس `npm run dist:linux` را اجرا کنید.
+- Android: از پوشهٔ `android` با JDK 17، Android SDK 35 و Gradle 8.9 دستور `gradle :app:assembleDebug` را اجرا کنید.
+- هسته: `cmake -S engine -B engine/build` سپس build و ctest.
+- بررسی یکسان بودن نسخه: `python tools/check_version.py`.
 
-### Version consistency
-```bash
-python tools/check_version.py
-```
+جزئیات کامل و مسیر فایل APK را در [راهنمای ساخت](docs/START_HERE_FA.md) ببینید.
 
-## امنیت
+### مشارکت و گزارش مشکل
 
-این پروژه ادعای امنیت مطلق یا ممیزی مستقل ندارد. TLS و گواهی‌ها توسط Chromium یا Android WebView بررسی می‌شوند؛ این بررسی به‌تنهایی قابل اعتماد بودن یا بی‌خطر بودن یک وب‌سایت را تضمین نمی‌کند. پیش از استفاده برای اطلاعات حساس، بازبینی امنیتی مستقل لازم است.
+برای گزارش اشکال، پیشنهاد قابلیت یا مشارکت کد از بخش Issues مخزن استفاده کنید. پیش از ارسال، راهنمای [CONTRIBUTING](CONTRIBUTING.md) را بخوانید. اطلاعات خصوصی، رمزها و کلیدهای امضا را هرگز در Issue قرار ندهید.
 
-## مجوز
+### مجوز
 
-کد پروژه تحت Apache License 2.0 است. مجوز وابستگی‌های شخص ثالث جداگانه اعمال می‌شود.
+کد پروژه تحت Apache License 2.0 منتشر می‌شود. مجوز کتابخانه‌ها و اجزای شخص ثالث تابع مجوز خودشان است.
 
 ---
 
-<a id="english"></a>
-# English
+## English
 
-## One unified first edition
+**AHM Browser** is AHM's cross-platform browser project. The official product name is **AHM Browser**; “ULTRA” is not part of the product name.
 
-**AHM Browser ULTRA 1.0.0** is the single AHM product line for Windows, Linux and Android. All build targets share the same version number. Google is the default search engine.
+### Project status
 
-> **Status transparency:** 1.0.0 is now the unified project version in build metadata. This does not mean every advanced browser feature is complete or that a stable public release has been published. Desktop currently uses Electron with Chromium; Android currently uses Android System WebView. There is no independent AHM Chromium fork yet.
+The repository is versioned as 1.0.0 and contains early platform shells, search configuration, localization and security foundations. A version number does not mean that a complete, stable browser has shipped. Installers are releases only after successful CI builds and publication as downloadable artifacts.
 
-## Platforms
+### Targets
 
-- **Windows 10/11 x64:** NSIS EXE installer.
-- **Linux x64:** AppImage, DEB and RPM, sharing the desktop interface with Windows.
-- **Android:** Kotlin application and APK.
+- Windows 10/11 x64 — EXE installer; Electron + Chromium.
+- Linux x64 — AppImage, DEB and RPM; Electron + Chromium.
+- Android — APK; Kotlin + Android System WebView.
 
-## Implemented foundation
+### Current foundation
 
-- Google default search on desktop and Android.
-- Desktop search providers: Google, Bing, Yahoo, DuckDuckGo, Wikipedia and GitHub, plus custom providers.
-- HTML/CSS desktop interface hosted by Electron/Chromium.
-- Desktop UI localization: Persian, English, Arabic, Simplified Chinese, French and Russian; RTL for Persian and Arabic.
-- HTTPS-first for manually entered addresses and rejection of certificate errors.
-- Electron security baseline: context isolation, sandboxing and restricted IPC; extension support is limited to APIs implemented by Electron.
-- Kotlin Android application using the system WebView, rejecting SSL errors and blocking mixed content, local file access and web permissions by default.
-- C/C++ engine foundation and Python version-consistency check.
-- GitHub Actions builds for Windows, Linux and Android.
+Google is the default search provider. Desktop includes Google, Bing, Yahoo, DuckDuckGo, Wikipedia, GitHub and custom HTTPS search templates. Desktop UI localization includes Persian, English, Arabic, Simplified Chinese, French and Russian. TLS certificate validation is performed by the underlying Chromium or Android WebView runtime; certificate errors are rejected in the implemented paths. Unpacked Manifest V3 extension loading is limited to the desktop runtime and does not provide full Chrome API compatibility.
 
-## Advanced feature scope
+C, C++20, Python 3, HTML, CSS and Kotlin are used across the native core, tooling and platform shells.
 
-Full tab management and tab groups, download manager, bookmarks and history, isolated private profiles, secure password manager, tracking protection and ad blocking, full Manifest V3 extension compatibility, optional sync, browser data import, PDF and reader mode, translation, picture-in-picture, full DevTools, multiple profiles, advanced cookie and permission controls, and an independent AHM Chromium-based engine.
+See the linked documentation above for build instructions, platform limitations, security notes and the feature roadmap. Planned features are not represented as shipped functionality.
 
-Items above are not shipped features until their implementation and tests are present.
-
-## Languages
-
-| Language | Role |
-|---|---|
-| C | low-level engine API |
-| C++20 | engine core and navigation policies |
-| Python 3 | version validation and build/test tooling |
-| HTML | desktop UI structure |
-| CSS | desktop UI design |
-| Kotlin | Android application |
-
-## Local builds
-
-Windows: `cd desktop && npm install && npm run dist:win`
-
-Linux: `cd desktop && npm install && npm run dist:linux`
-
-Android (JDK 17, SDK 35, Gradle 8.9+): `cd android && gradle :app:assembleDebug`
-
-C/C++: `cmake -S engine -B engine/build && cmake --build engine/build --config Release && ctest --test-dir engine/build -C Release --output-on-failure`
-
-Version check: `python tools/check_version.py`
-
-## Security
-
-No claim of absolute security or independent audit is made. TLS and certificates are checked by Chromium or Android System WebView; that alone does not establish that a website is trustworthy or malware-free. Independent security review is required before sensitive use.
-
-## License
-
-The project code is licensed under Apache License 2.0. Third-party dependencies retain their own licenses.
+Licensed under Apache License 2.0; third-party components retain their own licenses.

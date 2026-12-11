@@ -1,11 +1,13 @@
-# AHM Browser ULTRA — Changelog
+# تغییرات AHM Browser
 
-## 1.0.0 — Unified first edition baseline
+## 1.0.0 — نسخهٔ پایهٔ واحد
 
-- One version number across Windows, Linux, Android and the native engine foundation.
-- Windows NSIS EXE and Linux AppImage/DEB/RPM build targets.
-- Android launcher activity migrated to Kotlin.
-- Google retained as the default search provider.
-- C API added alongside the C++20 engine foundation.
-- Python version consistency check added.
-- This baseline does not claim completion of the full advanced feature scope or an independent Chromium fork.
+- یک شماره نسخه برای Windows، Linux، Android و هستهٔ بومی.
+- پوستهٔ دسکتاپ Electron و پوستهٔ Android با Kotlin.
+- Google به‌عنوان موتور جست‌وجوی پیش‌فرض.
+- موتورهای جست‌وجوی دسکتاپ و زبان‌های رابط.
+- هستهٔ آزمایشی C/C++ و ابزار بررسی نسخه با Python.
+- ساخت خودکار هدف‌های Windows، Linux و Android.
+- بازآرایی مستندات و استفاده از لوگوی رسمی AHM Browser.
+
+**یادآوری:** 1.0.0 شماره نسخهٔ پایهٔ مخزن است؛ فهرست قابلیت‌های آماده و برنامه‌ریزی‌شده در `docs/FEATURES.md` آمده است.

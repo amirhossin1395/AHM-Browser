@@ -22,7 +22,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 
-class UltraActivity : Activity() {
+class BrowserActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var security: TextView
@@ -73,7 +73,7 @@ class UltraActivity : Activity() {
         root.addView(toolbar)
 
         security = TextView(this).apply {
-            text = "AHM Browser ULTRA 1.0.0"
+            text = "AHM Browser 1.0.0"
             textSize = 11f
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -123,7 +123,7 @@ class UltraActivity : Activity() {
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 handler.cancel()
                 security.text = "SSL certificate error • connection blocked"
-                Toast.makeText(this@UltraActivity, "SSL certificate is invalid; connection blocked.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BrowserActivity, "SSL certificate is invalid; connection blocked.", Toast.LENGTH_LONG).show()
             }
         }
         browser.webChromeClient = object : WebChromeClient() {

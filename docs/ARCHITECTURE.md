@@ -1,17 +1,45 @@
-# Architecture
+# معماری AHM Browser
 
-## Windows
-The desktop target uses Electron. Electron provides a Chromium-based rendering runtime and a Node.js main process. The renderer is isolated from Node.js and communicates through a narrow preload bridge.
+## نمای کلی
 
-This is not a custom Chromium fork. A future AHM Engine requires a separate Chromium source/build effort, maintenance plan, security update process, and platform integration.
+```text
+AHM Browser
+├── desktop/       رابط دسکتاپ برای Windows و Linux
+│   ├── main.js    فرایند اصلی Electron، پنجره و سیاست‌های امنیتی
+│   ├── preload.js پل محدود و کنترل‌شده بین UI و IPC
+│   ├── renderer.js منطق رابط، زبان‌ها و موتورهای جست‌وجو
+│   ├── index.html ساختار رابط
+│   ├── styles.css ظاهر و چیدمان
+│   └── assets/    منابع تصویری و برند
+├── android/       پوستهٔ Android با Kotlin و WebView
+├── engine/        هستهٔ آزمایشی C/C++ و آزمون‌ها
+├── tools/         ابزارهای توسعه و کنترل نسخه
+├── docs/          راهنما، معماری، وضعیت قابلیت‌ها و نقشهٔ راه
+└── .github/       گردش‌کارهای ساخت و قالب‌های مشارکت
+```
+
+## دسکتاپ
+
+Electron فرایند اصلی را از رابط renderer جدا می‌کند. دسترسی renderer به Node.js خاموش است و ارتباط لازم از طریق preload محدود انجام می‌شود. محتوای وب در WebView مبتنی بر Chromium نمایش داده می‌شود.
+
+این ساختار فعلاً یک پوستهٔ Electron است، نه یک فورک اختصاصی Chromium. مهاجرت به Chromium مستقل نیازمند مدیریت کد منبع Chromium، ساخت چندسکویی، به‌روزرسانی امنیتی مستمر، آزمون و نگهداری بلندمدت است.
 
 ## Android
-The Android target currently uses Android System WebView. Rendering behavior and engine updates are provided by the WebView implementation installed on the device. This is not a separately maintained Chromium fork.
 
-## Security boundaries
-- Electron renderer: context isolation enabled; Node integration disabled.
-- Android JavaScript is enabled for web compatibility. Production hardening, Safe Browsing, downloads, permissions, and file-access policies need further review.
-- Never store credentials or signing keys in source code.
+پوستهٔ Android با Kotlin نوشته شده و صفحات را Android System WebView رندر می‌کند. نسخهٔ موتور و بسیاری از رفتارهای وب تابع WebView نصب‌شده روی دستگاه است.
 
-## Planned modules
-Browser UI, tabs/sessions, storage, downloads, permissions, privacy controls, migration, and platform adapters should remain separate modules.
+## هستهٔ بومی
+
+`engine/` یک هستهٔ آزمایشی C/C++ برای قواعد و APIهای پایه است. این کتابخانه در حال حاضر موتور رندر HTML/CSS/JavaScript نیست و به‌عنوان جایگزین Chromium معرفی نمی‌شود.
+
+## مرزهای امنیتی
+
+- محتوای وب نباید به Node.js یا فایل‌های محلی دسترسی آزاد داشته باشد.
+- گواهی TLS باید توسط موتور میزبان بررسی شود؛ خطای گواهی نباید نادیده گرفته شود.
+- مجوزهای سایت به‌صورت پیش‌فرض رد می‌شوند تا زمانی که داشبورد مجوزها طراحی و آزموده شود.
+- افزونه‌ها کد شخص ثالث‌اند و باید مجوزهای آن‌ها پیش از نصب نمایش داده شود.
+- رمزها و کلیدهای امضا نباید در مخزن یا فایل‌های تنظیمات قابل commit ذخیره شوند.
+
+## قرارداد نسخه
+
+شماره نسخه در `desktop/package.json`، `android/app/build.gradle` و `engine/CMakeLists.txt` باید یکسان باشد. ابزار `python tools/check_version.py` این هماهنگی را کنترل می‌کند.

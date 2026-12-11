@@ -2,13 +2,14 @@
   "name": "ahm-browser",
   "version": "1.0.0",
   "private": true,
-  "description": "AHM Browser ULTRA — unified Windows, Linux and Android browser",
+  "description": "AHM Browser — cross-platform web browser",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis",
-    "dist:win": "electron-builder --win nsis",
-    "dist:linux": "electron-builder --linux AppImage deb rpm"
+    "dist": "electron-builder --win nsis --publish never",
+    "dist:win": "electron-builder --win nsis --publish never",
+    "dist:linux": "electron-builder --linux AppImage deb rpm --publish never",
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -16,26 +17,18 @@
   },
   "build": {
     "appId": "com.ahm.browser",
-    "productName": "AHM Browser ULTRA",
+    "productName": "AHM Browser",
     "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "index.html", "renderer.js", "styles.css"],
+    "files": ["main.js", "preload.js", "index.html", "renderer.js", "styles.css", "assets/**/*"],
     "win": {
       "target": ["nsis"],
-      "artifactName": "AHM-Browser-ULTRA-Setup-${version}.${ext}"
+      "artifactName": "AHM-Browser-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    },
-    "linux": {
-      "target": ["AppImage", "deb", "rpm"],
-      "category": "Network",
-      "artifactName": "AHM-Browser-ULTRA-${version}-${arch}.${ext}",
-      "synopsis": "AHM Browser ULTRA",
-      "description": "AHM Browser ULTRA web browser",
-      "maintainer": "292127113+amirhossin1395@users.noreply.github.com"
     }
   },
   "author": {

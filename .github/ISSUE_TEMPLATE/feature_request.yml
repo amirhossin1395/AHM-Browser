@@ -1,0 +1,31 @@
+name: پیشنهاد قابلیت
+description: یک قابلیت جدید یا بهبود برای AHM Browser پیشنهاد دهید.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: چه مشکلی را حل می‌کند؟
+      description: نیاز یا دشواری فعلی را توضیح دهید.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: پیشنهاد شما
+      description: رفتار مورد انتظار قابلیت را با مثال توضیح دهید.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: پلتفرم
+      multiple: true
+      options:
+        - Windows
+        - Linux
+        - Android
+        - همهٔ پلتفرم‌ها
+    validations:
+      required: true

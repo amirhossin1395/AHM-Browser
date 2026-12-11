@@ -1,25 +1,38 @@
-# Contributing
+# مشارکت در AHM Browser
 
-Thanks for helping improve AHM Browser.
+از مشارکت شما استقبال می‌کنیم. برای اینکه تغییرات قابل بررسی و قابل نگهداری باشند، این مراحل را دنبال کنید.
 
-## Before you start
-1. Check existing issues and the roadmap.
-2. Open an issue before substantial architectural changes.
-3. Keep pull requests focused and explain user-visible effects.
-4. Never include credentials, private browsing data, or signing keys.
+## ساختار پروژه
 
-## Expectations
-- Prefer small, reviewable pull requests.
-- Follow the existing project structure.
-- Add tests for behavior where practical.
-- Update documentation when setup or behavior changes.
-- Do not describe a feature as complete unless it is implemented and verified.
-- Keep platform-specific code in desktop/ or android/; shared specifications belong in docs/.
+- `desktop/`: رابط و منطق Electron برای Windows و Linux.
+- `android/`: برنامهٔ Kotlin و اتصال به Android System WebView.
+- `engine/`: هستهٔ پایهٔ C/C++ و آزمون‌های آن.
+- `tools/`: ابزارهای Python و توسعه.
+- `docs/`: راهنماها و مشخصات پروژه.
+- `assets/brand/`: فایل‌های رسمی برند و لوگو.
 
-## Pull request checklist
-- [ ] Clear purpose and scope.
-- [ ] Build/test results included.
-- [ ] Documentation updated.
-- [ ] No secrets or personal data included.
+## پیش از ارسال تغییر
 
-Contributions are distributed under this repository's Apache License 2.0.
+1. ابتدا Issueهای موجود و نقشهٔ راه را بررسی کنید.
+2. برای تغییر معماری بزرگ، ابتدا یک Issue با توضیح طرح باز کنید.
+3. هر قابلیت جدید باید توضیح روشن و آزمون مرتبط داشته باشد.
+4. اگر رفتار یک پلتفرم تغییر کرد، مستندات همان پلتفرم را هم به‌روز کنید.
+5. قابلیت ناقص یا برنامه‌ریزی‌شده را به‌عنوان قابلیت آماده معرفی نکنید.
+
+## استاندارد کدنویسی
+
+- JavaScript: از APIهای Node فقط در فرایند اصلی استفاده کنید؛ renderer نباید دسترسی مستقیم به Node داشته باشد.
+- Kotlin: سیاست‌های امنیتی WebView را صریح نگه دارید.
+- C/C++: هشدارهای کامپایل را جدی بگیرید و آزمون واحد اضافه کنید.
+- Python: ابزارهای توسعه باید پیام خطای قابل فهم و کد خروجی درست داشته باشند.
+- از نام‌گذاری روشن، توابع کوچک و توضیح برای تصمیم‌های امنیتی استفاده کنید.
+
+## چک‌لیست Pull Request
+
+- [ ] هدف تغییر و رفتار قابل مشاهده توضیح داده شده است.
+- [ ] آزمون‌های مرتبط اجرا شده‌اند.
+- [ ] README یا اسناد مربوط به‌روز شده‌اند.
+- [ ] هیچ رمز، توکن، کلید امضا یا دادهٔ خصوصی اضافه نشده است.
+- [ ] وضعیت قابلیت‌ها صادقانه ثبت شده است.
+
+مشارکت‌ها تحت Apache License 2.0 منتشر می‌شوند.

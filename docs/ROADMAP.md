@@ -1,31 +1,61 @@
-# Roadmap
+# نقشهٔ راه AHM Browser
 
-## Phase 0 — Repository foundation
-- [x] Public repository and Apache-2.0 license.
-- [x] Initial platform shells.
-- [x] CI workflow definitions.
-- [ ] Verify CI artifacts on clean runners.
+این نقشهٔ راه جهت توسعه را نشان می‌دهد؛ هیچ مورد تیک‌نخورده‌ای قابلیت تحویل‌شده نیست.
 
-## Phase 1 — Reliable browsing basics
-- [ ] Robust tab lifecycle and session restore.
-- [ ] Downloads with progress, cancellation, and safe destination handling.
-- [ ] Bookmarks and history with clear-data controls.
-- [ ] Popup and external-link behavior.
-- [ ] Automated smoke tests.
+## مرحلهٔ ۱ — پایهٔ قابل اعتماد
 
-## Phase 2 — Privacy and usability
-- [ ] Private sessions with verified storage isolation.
-- [ ] Site permissions dashboard.
-- [ ] Optional content filtering with transparent controls.
-- [ ] Reader mode, translation, and accessibility improvements.
+- [x] مخزن عمومی و مجوز Apache-2.0
+- [x] پوسته‌های اولیهٔ دسکتاپ و Android
+- [x] نسخهٔ واحد 1.0.0 در متادیتای پروژه
+- [x] پایهٔ جست‌وجو و زبان‌های دسکتاپ
+- [x] آزمون پایهٔ هستهٔ C/C++
+- [ ] تکمیل ساخت موفق EXE، APK و بسته‌های Linux در CI
+- [ ] آزمون نصب/اجرا روی دستگاه و سیستم‌عامل واقعی
+- [ ] تنظیم آیکون و بسته‌بندی رسمی برای هر سیستم‌عامل
 
-## Phase 3 — Data portability
-- [ ] Bookmark import/export.
-- [ ] Documented migration flow and explicit consent.
-- [ ] Secure password import only with a safe platform-native design.
+## مرحلهٔ ۲ — تجربهٔ مرورگر روزمره
 
-## Phase 4 — Engine strategy
-- [ ] Evaluate Chromium fork feasibility, update cadence, build infrastructure, and security ownership.
-- [ ] Publish a technical proposal before committing to a custom engine.
+- [ ] تب‌های واقعی، بستن/بازیابی تب و گروه تب
+- [ ] نشانک‌ها، تاریخچه و جست‌وجو در تاریخچه
+- [ ] دانلود منیجر با progress، pause، resume و انتخاب محل ذخیره
+- [ ] پنجره‌های popup و لینک‌های خارجی با سیاست روشن
+- [ ] مدیریت نشست و بازیابی پس از crash
 
-Planned features are not implemented features.
+## مرحلهٔ ۳ — حریم خصوصی و امنیت
+
+- [ ] حالت خصوصی با آزمون عدم ماندگاری کوکی/تاریخچه/ذخیره‌سازی
+- [ ] داشبورد مجوزهای سایت و پاک‌سازی دادهٔ هر سایت
+- [ ] کنترل کوکی‌های شخص ثالث و ضدردیابی قابل تنظیم
+- [ ] فیلتر تبلیغ و ردیاب با فهرست‌های قابل مشاهده و امکان خاموش‌کردن
+- [ ] بررسی دانلودهای خطرناک و هشدار فایل اجرایی
+- [ ] آزمون‌های ناوبری، TLS، CSP و جداسازی origin
+- [ ] بازبینی امنیتی مستقل
+
+## مرحلهٔ ۴ — ابزارهای حرفه‌ای
+
+- [ ] نمایشگر PDF، Reader Mode و ترجمه
+- [ ] تصویر در تصویر و کنترل رسانه
+- [ ] واردکردن و خروجی گرفتن نشانک‌ها و تنظیمات
+- [ ] دسترس‌پذیری، میانبرهای صفحه‌کلید و gestureهای موبایل
+- [ ] ابزار توسعه و گزارش خطا
+
+## مرحلهٔ ۵ — قابلیت‌های اختصاصی AHM
+
+- [ ] داشبورد حریم خصوصی با توضیح سادهٔ ردیاب‌های مسدودشده
+- [ ] پروفایل‌های محلی جداگانه
+- [ ] همگام‌سازی اختیاری و رمزگذاری‌شده، بدون اجبار به حساب
+- [ ] صفحهٔ شروع قابل شخصی‌سازی و میانبرهای سریع
+- [ ] دستیارهای هوش مصنوعی به‌شکل میانبر مستقیم به وب‌سایت ارائه‌دهندگان؛ بدون API اجباری
+- [ ] مدیریت تنظیمات پیشرفته و پشتیبان‌گیری محلی رمزگذاری‌شده
+
+## مرحلهٔ ۶ — موتور AHM
+
+- [ ] بررسی امکان نگهداری fork مستقل Chromium
+- [ ] طراحی چرخهٔ سریع دریافت وصله‌های امنیتی Chromium
+- [ ] ساخت و آزمون مستقل Windows، Linux و Android
+- [ ] ارزیابی هزینهٔ نگهداری، زیرساخت و نیروی مهندسی
+- [ ] انتشار طرح فنی قبل از شروع مهاجرت موتور
+
+## معیار تکمیل هر قابلیت
+
+قابلیت فقط وقتی «کامل» است که کد، آزمون، توضیح کاربر، کنترل حریم خصوصی و رفتار خطا داشته باشد و روی پلتفرم‌های اعلام‌شده آزمایش شده باشد.

@@ -2,12 +2,12 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none';">
-  <title>AHM Browser ULTRA</title><link rel="stylesheet" href="styles.css">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+  <title>AHM Browser</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="toolbar">
-    <div class="brand"><b>AHM</b><span>Browser ULTRA</span></div>
+    <div class="brand"><img src="assets/ahm-browser-logo.jpg" alt="AHM Browser"><span>AHM Browser</span></div>
     <button id="back" aria-label="Back" data-i18n-title="back">‹</button><button id="forward" aria-label="Forward" data-i18n-title="forward">›</button>
     <button id="reload" aria-label="Reload" data-i18n-title="reload">↻</button>
     <form id="address-form"><input id="address" placeholder="جست‌وجو یا نشانی وب را وارد کن" data-i18n-placeholder="address" autocomplete="off"><button type="submit" data-i18n="go">برو</button></form>
@@ -18,20 +18,22 @@
     </select>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
-  <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser ULTRA 1.0.0</span></div>
+  <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
   <section id="extensions-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
-    <p data-i18n="extensionDesc">نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
+    <p data-i18n="extensionDesc">نصب دستی پوشهٔ استخراج‌شدهٔ افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
     <p class="extension-limit" data-i18n="extensionLimit">فایل CRX مستقیماً پشتیبانی نمی‌شود.</p>
-    <button id="install-extension" type="button" data-i18n="choose">انتخاب پوشه افزونه</button><ul id="extensions-list"></ul>
+    <button id="install-extension" type="button" data-i18n="choose">انتخاب پوشهٔ افزونه</button><ul id="extensions-list"></ul>
     <p id="extensions-status" role="status" aria-live="polite"></p>
   </section>
   <main>
-    <section id="home"><div class="hero">AHM</div><h1 data-i18n="homeTitle">فراتر از وب‌گردی.</h1><p data-i18n="homeDesc">فضایی ساده و امن‌تر برای کشف وب.</p>
+    <section id="home">
+      <img class="home-logo" src="assets/ahm-browser-logo.jpg" alt="لوگوی AHM Browser">
+      <h1 data-i18n="homeTitle">فراتر از وب‌گردی.</h1><p data-i18n="homeDesc">فضایی ساده و امن‌تر برای کشف وب.</p>
       <form id="home-form"><input id="home-query" placeholder="در وب جست‌وجو کن یا نشانی سایت را وارد کن" data-i18n-placeholder="homePlaceholder"><button type="submit" data-i18n="search">جست‌وجو</button></form>
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
-      <small data-i18n="secureNote">AHM Browser ULTRA 1.0.0</small>
+      <small data-i18n="secureNote">AHM Browser 1.0.0</small>
     </section>
     <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
   </main>
