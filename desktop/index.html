@@ -1,43 +1,33 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none';">
-  <title>AHM Browser</title>
-  <link rel="stylesheet" href="styles.css">
+  <title>AHM Browser</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="toolbar">
     <div class="brand"><b>AHM</b><span>Browser</span></div>
-    <button id="back" aria-label="Back">‹</button>
-    <button id="forward" aria-label="Forward">›</button>
+    <button id="back" aria-label="Back">‹</button><button id="forward" aria-label="Forward">›</button>
     <button id="reload" aria-label="Reload">↻</button>
-    <form id="address-form">
-      <input id="address" placeholder="Search or enter address" autocomplete="off">
-      <button type="submit">Go</button>
-    </form>
-    <button id="new-tab" aria-label="New tab">＋</button>
+    <form id="address-form"><input id="address" placeholder="Search or enter address" autocomplete="off"><button type="submit">Go</button></form>
+    <button id="extensions-button" type="button">افزونه‌ها</button><button id="new-tab" aria-label="New tab">＋</button>
   </header>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <section id="extensions-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close">×</button></div>
+    <p>نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3؛ بدون فروشگاه. فقط افزونه‌های مورد اعتماد را نصب کن.</p>
+    <p class="extension-limit">در نسخه فعلی، فایل CRX مستقیماً پشتیبانی نمی‌شود و همه APIهای کروم هم تضمین‌شده نیستند. فایل ZIP را بیرون از مرورگر استخراج کن و پوشه‌ای را انتخاب کن که manifest.json در ریشه آن است.</p>
+    <button id="install-extension" type="button">انتخاب پوشه افزونه</button><ul id="extensions-list"></ul>
+    <p id="extensions-status" role="status" aria-live="polite"></p>
+  </section>
   <main>
-    <section id="home">
-      <div class="hero">AHM</div>
-      <h1>Browse beyond.</h1>
-      <p>A cleaner place to explore the web.</p>
-      <form id="home-form">
-        <input id="home-query" placeholder="Search the web or enter a website">
-        <button type="submit">Search</button>
-      </form>
-      <div class="shortcuts">
-        <button data-url="https://chatgpt.com">ChatGPT</button>
-        <button data-url="https://gemini.google.com">Gemini</button>
-        <button data-url="https://claude.ai">Claude</button>
-        <button data-url="https://copilot.microsoft.com">Copilot</button>
-      </div>
+    <section id="home"><div class="hero">AHM</div><h1>Browse beyond.</h1><p>A cleaner place to explore the web.</p>
+      <form id="home-form"><input id="home-query" placeholder="Search the web or enter a website"><button type="submit">Search</button></form>
+      <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
       <small>Early development build. More browser features are in progress.</small>
     </section>
-    <webview id="view" partition="persist:ahm-default" src="about:blank" allowpopups></webview>
+    <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
   </main>
   <script src="renderer.js"></script>
 </body>

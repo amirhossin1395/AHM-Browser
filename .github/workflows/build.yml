@@ -15,30 +15,42 @@ jobs:
     name: Windows 10/11 installer
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
-          ref: ${{ github.event_name == 'pull_request' && github.head_ref || 'main' }}
+      - name: Download source archive
+        shell: bash
+        env:
+          SOURCE_REPOSITORY: ${ github.event.pull_request.head.repo.full_name || github.repository }
+          SOURCE_REF: ${ github.event_name == 'pull_request' && github.head_ref || github.ref_name }
+        run: |
+          curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Install dependencies
-        working-directory: desktop
+        working-directory: source/desktop
         run: npm install
       - name: Build installer
-        working-directory: desktop
+        working-directory: source/desktop
         run: npm run dist
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-Windows-Setup
-          path: desktop/dist/*.exe
+          path: source/desktop/dist/*.exe
           if-no-files-found: error
 
   android:
     name: Android APK
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Download source archive
+        env:
+          SOURCE_REPOSITORY: ${ github.event.pull_request.head.repo.full_name || github.repository }
+          SOURCE_REF: ${ github.event_name == 'pull_request' && github.head_ref || github.ref_name }
+        run: |
+          curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -50,10 +62,10 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build debug APK
-        working-directory: android
+        working-directory: source/android
         run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-Android-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: source/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error

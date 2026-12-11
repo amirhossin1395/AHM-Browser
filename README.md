@@ -70,7 +70,7 @@
 - **مطالعه و رسانه:** Reader Mode، ترجمه، نمایش PDF، چاپ، تصویر در تصویر و کنترل رسانه.
 - **شخصی‌سازی:** تم روشن/تیره، رنگ و چیدمان، صفحه شروع، میان‌برها و کلیدهای میانبر.
 - **انتقال داده:** واردکردن نشانک‌ها و داده‌های پشتیبانی‌شده از Chrome، Edge، Firefox، Mi Browser، Huawei Browser و Samsung Internet؛ انتقال رمز فقط با رضایت و مسیر امن.
-- **افزونه‌ها:** بررسی سازگاری و پشتیبانی مرحله‌ای از افزونه‌ها؛ سازگاری کامل تضمین نشده است.
+- **افزونه‌ها (ویندوز، مرحله اولیه):** نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3 بدون فروشگاه؛ مدیریت نصب/حذف و نمایش مجوزها. موتور Electron فقط بخشی از APIهای افزونه‌های Chrome را پشتیبانی می‌کند؛ فایل `.crx` مستقیماً قابل نصب نیست. اندروید تا زمان جایگزینی WebView با موتور Chromium مستقل، افزونه ندارد.
 - **ابزار توسعه:** DevTools، گزارش خطا، لاگ تشخیصی و ابزارهای آزمایش.
 - **هوش مصنوعی:** میان‌بر مستقیم به وب‌سایت ChatGPT، Gemini، Claude و Copilot؛ بدون اتصال API یا نیاز به کلید API ارائه‌دهنده.
 - **همگام‌سازی و پشتیبان‌گیری:** اولویت با ذخیره محلی، خروجی/ورودی پشتیبان و همگام‌سازی اختیاری در آینده؛ بدون حساب اجباری AHM.
@@ -117,6 +117,13 @@ ctest --test-dir engine/build -C Release --output-on-failure
 ```
 
 این هسته فعلاً قراردادهای نرم‌افزاری و سیاست اولیه اعتبارسنجی URL را دارد؛ هنوز صفحه وب را رندر نمی‌کند.
+
+## امنیت و افزونه‌ها
+
+- نصب افزونه فقط با انتخاب دستی پوشه و تأیید مجوزهای درخواستی انجام می‌شود.
+- برای محتوای وب: `nodeIntegration` خاموش، `contextIsolation` و `sandbox` روشن، پنجره‌های بازشونده مسدود و مجوزهای سایت در این نسخه به‌صورت پیش‌فرض رد می‌شوند.
+- فقط HTTP/HTTPS برای ناوبری صفحات وب پذیرفته می‌شود؛ دسترسی افزونه به فایل‌های محلی غیرفعال است.
+- این‌ها لایه‌های اولیه‌اند و به معنی امنیت اثبات‌شده یا محافظت کامل در برابر بدافزار نیستند. جزئیات و محدودیت‌ها: [امنیت و افزونه‌ها](docs/SECURITY_AND_EXTENSIONS.md).
 
 ## ساخت خودکار
 
@@ -192,7 +199,7 @@ The following is a development plan, not a statement that every feature is curre
 - **Reading and media:** reader mode, translation, PDF viewing, printing, picture-in-picture, and media controls.
 - **Customization:** light/dark themes, colors, layout, start page, shortcuts, and keyboard shortcuts.
 - **Data migration:** supported import from Chrome, Edge, Firefox, Mi Browser, Huawei Browser, and Samsung Internet. Password migration requires explicit consent and a secure flow.
-- **Extensions:** compatibility evaluation and gradual extension support; full compatibility is not guaranteed.
+- **Extensions (Windows, initial phase):** manual installation of unpacked Manifest V3 extension folders without a store, with install/remove and permission review. Electron supports only a subset of Chrome extension APIs; `.crx` files cannot be loaded directly. Android extension support is deferred until an independent Chromium runtime is integrated.
 - **Developer tools:** DevTools, crash reports, diagnostic logs, and testing utilities.
 - **AI shortcuts:** direct links to ChatGPT, Gemini, Claude, and Copilot websites; no provider API integration or API keys.
 - **Backup and sync:** local-first storage, backup import/export, and optional future sync; no mandatory AHM account.

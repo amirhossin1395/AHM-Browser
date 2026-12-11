@@ -1,12 +1,27 @@
-# Security Policy
+# Security Policy — AHM Browser
 
-## Supported versions
-AHM Browser is in early development. Only the latest code on main is currently considered for security fixes. There are no stable releases yet.
+AHM Browser در مرحله توسعه اولیه است و هنوز نسخه پایدار یا تأییدیه ممیزی امنیتی ندارد. تا پیش از تکمیل بازبینی مستقل، برای اطلاعات بسیار حساس یا استفاده حیاتی سازمانی به آن اتکا نکنید.
 
-## Reporting a vulnerability
-Do not publish exploitable vulnerabilities or private data in public issues. Use GitHub's private vulnerability reporting feature in the Security tab if enabled.
+## اصول امنیتی
+- به‌روزرسانی سریع Electron/Chromium و وابستگی‌ها.
+- جداسازی فرایندها، Sandbox، Context Isolation و Node Integration خاموش برای محتوای وب.
+- محدودکردن ناوبری به HTTP/HTTPS و رد طرح‌های اجرایی یا محلی ناخواسته.
+- رد مجوزهای سایت به‌صورت پیش‌فرض.
+- عدم اعطای دسترسی فایل محلی به افزونه‌ها به‌صورت پیش‌فرض.
+- ذخیره امن رمزها با قابلیت‌های امن سیستم‌عامل؛ این بخش هنوز تکمیل نشده است.
+- آزمون امنیتی دانلودها، گواهی‌ها، TLS، جداسازی سایت‌ها و به‌روزرسانی‌ها پیش از انتشار پایدار.
 
-Include the affected platform/version, concise reproduction steps, and impact. Remove secrets from logs. Never send passwords, access tokens, private keys, or personal browsing data.
+## افزونه‌ها
+در نسخه اولیه ویندوز، نصب دستی فقط برای پوشه استخراج‌شده افزونه‌های Manifest V3 انجام می‌شود. فایل manifest.json باید در ریشه پوشه باشد. فروشگاه داخلی یا نصب خودکار از Chrome Web Store وجود ندارد.
 
-## Current limitations
-The project does not yet claim production-grade hardening, anti-fingerprinting, password-manager security, or complete tracker protection. These claims require implementation and review.
+- Electron فقط زیرمجموعه‌ای از APIهای افزونه Chrome را پشتیبانی می‌کند؛ سازگاری کامل تضمین نمی‌شود.
+- API فعلی Electron افزونه‌های unpacked را بارگذاری می‌کند و فایل .crx را مستقیماً نمی‌پذیرد.
+- افزونه‌های Manifest V2 در نسخه فعلی رد می‌شوند.
+- دسترسی گسترده به سایت‌ها و مجوزهای حساس پیش از نصب هشدار داده می‌شود.
+- افزونه‌ها کد اجرایی شخص ثالث‌اند؛ فقط از منبع مورد اعتماد نصب کنید.
+- Android System WebView میزبان افزونه‌های Chrome نیست؛ پشتیبانی اندروید تا ادغام Chromium مستقل ارائه نمی‌شود.
+
+## گزارش آسیب‌پذیری
+آسیب‌پذیری قابل‌استفاده را در Issue عمومی منتشر نکنید. اگر Private Vulnerability Reporting در بخش Security مخزن فعال است، گزارش را به‌صورت خصوصی ارسال کنید. رمز، توکن، کلید خصوصی و داده شخصی را در گزارش قرار ندهید.
+
+وجود تنظیمات امنیتی یا هشدارها به معنی مصونیت کامل نیست. ادعاهای امنیتی فقط پس از آزمون، بازبینی کد و ممیزی مستقل قابل ارتقا هستند.
