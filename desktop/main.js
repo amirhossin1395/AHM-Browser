@@ -186,7 +186,7 @@ function requestGoCore(method, params = {}) {
 function registerExtensionIpc() {
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
-    if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear))$/.test(method)) {
+    if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear)|file\.sha256)$/.test(method)) {
       throw new Error("درخواست هسته معتبر نیست.");
     }
     if (!params || typeof params !== "object" || Array.isArray(params)) throw new Error("پارامترهای درخواست معتبر نیستند.");
