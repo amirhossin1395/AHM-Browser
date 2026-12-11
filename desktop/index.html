@@ -31,7 +31,7 @@
     <div class="extensions-heading"><h2 data-i18n="toolsTitle">آزمایشگاه ابزارهای AHM</h2><button id="close-tools" type="button" data-i18n="close">بستن</button></div>
     <div class="tool-tabs">
       <button id="tool-qr-tab" type="button" data-i18n="qrTitle">QR Code Studio</button>
-      <button id="tool-ping-tab" type="button" data-i18n="pingTitle">AHM Ping Lab</button>
+      <button id="tool-ping-tab" type="button" data-i18n="pingTitle">AHM Ping Lab</button><button id="tool-dns-tab" type="button" data-i18n="dnsTitle">DNS Lookup</button>
     </div>
     <section id="qr-tool">
       <label for="qr-input" data-i18n="qrInput">متن یا لینک برای ساخت QR</label>
@@ -48,6 +48,12 @@
       <div class="tool-actions"><button id="ping-run" type="button" data-i18n="pingRun">شروع آزمون</button></div>
       <p class="tool-note" data-i18n="pingNote">این آزمون زمان پاسخ HTTP/HTTPS را اندازه می‌گیرد؛ ICMP ping نیست.</p>
       <pre id="ping-results" aria-live="polite"></pre>
+    </section>
+    <section id="dns-tool" hidden>
+      <label for="dns-target" data-i18n="dnsTarget">دامنه برای بررسی DNS</label>
+      <input id="dns-target" value="example.com" autocomplete="off">
+      <div class="tool-actions"><button id="dns-run" type="button" data-i18n="dnsRun">بررسی DNS</button></div>
+      <pre id="dns-results" aria-live="polite"></pre>
     </section>
     <p class="tool-footnote">© 2026 AHM Browser</p>
   </section>
