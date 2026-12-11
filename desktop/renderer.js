@@ -29,7 +29,7 @@ let engines = [
 ];
 try {
   const saved = JSON.parse(localStorage.getItem("ahm-custom-engines") || "[]");
-  if (Array.isArray(saved)) engines.push(...saved.filter(x => x && typeof x.name === "string" && typeof x.template === "string" && x.id && x.template.includes("%s")));
+  if (Array.isArray(saved)) engines.push(...saved.filter(x => x && typeof x.name === "string" && typeof x.template === "string" && x.id && (x.template.includes("%s") || x.template.includes("{searchTerms}"))));
 } catch {}
 let selectedEngine = localStorage.getItem("ahm-search-engine") || "google";
 function t(key) { return dictionaries[language][key] || dictionaries.en[key] || key; }
@@ -41,7 +41,8 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => { const key = el.dataset.i18n; el.textContent = t(key); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
-  securityStatus.textContent = t("secureNote");
+  if (view.getURL() && view.getURL() !== "about:blank") setSecurity(view.getURL());
+  else securityStatus.textContent = t("secureNote");
 }
 function renderEngines() {
   searchSelect.replaceChildren();
