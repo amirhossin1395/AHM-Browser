@@ -579,7 +579,7 @@ class BrowserActivity : Activity() {
                     if (!userAgent.isNullOrBlank()) addRequestHeader("User-Agent", userAgent)
                     val profileCookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) WebViewCompat.getProfile(target).cookieManager else CookieManager.getInstance()
                     profileCookies.getCookie(url)?.let { addRequestHeader("Cookie", it) }
-                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AHM-" + safeName)
+                    setDestinationInExternalFilesDir(this@BrowserActivity, Environment.DIRECTORY_DOWNLOADS, "AHM-" + safeName)
                 }
                 manager.enqueue(request)
                 Toast.makeText(this@BrowserActivity, "دانلود به مدیر دانلود اندروید سپرده شد.", Toast.LENGTH_SHORT).show()
