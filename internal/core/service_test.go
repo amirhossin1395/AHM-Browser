@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 package core
 import("path/filepath";"testing")
 func TestBookmarksPersistAndRejectUnsafeURLs(t *testing.T){dir:=filepath.Join(t.TempDir(),"profile");s,err:=Open(dir);if err!=nil{t.Fatal(err)};added:=s.Handle(Request{ID:1,Method:"bookmarks.add",Params:map[string]any{"title":"AHM","url":"https://example.com"}});if added.Error!=""{t.Fatalf("add failed: %s",added.Error)};list:=s.Handle(Request{ID:2,Method:"bookmarks.list"});items,ok:=list.Result.([]Bookmark);if !ok||len(items)!=1{t.Fatalf("expected one bookmark, got %#v",list.Result)};bad:=s.Handle(Request{ID:3,Method:"bookmarks.add",Params:map[string]any{"title":"bad","url":"javascript:alert(1)"}});if bad.Error==""{t.Fatal("javascript URL must be rejected")};if err:=s.Close();err!=nil{t.Fatal(err)};reopened,err:=Open(dir);if err!=nil{t.Fatal(err)};if len(reopened.state.Bookmarks)!=1{t.Fatal("bookmark did not persist")}}
