@@ -401,8 +401,8 @@ document.getElementById("weather-detect").addEventListener("click",detectWeather
 document.getElementById("weather-refresh").addEventListener("click",()=>loadWeather(weatherCity.value));
 weatherCity.addEventListener("keydown",event=>{if(event.key==="Enter")loadWeather(weatherCity.value);});
 if(weatherCity.value)loadWeather(weatherCity.value);else detectWeatherCity();
-});
 applyLanguage();renderEngines();
+createTab();
 
 
 const proxyPanel=document.getElementById("proxy-panel");
