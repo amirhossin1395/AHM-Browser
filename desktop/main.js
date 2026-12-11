@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 const { app, BrowserWindow, dialog, ipcMain, session, shell, safeStorage, net } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
