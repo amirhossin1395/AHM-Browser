@@ -7,7 +7,6 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.inputmethod.EditorInfo;
 import android.webkit.PermissionRequest;
-import android.webkit.SafeBrowsingResponse;
 import android.webkit.SslErrorHandler;
 import android.net.http.SslError;
 import android.webkit.WebChromeClient;
@@ -115,7 +114,7 @@ public class MainActivity extends Activity {
         try {
             Uri uri = Uri.parse(rawUrl);
             String scheme = uri.getScheme();
-            return "https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme);
+            return "https".equalsIgnoreCase(scheme);
         } catch (Exception ignored) {
             return false;
         }
@@ -126,7 +125,7 @@ public class MainActivity extends Activity {
         if (value.isEmpty()) return;
         if (value.matches("(?i)^https?://.*")) {
             if (isAllowedWebUrl(value)) webView.loadUrl(value);
-            else Toast.makeText(this, "فقط نشانی‌های HTTP و HTTPS مجازند.", Toast.LENGTH_SHORT).show();
+            else Toast.makeText(this, "در نسخه امن اندروید فقط نشانی HTTPS مجاز است.", Toast.LENGTH_SHORT).show();
         } else if (value.matches("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")) {
             webView.loadUrl("https://" + value);
         } else {
