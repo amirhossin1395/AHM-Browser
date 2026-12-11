@@ -22,7 +22,6 @@ import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
 import android.webkit.SafeBrowsingResponse
-import android.webkit.SafeBrowsingThreat
 import android.net.http.SslError
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
