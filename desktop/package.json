@@ -9,7 +9,8 @@
     "dist": "electron-builder --win nsis --publish never",
     "dist:win": "electron-builder --win nsis --publish never",
     "dist:linux": "electron-builder --linux AppImage deb rpm --publish never",
-    "check": "node --check main.js && node --check preload.js && node --check renderer.js"
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js",
+    "core:build": "go build -trimpath -ldflags=\"-s -w\" -o bin/ahm-core ./cmd/ahm-core"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -18,10 +19,21 @@
   "build": {
     "appId": "com.ahm.browser",
     "productName": "AHM Browser",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "index.html", "renderer.js", "styles.css", "assets/**/*"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "styles.css",
+      "assets/**/*"
+    ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "artifactName": "AHM-Browser-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -29,7 +41,17 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
-    }
+    },
+    "extraResources": [
+      {
+        "from": "bin",
+        "to": "bin",
+        "filter": [
+          "ahm-core",
+          "ahm-core.exe"
+        ]
+      }
+    ]
   },
   "author": {
     "name": "AHM Browser Team",
