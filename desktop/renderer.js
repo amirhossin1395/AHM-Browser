@@ -140,7 +140,8 @@ function restoreTabSession() {
 function renderTabs() {
   tabstrip.replaceChildren();
   let previousGroup = null;
-  for (const tab of tabs) {
+  const displayTabs = [...tabs].sort((a, b) => String(a.group || "عمومی").localeCompare(String(b.group || "عمومی")));
+  for (const tab of displayTabs) {
     const group = tab.group || "عمومی";
     if (group !== previousGroup) {
       const heading = document.createElement("span"); heading.className = "tab-group-label"; heading.textContent = group;
