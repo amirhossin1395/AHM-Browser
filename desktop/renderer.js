@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 const view = document.getElementById("view");
 const home = document.getElementById("home");
 const address = document.getElementById("address");
