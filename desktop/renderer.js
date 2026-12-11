@@ -383,6 +383,6 @@ document.getElementById("ping-run").addEventListener("click",async()=>{
 document.getElementById("dns-run").addEventListener("click",async()=>{
   const host=document.getElementById("dns-target").value.trim();
   const out=document.getElementById("dns-results");out.textContent=t("dnsWorking");
-  try{const result=await window.ahmBrowser.tools.dns(host);out.textContent=Object.entries(result).map(([k,v])=>k+": "+v.join(", ")).join("\\n");}
+  try{const result=await window.ahmBrowser.tools.dns(host);out.textContent=Object.entries(result).map(([k,v])=>k+": "+JSON.stringify(v)).join("\\n");}
   catch(error){out.textContent=t("dnsError")+" "+error.message;}
 });
