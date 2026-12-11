@@ -98,12 +98,13 @@ class BrowserActivity : Activity() {
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
         toolbar.addView(developer, LinearLayout.LayoutParams(dp(112), dp(48)))
-        toolbar.addView(tools, LinearLayout.LayoutParams(dp(84), dp(48)))
+
         root.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
         }
         root.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        root.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
             text = "AHM Browser 1.00 ULTRA  •  © 2026 AHM Browser"
@@ -150,7 +151,7 @@ class BrowserActivity : Activity() {
 
     private fun showQrGenerator() {
         val input = EditText(this).apply { hint = "متن یا لینک"; setTextColor(Color.WHITE); setHintTextColor(0xFF9EB2CE.toInt()) }
-        val image = ImageView(this).apply { adjustViewBounds = true; setBackgroundColor(Color.WHITE); visibility = android.view.View.GONE }
+        val image = ImageView(this).apply { adjustViewBounds = true; scaleType = ImageView.ScaleType.FIT_CENTER; setBackgroundColor(Color.WHITE); visibility = android.view.View.GONE; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220)) }
         var generated: Bitmap? = null
         val save = Button(this).apply { text = "ذخیره تصویر QR"; isAllCaps = false; isEnabled = false }
         val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(8)); addView(input); addView(image); addView(save) }
@@ -183,7 +184,7 @@ class BrowserActivity : Activity() {
                             val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
                             for (x in 0 until 640) for (y in 0 until 640) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
                             generated = bitmap; image.setImageBitmap(bitmap); image.visibility = android.view.View.VISIBLE; save.isEnabled = true
-                            Toast.makeText(this, "کد QR ساخته شد. برای ذخیره از دکمه اشتراک‌گذاری تصویر استفاده کن.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, "کد QR ساخته شد؛ برای ذخیره روی دکمه «ذخیره تصویر QR» بزن.", Toast.LENGTH_LONG).show()
                         } catch (e: Exception) { Toast.makeText(this, "ساخت QR ناموفق بود: ${e.message}", Toast.LENGTH_LONG).show() }
                     }
                 }
