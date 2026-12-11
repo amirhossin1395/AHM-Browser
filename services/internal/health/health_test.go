@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 package health
 
 import "testing"
