@@ -105,7 +105,7 @@ async function detectPwa() {
   try {
     const details = await view.executeJavaScript(`(async () => {
       try {
-        if (!window.isSecureContext || !("serviceWorker" in navigator)) return null;
+        if (!window.isSecureContext) return null;
         const link = document.querySelector('link[rel~="manifest"]');
         if (!link) return null;
         const manifestUrl = new URL(link.href, location.href);
@@ -121,8 +121,6 @@ async function detectPwa() {
         if (start.protocol !== "https:" || scope.protocol !== "https:" ||
             start.origin !== location.origin || scope.origin !== location.origin ||
             !(start.pathname === scope.pathname || start.pathname.startsWith(scope.pathname.endsWith("/") ? scope.pathname : scope.pathname + "/"))) return null;
-        const registration = await navigator.serviceWorker.getRegistration(start.href);
-        if (!registration || !registration.active) return null;
         const name = String(manifest.name || manifest.short_name || document.title || location.hostname).trim().slice(0, 80);
         if (!name) return null;
         return { name, startUrl: start.href, scope: scope.href, display };
