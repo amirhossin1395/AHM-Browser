@@ -403,7 +403,9 @@ const dataList = document.getElementById("data-list");
 const dataTitle = document.getElementById("data-title");
 const dataStatus = document.getElementById("data-status");
 const clearHistoryButton = document.getElementById("clear-history");
+let currentDataPanelKind = "";
 async function openDataPanel(kind) {
+  currentDataPanelKind = kind;
   panel.hidden = true;
   dataPanel.hidden = false;
   dataTitle.textContent = kind === "bookmarks" ? t("bookmarks") : kind === "history" ? t("history") : "مدیریت دانلودها";
@@ -423,11 +425,19 @@ async function openDataPanel(kind) {
       const details = document.createElement("div");
       if (kind === "downloads") {
         const name = document.createElement("strong"); name.textContent = item.filename || "download";
-        const info = document.createElement("small"); info.textContent = (item.bytes || 0) + " bytes • SHA-256: " + (item.sha256 || "ناموجود") + " • " + (item.status || "");
+        const amount = item.totalBytes > 0 ? Math.min(100, Math.round((item.receivedBytes || 0) * 100 / item.totalBytes)) + "%" : ((item.receivedBytes || item.bytes || 0) + " bytes");
+        const info = document.createElement("small"); info.textContent = item.status === "in-progress" || item.status === "paused" ? amount + " • " + item.status : (item.bytes || 0) + " bytes • SHA-256: " + (item.sha256 || "ناموجود") + " • " + (item.status || "");
         const source = document.createElement("small"); source.textContent = item.sourceUrl || "";
-        const reveal = document.createElement("button"); reveal.type = "button"; reveal.textContent = "نمایش در پوشه";
-        reveal.addEventListener("click", async () => { try { await window.ahmBrowser.downloads.reveal(item.filePath); } catch (error) { dataStatus.textContent = error.message; } });
-        details.append(name, info, source, reveal);
+        if (item.status === "in-progress" || item.status === "paused") {
+          const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "لغو دانلود";
+          cancel.addEventListener("click", async () => { try { await window.ahmBrowser.downloads.cancel(item.id); await openDataPanel("downloads"); } catch (error) { dataStatus.textContent = error.message; } });
+          details.append(name, info, source, cancel);
+        } else {
+          const reveal = document.createElement("button"); reveal.type = "button"; reveal.textContent = "نمایش در پوشه";
+          reveal.disabled = !item.filePath;
+          reveal.addEventListener("click", async () => { try { await window.ahmBrowser.downloads.reveal(item.filePath); } catch (error) { dataStatus.textContent = error.message; } });
+          details.append(name, info, source, reveal);
+        }
       } else {
         const open = document.createElement("button");
         open.type = "button";
@@ -455,6 +465,7 @@ async function openDataPanel(kind) {
 document.getElementById("bookmarks-button").addEventListener("click", () => openDataPanel("bookmarks"));
 document.getElementById("history-button").addEventListener("click", () => openDataPanel("history"));
 document.getElementById("downloads-button").addEventListener("click", () => openDataPanel("downloads"));
+window.ahmBrowser.downloads.onUpdated(() => { if (!dataPanel.hidden && currentDataPanelKind === "downloads") openDataPanel("downloads"); });
 document.getElementById("close-data-panel").addEventListener("click", () => { dataPanel.hidden = true; });
 clearHistoryButton.addEventListener("click", async () => {
   try { await window.ahmBrowser.core.request("history.clear", {}); await openDataPanel("history"); }
