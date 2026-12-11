@@ -4,6 +4,7 @@ package com.ahm.browser
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.DownloadManager
 import android.graphics.Color
 import android.net.Uri
 import android.content.Intent
@@ -30,6 +31,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.URLUtil
 import android.widget.Button
 import android.widget.ArrayAdapter
 import android.widget.Spinner
@@ -121,6 +123,8 @@ class BrowserActivity : Activity() {
         }
         rootLayout.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         rootLayout.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        val downloads = button("مدیریت دانلودها") { showDownloads() }
+        rootLayout.addView(downloads, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val weather = button("آب‌وهوای شهر  •  © 2026") { showWeather() }
         rootLayout.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
@@ -539,6 +543,32 @@ class BrowserActivity : Activity() {
                 return true
             }
         }
+        target.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ ->
+            if (!isAllowedHttps(url)) {
+                Toast.makeText(this@BrowserActivity, "فقط دانلود از نشانی HTTPS مجاز است.", Toast.LENGTH_LONG).show()
+                return@setDownloadListener
+            }
+            try {
+                val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+                val guessed = URLUtil.guessFileName(url, contentDisposition, mimeType)
+                val safeName = guessed.replace(Regex("[^A-Za-z0-9._-]"), "_").take(120).ifBlank { "download" }
+                val request = DownloadManager.Request(Uri.parse(url)).apply {
+                    setTitle(safeName)
+                    setDescription("AHM Browser 1.00")
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setAllowedOverMetered(true)
+                    setAllowedOverRoaming(false)
+                    if (!mimeType.isNullOrBlank()) setMimeType(mimeType)
+                    if (!userAgent.isNullOrBlank()) addRequestHeader("User-Agent", userAgent)
+                    CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AHM-" + safeName)
+                }
+                manager.enqueue(request)
+                Toast.makeText(this@BrowserActivity, "دانلود به مدیر دانلود اندروید سپرده شد.", Toast.LENGTH_SHORT).show()
+            } catch (error: Exception) {
+                Toast.makeText(this@BrowserActivity, "شروع دانلود ناموفق بود: " + error.message, Toast.LENGTH_LONG).show()
+            }
+        }
         target.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
             override fun onReceivedTitle(view: WebView, title: String?) {
@@ -659,6 +689,55 @@ class BrowserActivity : Activity() {
             chip.addView(close, LinearLayout.LayoutParams(dp(32), dp(38)))
             tabStrip.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(5) })
         }
+    }
+
+    private fun showDownloads() {
+        val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+        val cursor = manager.query(DownloadManager.Query())
+        val entries = mutableListOf<Triple<Long, String, Int>>()
+        cursor.use {
+            while (it.moveToNext()) {
+                val id = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_ID))
+                val title = it.getString(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TITLE)) ?: "download"
+                val status = it.getInt(it.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS))
+                val downloaded = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR))
+                val total = it.getLong(it.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES))
+                val progress = if (total > 0) (downloaded * 100 / total).coerceIn(0, 100).toString() + "%" else downloaded.toString() + " bytes"
+                val state = when (status) {
+                    DownloadManager.STATUS_PENDING -> "در صف"
+                    DownloadManager.STATUS_RUNNING -> "در حال دانلود"
+                    DownloadManager.STATUS_PAUSED -> "متوقف"
+                    DownloadManager.STATUS_SUCCESSFUL -> "کامل شد"
+                    DownloadManager.STATUS_FAILED -> "ناموفق"
+                    else -> "نامشخص"
+                }
+                entries.add(Triple(id, title + "\n" + state + " • " + progress, status))
+            }
+        }
+        if (entries.isEmpty()) {
+            AlertDialog.Builder(this).setTitle("مدیریت دانلودهای AHM")
+                .setMessage("هنوز دانلودی ثبت نشده است.").setPositiveButton("باشه", null).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("مدیریت دانلودهای AHM")
+            .setItems(entries.map { it.second }.toTypedArray()) { _, which ->
+                val (id, _, status) = entries[which]
+                if (status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PAUSED) {
+                    AlertDialog.Builder(this).setMessage("این دانلود را لغو می‌کنی؟")
+                        .setPositiveButton("لغو دانلود") { _, _ -> manager.remove(id); showDownloads() }
+                        .setNegativeButton("بازگشت", null).show()
+                } else if (status == DownloadManager.STATUS_SUCCESSFUL) {
+                    val uri = manager.getUriForDownloadedFile(id)
+                    if (uri != null) {
+                        val intent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, contentResolver.getType(uri) ?: "*/*")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        }
+                        runCatching { startActivity(intent) }
+                            .onFailure { Toast.makeText(this, "برنامه‌ای برای بازکردن فایل پیدا نشد.", Toast.LENGTH_LONG).show() }
+                    }
+                }
+            }.setNegativeButton("بستن", null).show()
     }
 
     private fun showTabPicker() {
