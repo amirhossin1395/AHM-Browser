@@ -9,6 +9,7 @@
         android:label="AHM Browser © 2026"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
+        <activity android:name=".PrivateBrowserActivity" android:exported="false" android:process=":private" />
         <activity android:name=".BrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
