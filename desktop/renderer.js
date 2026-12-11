@@ -96,7 +96,7 @@ document.getElementById("forward").addEventListener("click",()=>{if(view.canGoFo
 document.getElementById("reload").addEventListener("click",()=>{if(view.getURL()&&view.getURL()!=="about:blank")view.reload();});
 document.getElementById("new-tab").addEventListener("click",()=>{view.loadURL("about:blank");view.style.display="none";home.hidden=false;address.value="";securityStatus.textContent=t("secureNote");});
 document.querySelectorAll("[data-url]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.url)));
-view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
+view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);});
 view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
 view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
 document.getElementById("save-bookmark").addEventListener("click",async()=>{
