@@ -48,7 +48,13 @@
       "category": "Network",
       "artifactName": "AHM-Browser-${version}-${arch}.${ext}",
       "synopsis": "AHM Browser",
-      "description": "Secure and customizable AHM web browser"
+      "description": "Secure and customizable AHM web browser",
+      "maintainer": "292127113+amirhossin1395@users.noreply.github.com"
     }
-  }
+  },
+  "author": {
+    "name": "AHM Browser Team",
+    "email": "292127113+amirhossin1395@users.noreply.github.com"
+  },
+  "homepage": "https://github.com/amirhossin1395/AHM-Browser"
 }
