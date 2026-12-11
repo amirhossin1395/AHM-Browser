@@ -246,8 +246,9 @@ function isInsidePwaScope(candidate, scope) {
   try {
     const target = new URL(candidate);
     const base = new URL(scope);
+    const prefix = base.pathname.endsWith("/") ? base.pathname : base.pathname + "/";
     return target.protocol === "https:" && target.origin === base.origin &&
-      target.pathname.startsWith(base.pathname);
+      (target.pathname === base.pathname || target.pathname.startsWith(prefix));
   } catch { return false; }
 }
 
