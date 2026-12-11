@@ -238,6 +238,8 @@ async function applyProxySettings(settings) {
       proxyBypassRules: proxySettings.bypass ? proxySettings.bypass.split(/[;,]/).map(x => x.trim()).filter(Boolean).join(";") : ""
     });
   } else await browserSession.setProxy({ mode: proxySettings.mode });
+  // Prevent pooled connections from silently continuing through the previous proxy.
+  await browserSession.closeAllConnections();
   return { ...proxySettings, authConfigured: !!proxyAuth };
 }
 function testProxyConnection() {
