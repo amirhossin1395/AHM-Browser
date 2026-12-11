@@ -352,7 +352,7 @@ document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
 languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);
 applyLanguage();renderEngines();
-createTab();
+});
 
 // AHM Weather: IP-based city suggestion is approximate and user-editable.
 // The IP lookup provider receives the network IP; no GPS permission is requested.
