@@ -1,6 +1,7 @@
 package com.ahm.browser
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.graphics.Color
 import android.net.Uri
 import android.content.Intent
@@ -18,10 +19,16 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
+import android.widget.ArrayAdapter
+import android.widget.Spinner
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.webkit.ProxyConfig
+import androidx.webkit.ProxyController
+import androidx.webkit.WebViewFeature
+import java.util.concurrent.Executor
 
 class BrowserActivity : Activity() {
     private lateinit var browser: WebView
@@ -64,6 +71,7 @@ class BrowserActivity : Activity() {
             setOnEditorActionListener { _, _, _ -> navigateFromAddress(); true }
         }
         val go = button("Go") { navigateFromAddress() }
+        val proxy = button("Proxy") { showProxySettings() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -71,6 +79,7 @@ class BrowserActivity : Activity() {
         toolbar.addView(home, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
+        toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
         root.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
@@ -78,7 +87,7 @@ class BrowserActivity : Activity() {
         root.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
-            text = "AHM Browser 1.00 ULTRA"
+            text = "AHM Browser 1.00 ULTRA  •  © 2026 AHM Browser"
             textSize = 11f
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -91,7 +100,111 @@ class BrowserActivity : Activity() {
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
         setContentView(root)
-        browser.loadUrl(HOME_URL)
+        applySavedProxy { browser.loadUrl(HOME_URL) }
+    }
+
+
+    private fun mainExecutor(): Executor = Executor { command -> runOnUiThread(command) }
+
+    private fun applySavedProxy(onDone: () -> Unit) {
+        val prefs = getSharedPreferences("ahm_proxy", MODE_PRIVATE)
+        val mode = prefs.getString("mode", "system") ?: "system"
+        if (mode == "system") { onDone(); return }
+        applyProxy(mode, prefs.getString("type", "http") ?: "http",
+            prefs.getString("host", "") ?: "", prefs.getInt("port", 8080),
+            prefs.getString("bypass", "") ?: "", onDone)
+    }
+
+    private fun applyProxy(mode: String, type: String, host: String, port: Int, bypass: String, onDone: () -> Unit) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
+            Toast.makeText(this, "این نسخهٔ WebView دستگاه از پروکسی اختصاصی پشتیبانی نمی‌کند.", Toast.LENGTH_LONG).show()
+            onDone()
+            return
+        }
+        try {
+            val controller = ProxyController.getInstance()
+            if (mode == "system") {
+                controller.clearProxyOverride(mainExecutor(), Runnable { onDone() })
+                return
+            }
+            val builder = ProxyConfig.Builder()
+            if (mode == "direct") builder.addDirect()
+            else {
+                builder.addProxyRule("$type://$host:$port")
+                bypass.split(',', ';').map { it.trim() }.filter { it.isNotEmpty() }.forEach { builder.addBypassRule(it) }
+            }
+            controller.setProxyOverride(builder.build(), mainExecutor(), Runnable { onDone() })
+        } catch (error: Exception) {
+            Toast.makeText(this, "اعمال پروکسی ناموفق بود: ${error.message}", Toast.LENGTH_LONG).show()
+            onDone()
+        }
+    }
+
+    private fun showProxySettings() {
+        val prefs = getSharedPreferences("ahm_proxy", MODE_PRIVATE)
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(4))
+        }
+        fun field(hintText: String, value: String = "") = EditText(this).apply {
+            hint = hintText
+            setSingleLine(true)
+            setText(value)
+        }
+        fun spinner(items: List<String>, selected: Int) = Spinner(this).apply {
+            adapter = ArrayAdapter(this@BrowserActivity, android.R.layout.simple_spinner_dropdown_item, items)
+            setSelection(selected)
+        }
+        val modeValues = listOf("system", "direct", "custom")
+        val modeSpinner = spinner(listOf("System proxy", "Direct connection", "Custom proxy"),
+            modeValues.indexOf(prefs.getString("mode", "system")).coerceAtLeast(0))
+        val typeValues = listOf("http", "https", "socks4", "socks5")
+        val typeSpinner = spinner(listOf("HTTP", "HTTPS", "SOCKS4", "SOCKS5"),
+            typeValues.indexOf(prefs.getString("type", "http")).coerceAtLeast(0))
+        val hostField = field("Proxy host or IP", prefs.getString("host", "") ?: "")
+        val portField = field("Port", prefs.getInt("port", 8080).toString()).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        val bypassField = field("Bypass list: localhost, *.example.com", prefs.getString("bypass", "") ?: "")
+        content.addView(TextView(this).apply { text = "Connection mode"; setTextColor(Color.WHITE) })
+        content.addView(modeSpinner)
+        content.addView(TextView(this).apply { text = "Proxy protocol"; setTextColor(Color.WHITE) })
+        content.addView(typeSpinner)
+        content.addView(hostField)
+        content.addView(portField)
+        content.addView(bypassField)
+        AlertDialog.Builder(this)
+            .setTitle("AHM custom proxy")
+            .setView(content)
+            .setNegativeButton("Cancel", null)
+            .setNeutralButton("Test / check", null)
+            .setPositiveButton("Save and apply", null)
+            .create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val mode = modeValues[modeSpinner.selectedItemPosition]
+                        val type = typeValues[typeSpinner.selectedItemPosition]
+                        val host = hostField.text.toString().trim()
+                        val port = portField.text.toString().toIntOrNull()
+                        val bypass = bypassField.text.toString().trim()
+                        if (mode == "custom" && (host.isBlank() || host.length > 253 ||
+                                host.any { it.isWhitespace() || it in "/@?#;" } || port == null || port !in 1..65535)) {
+                            Toast.makeText(this, "Proxy host or port is invalid.", Toast.LENGTH_LONG).show()
+                            return@setOnClickListener
+                        }
+                        prefs.edit().putString("mode", mode).putString("type", type)
+                            .putString("host", host).putInt("port", port ?: 8080)
+                            .putString("bypass", bypass).apply()
+                        applyProxy(mode, type, host, port ?: 8080, bypass) {
+                            Toast.makeText(this, "Proxy settings applied.", Toast.LENGTH_SHORT).show()
+                            dialog.dismiss()
+                            if (::browser.isInitialized) browser.reload()
+                        }
+                    }
+                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                        Toast.makeText(this, "Proxy settings will be checked when a page loads; Android WebView does not expose a reliable proxy ping.", Toast.LENGTH_LONG).show()
+                    }
+                }
+                dialog.show()
+            }
     }
 
     private fun configureWebView() {
