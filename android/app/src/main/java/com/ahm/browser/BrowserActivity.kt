@@ -15,6 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.InetAddress
 import org.json.JSONObject
+import org.json.JSONArray
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -138,7 +139,7 @@ class BrowserActivity : Activity() {
         webViewContainer.addView(tabScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         rootLayout.addView(webViewContainer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(rootLayout)
-        createTab(HOME_URL)
+        restoreTabSession()
         applySavedProxy { activeTab()?.view?.reload() }
     }
 
@@ -551,6 +552,49 @@ class BrowserActivity : Activity() {
 
     private fun activeTab(): BrowserTab? = tabs.firstOrNull { it.id == activeTabId }
 
+    private fun persistTabSession() {
+        try {
+            val saved = JSONArray()
+            var savedActiveIndex = 0
+            tabs.take(24).forEach { tab ->
+                val currentUrl = tab.view.url ?: tab.url
+                if (!isAllowedHttps(currentUrl)) return@forEach
+                if (tab.id == activeTabId) savedActiveIndex = saved.length()
+                saved.put(JSONObject().put("url", currentUrl))
+            }
+            getSharedPreferences("ahm_tab_session", MODE_PRIVATE).edit()
+                .putString("tabs", saved.toString())
+                .putInt("activeIndex", savedActiveIndex)
+                .apply()
+        } catch (error: Exception) {
+            android.util.Log.w("AHM Browser", "Could not save tab session", error)
+        }
+    }
+
+    private fun restoreTabSession() {
+        val prefs = getSharedPreferences("ahm_tab_session", MODE_PRIVATE)
+        val raw = prefs.getString("tabs", null)
+        var restored = 0
+        if (!raw.isNullOrBlank()) {
+            try {
+                val saved = JSONArray(raw)
+                for (i in 0 until minOf(saved.length(), 24)) {
+                    val url = saved.optJSONObject(i)?.optString("url").orEmpty()
+                    if (!isAllowedHttps(url)) continue
+                    createTab(url)
+                    restored++
+                }
+                if (tabs.isNotEmpty()) {
+                    val wanted = prefs.getInt("activeIndex", 0).coerceIn(0, tabs.lastIndex)
+                    switchTab(tabs[wanted].id)
+                }
+            } catch (error: Exception) {
+                android.util.Log.w("AHM Browser", "Could not restore tab session", error)
+            }
+        }
+        if (restored == 0) createTab(HOME_URL)
+    }
+
     private fun createTab(url: String) {
         if (tabs.size >= 24) {
             Toast.makeText(this, "حداکثر ۲۴ زبانه باز می‌توانی داشته باشی.", Toast.LENGTH_SHORT).show()
@@ -656,7 +700,13 @@ class BrowserActivity : Activity() {
         else super.onBackPressed()
     }
 
+    override fun onPause() {
+        persistTabSession()
+        super.onPause()
+    }
+
     override fun onDestroy() {
+        persistTabSession()
         tabs.toList().forEach { tab -> tab.view.stopLoading(); tab.view.loadUrl("about:blank"); tab.view.clearHistory(); tab.view.removeAllViews(); tab.view.destroy() }
         tabs.clear()
         super.onDestroy()
