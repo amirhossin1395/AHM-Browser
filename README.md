@@ -38,6 +38,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 مخزن شامل پوسته‌های اولیه و پایهٔ فنی است. **فورک مستقل Chromium، موتور یکپارچهٔ سه‌پلتفرمی و همهٔ قابلیت‌های حرفه‌ای هنوز کامل و منتشر نشده‌اند.** جدول وضعیت در [قابلیت‌ها](docs/FEATURES.md) مشخص می‌کند چه چیزی موجود، محدود یا در حال برنامه‌ریزی است. نام‌گذاری AHM Engine به معنی آماده بودن موتور مستقل نیست.
 
 ## قابلیت‌های حرفه‌ای در نقشهٔ توسعه
+مشخصات فنی ضدردیابی، دفاع چندلایه، C/C++، Go و SHA-256 در [سند AHM Engine](docs/ENGINE_SECURITY_AND_FEATURES.md) آمده است.
 مدیریت تب و گروه تب، نشانک و تاریخچه، دانلود منیجر، حالت خصوصی با جداسازی واقعی داده‌ها، پروفایل‌های مستقل، کنترل مجوز هر سایت، ضدردیابی قابل تنظیم، مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، همگام‌سازی اختیاری و رمزگذاری‌شده، نمایشگر PDF، Reader Mode، ترجمه، تصویر در تصویر، ابزار توسعه و به‌روزرسانی امن.
 
 این فهرست، برنامهٔ توسعه است و نباید با قابلیت آماده اشتباه گرفته شود.
@@ -52,6 +53,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 ## راهنما و پشتیبانی
 - [وضعیت قابلیت‌ها](docs/FEATURES.md)
 - [قابلیت‌های اختصاصی AHM](docs/EXCLUSIVE_FEATURES.md)
+- [مشخصات امنیت و قابلیت‌های AHM Engine](docs/ENGINE_SECURITY_AND_FEATURES.md)
 - [هستهٔ Go و سرویس‌های محلی](docs/GO_CORE.md)
 - [پلتفرم‌های پشتیبانی‌شده](docs/PLATFORM_SUPPORT.md)
 - [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
@@ -104,6 +106,7 @@ This is a development roadmap, not a claim that these features are already avail
 ## Help and support
 - [Feature status](docs/FEATURES.md)
 - [AHM exclusive feature vision](docs/EXCLUSIVE_FEATURES.md)
+- [AHM Engine security and feature requirements](docs/ENGINE_SECURITY_AND_FEATURES.md)
 - [Go core and local services](docs/GO_CORE.md)
 - [Supported platforms](docs/PLATFORM_SUPPORT.md)
 - [Security and vulnerability reporting](SECURITY.md)
