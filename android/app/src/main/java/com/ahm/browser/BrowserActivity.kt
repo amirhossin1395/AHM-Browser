@@ -546,8 +546,11 @@ class BrowserActivity : Activity() {
                     webViewContainer.removeView(tab.view)
                     tab.view.destroy()
                     val replacement = WebView(this@BrowserActivity)
+                    if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                        runCatching { WebViewCompat.setProfile(replacement, tab.profileName) }
+                    }
                     configureWebView(replacement)
-                    val newTab = BrowserTab(tab.id, replacement, "زبانه بازیابی‌شده", HOME_URL)
+                    val newTab = BrowserTab(tab.id, replacement, "زبانه بازیابی‌شده", HOME_URL, tab.profileName)
                     tabs[index] = newTab
                     webViewContainer.addView(replacement, index + 1, LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
