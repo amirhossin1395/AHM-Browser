@@ -17,7 +17,9 @@
     <select id="language-select" aria-label="Language" title="Language">
       <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="ru">Русский</option>
     </select>
-    <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
+    <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
@@ -27,6 +29,12 @@
     <p class="extension-limit" data-i18n="extensionLimit">فایل CRX مستقیماً پشتیبانی نمی‌شود.</p>
     <button id="install-extension" type="button" data-i18n="choose">انتخاب پوشهٔ افزونه</button><ul id="extensions-list"></ul>
     <p id="extensions-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="data-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2 id="data-title">نشانک‌ها</h2><button id="close-data-panel" type="button" data-i18n="close">بستن</button></div>
+    <button id="clear-history" type="button" data-i18n="clearHistory" hidden>پاک‌کردن تاریخچه</button>
+    <ul id="data-list"></ul>
+    <p id="data-status" role="status" aria-live="polite"></p>
   </section>
   <main>
     <section id="home">
