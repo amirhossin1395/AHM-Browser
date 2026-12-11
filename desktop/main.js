@@ -17,6 +17,11 @@ let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
 const activeDownloads = new Map();
+const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","facebook.com/tr","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
+function isBlockedTrackerRequest(rawUrl) {
+  try { const host = new URL(rawUrl).hostname.toLowerCase(); return [...TRACKER_HOSTS].some(domain => host === domain || host.endsWith("." + domain)); }
+  catch { return false; }
+}
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
 
 function isWebUrl(value) {
@@ -35,6 +40,9 @@ function configureSecurity() {
     hardenedSessions.add(targetSession);
     targetSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     targetSession.setPermissionCheckHandler(() => false);
+    targetSession.webRequest.onBeforeRequest({ urls: ["*://*/*"] }, (details, callback) => {
+      callback(isBlockedTrackerRequest(details.url) ? { cancel: true } : {});
+    });
   };
   hardenSession(browserSession);
   app.on("session-created", (_event, createdSession) => hardenSession(createdSession));
