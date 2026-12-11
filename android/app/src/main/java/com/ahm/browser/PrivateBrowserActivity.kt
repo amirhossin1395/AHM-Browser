@@ -129,7 +129,6 @@ class PrivateBrowserActivity : Activity() {
             }
 
             @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
-            @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
             override fun onSafeBrowsingHit(view: WebView, request: WebResourceRequest, threatType: Int, callback: SafeBrowsingResponse) {
                 callback.backToSafety(true)
             }
