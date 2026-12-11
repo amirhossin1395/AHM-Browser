@@ -4,6 +4,7 @@ const fs = require("node:fs/promises");
 const fsSync = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const QRCode = require("qrcode");
 const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
@@ -271,6 +272,43 @@ function testProxyConnection() {
 }
 
 function registerExtensionIpc() {
+
+  ipcMain.handle("ahm:tools:qr", async (event, input) => {
+    assertTrustedUi(event);
+    if (typeof input !== "string" || !input.trim() || input.length > 2000) throw new Error("متن QR باید بین ۱ تا ۲۰۰۰ نویسه باشد.");
+    return QRCode.toDataURL(input.trim(), { errorCorrectionLevel: "H", margin: 2, width: 512, color: { dark: "#071426", light: "#FFFFFF" } });
+  });
+  ipcMain.handle("ahm:tools:ping", async (event, rawUrl, count = 3) => {
+    assertTrustedUi(event);
+    if (typeof rawUrl !== "string" || rawUrl.length > 2048) throw new Error("نشانی معتبر نیست.");
+    let target;
+    try { target = new URL(rawUrl.includes("://") ? rawUrl : "https://" + rawUrl); } catch { throw new Error("دامنه یا نشانی معتبر نیست."); }
+    if (!["https:", "http:"].includes(target.protocol) || target.username || target.password) throw new Error("فقط نشانی HTTP یا HTTPS بدون اطلاعات ورود مجاز است.");
+    if (!Number.isInteger(count) || count < 1 || count > 10) throw new Error("تعداد آزمون باید بین ۱ تا ۱۰ باشد.");
+    const samples = [];
+    for (let i = 0; i < count; i++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 7000);
+      const start = process.hrtime.bigint();
+      try {
+        const response = await browserSession.fetch(target.href, { method: "HEAD", redirect: "manual", signal: controller.signal });
+        const ms = Number(process.hrtime.bigint() - start) / 1e6;
+        samples.push({ ok: true, ms, status: response.status });
+        try { await response.body?.cancel(); } catch {}
+      } catch (error) {
+        samples.push({ ok: false, error: error.name === "AbortError" ? "timeout" : String(error.message || error).slice(0, 140) });
+      } finally { clearTimeout(timer); }
+    }
+    const good = samples.filter(s => s.ok);
+    const times = good.map(s => s.ms);
+    return {
+      url: target.origin, samples, statuses: good.map(s => s.status),
+      averageMs: times.length ? times.reduce((a,b)=>a+b,0)/times.length : null,
+      minMs: times.length ? Math.min(...times) : null,
+      maxMs: times.length ? Math.max(...times) : null,
+      failureRate: Math.round((samples.length-good.length)/samples.length*100)
+    };
+  });
   ipcMain.handle("ahm:developer:open-devtools", event => { assertTrustedUi(event); if (!mainWindow || mainWindow.isDestroyed()) throw new Error("پنجره مرورگر در دسترس نیست."); mainWindow.webContents.openDevTools({ mode: "detach" }); return { opened: true }; });
   ipcMain.handle("ahm:developer:info", event => { assertTrustedUi(event); return { appVersion: app.getVersion(), electronVersion: process.versions.electron, chromiumVersion: process.versions.chrome, nodeVersion: process.versions.node, platform: process.platform, arch: process.arch, programmer: "امیرحسین حاجی مرادخانی", repository: "https://github.com/amirhossin1395/AHM-Browser" }; });
   ipcMain.handle("ahm:proxy:get", event => { assertTrustedUi(event); return { ...proxySettings, authConfigured: !!proxyAuth }; });
@@ -507,7 +545,6 @@ function registerDownloadInspection() {
 
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
-  registerDownloadInspection();
   registerDownloadInspection();
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
