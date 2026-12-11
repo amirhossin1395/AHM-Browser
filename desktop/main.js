@@ -6,7 +6,7 @@ const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, pwaRegistryPath, coreProcess;
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
@@ -242,6 +242,66 @@ function registerExtensionIpc() {
     return { success: true };
   });
 }
+function isInsidePwaScope(candidate, scope) {
+  try {
+    const target = new URL(candidate);
+    const base = new URL(scope);
+    return target.protocol === "https:" && target.origin === base.origin &&
+      target.pathname.startsWith(base.pathname);
+  } catch { return false; }
+}
+
+async function registerPwaIpc() {
+  ipcMain.handle("ahm:pwa:install", async (event, details) => {
+    assertTrustedUi(event);
+    if (!details || typeof details !== "object" || Array.isArray(details)) {
+      throw new Error("اطلاعات PWA معتبر نیست.");
+    }
+    const name = typeof details.name === "string" ? details.name.trim().slice(0, 80) : "";
+    const startUrl = typeof details.startUrl === "string" ? details.startUrl : "";
+    const scope = typeof details.scope === "string" ? details.scope : "";
+    const display = typeof details.display === "string" ? details.display : "";
+    if (!name || !["standalone", "minimal-ui", "fullscreen"].includes(display) ||
+        !isInsidePwaScope(startUrl, scope)) {
+      throw new Error("این سایت شرایط لازم برای نصب به‌عنوان PWA را ندارد.");
+    }
+    const start = new URL(startUrl);
+    const scopeUrl = new URL(scope);
+    if (start.username || start.password || scopeUrl.username || scopeUrl.password) {
+      throw new Error("نشانی PWA نباید شامل اطلاعات ورود باشد.");
+    }
+
+    let installed = [];
+    try {
+      installed = JSON.parse(await fs.readFile(pwaRegistryPath, "utf8"));
+      if (!Array.isArray(installed)) installed = [];
+    } catch { installed = []; }
+    const item = { name, startUrl: start.href, scope: scopeUrl.href, display, installedAt: new Date().toISOString() };
+    const index = installed.findIndex(x => x && x.startUrl === item.startUrl);
+    if (index >= 0) installed[index] = item;
+    else installed.push(item);
+    const temp = pwaRegistryPath + ".tmp";
+    await fs.writeFile(temp, JSON.stringify(installed, null, 2), { mode: 0o600 });
+    await fs.rename(temp, pwaRegistryPath);
+
+    const pwaWindow = new BrowserWindow({
+      width: 1120, height: 780, minWidth: 420, minHeight: 560,
+      title: name, backgroundColor: "#080d18", autoHideMenuBar: true,
+      webPreferences: {
+        partition: "persist:ahm-default", contextIsolation: true,
+        nodeIntegration: false, sandbox: true, webSecurity: true,
+        allowRunningInsecureContent: false, experimentalFeatures: false
+      }
+    });
+    pwaWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    pwaWindow.webContents.on("will-navigate", (navigationEvent, url) => {
+      if (!isInsidePwaScope(url, scopeUrl.href)) navigationEvent.preventDefault();
+    });
+    await pwaWindow.loadURL(start.href);
+    return { installed: true, name, startUrl: start.href };
+  });
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
@@ -269,9 +329,10 @@ app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
+  pwaRegistryPath = path.join(app.getPath("userData"), "installed-pwas.json");
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); await registerPwaIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
