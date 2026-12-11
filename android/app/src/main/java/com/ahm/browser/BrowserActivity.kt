@@ -52,6 +52,7 @@ import kotlin.concurrent.thread
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewCompat
 import java.util.concurrent.Executor
 
 class BrowserActivity : Activity() {
@@ -64,7 +65,9 @@ class BrowserActivity : Activity() {
     private val tabs = mutableListOf<BrowserTab>()
     private var nextTabId = 1
     private var activeTabId = 0
-    private data class BrowserTab(val id: Int, val view: WebView, var title: String, var url: String)
+    private val userProfiles = mutableListOf("ahm-main")
+    private var activeProfileName = "ahm-main"
+    private data class BrowserTab(val id: Int, val view: WebView, var title: String, var url: String, val profileName: String)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -127,8 +130,10 @@ class BrowserActivity : Activity() {
         rootLayout.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val downloads = button("مدیریت دانلودها") { showDownloads() }
         val privateMode = button("حالت خصوصی") { startActivity(Intent(this, PrivateBrowserActivity::class.java)) }
+        val profiles = button("پروفایل‌ها") { showProfileManager() }
         rootLayout.addView(downloads, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         rootLayout.addView(privateMode, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(profiles, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val weather = button("آب‌وهوای شهر  •  © 2026") { showWeather() }
         rootLayout.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
@@ -147,6 +152,7 @@ class BrowserActivity : Activity() {
         webViewContainer.addView(tabScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         rootLayout.addView(webViewContainer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(rootLayout)
+        loadProfiles()
         restoreTabSession()
         applySavedProxy { activeTab()?.view?.reload() }
     }
@@ -591,7 +597,7 @@ class BrowserActivity : Activity() {
 
     private fun activeTab(): BrowserTab? = tabs.firstOrNull { it.id == activeTabId }
 
-    private fun persistTabSession() {
+NaN
         try {
             val saved = JSONArray()
             var savedActiveIndex = 0
@@ -599,7 +605,7 @@ class BrowserActivity : Activity() {
                 val currentUrl = tab.view.url ?: tab.url
                 if (!isAllowedHttps(currentUrl)) return@forEach
                 if (tab.id == activeTabId) savedActiveIndex = saved.length()
-                saved.put(JSONObject().put("url", currentUrl))
+                saved.put(JSONObject().put("url", currentUrl).put("profile", tab.profileName))
             }
             getSharedPreferences("ahm_tab_session", MODE_PRIVATE).edit()
                 .putString("tabs", saved.toString())
@@ -620,7 +626,8 @@ class BrowserActivity : Activity() {
                 for (i in 0 until minOf(saved.length(), 24)) {
                     val url = saved.optJSONObject(i)?.optString("url").orEmpty()
                     if (!isAllowedHttps(url)) continue
-                    createTab(url)
+                    val profileName = saved.optJSONObject(i)?.optString("profile")?.takeIf { it in userProfiles } ?: "ahm-main"
+                    createTab(url, profileName)
                     restored++
                 }
                 if (tabs.isNotEmpty()) {
@@ -634,14 +641,20 @@ class BrowserActivity : Activity() {
         if (restored == 0) createTab(HOME_URL)
     }
 
-    private fun createTab(url: String) {
+    private fun createTab(url: String, profileName: String = activeProfileName) {
         if (tabs.size >= 24) {
             Toast.makeText(this, "حداکثر ۲۴ زبانه باز می‌توانی داشته باشی.", Toast.LENGTH_SHORT).show()
             return
         }
         val web = WebView(this)
+        if (profileName != "ahm-main" || WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+                runCatching { WebViewCompat.setProfile(web, profileName) }
+                    .onFailure { Toast.makeText(this, "پروفایل اعمال نشد: " + it.message, Toast.LENGTH_LONG).show() }
+            }
+        }
         configureWebView(web)
-        val tab = BrowserTab(nextTabId++, web, "زبانه جدید", url)
+        val tab = BrowserTab(nextTabId++, web, "زبانه جدید", url, profileName)
         tabs.add(tab)
         webViewContainer.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         switchTab(tab.id)
