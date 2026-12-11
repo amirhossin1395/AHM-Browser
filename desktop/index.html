@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none';">
+  <title>AHM Browser</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><b>AHM</b><span>Browser</span></div>
+    <button id="back" aria-label="Back">‹</button>
+    <button id="forward" aria-label="Forward">›</button>
+    <button id="reload" aria-label="Reload">↻</button>
+    <form id="address-form">
+      <input id="address" placeholder="Search or enter address" autocomplete="off">
+      <button type="submit">Go</button>
+    </form>
+    <button id="new-tab" aria-label="New tab">＋</button>
+  </header>
+  <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <main>
+    <section id="home">
+      <div class="hero">AHM</div>
+      <h1>Browse beyond.</h1>
+      <p>A cleaner place to explore the web.</p>
+      <form id="home-form">
+        <input id="home-query" placeholder="Search the web or enter a website">
+        <button type="submit">Search</button>
+      </form>
+      <div class="shortcuts">
+        <button data-url="https://chatgpt.com">ChatGPT</button>
+        <button data-url="https://gemini.google.com">Gemini</button>
+        <button data-url="https://claude.ai">Claude</button>
+        <button data-url="https://copilot.microsoft.com">Copilot</button>
+      </div>
+      <small>Early development build. More browser features are in progress.</small>
+    </section>
+    <webview id="view" partition="persist:ahm-default" src="about:blank" allowpopups></webview>
+  </main>
+  <script src="renderer.js"></script>
+</body>
+</html>
