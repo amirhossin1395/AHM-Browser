@@ -6,6 +6,13 @@ import android.app.AlertDialog
 import android.graphics.Color
 import android.net.Uri
 import android.content.Intent
+import android.content.ContentValues
+import android.provider.MediaStore
+import android.os.Environment
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.InetAddress
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -32,8 +39,6 @@ import android.os.Handler
 import android.os.Looper
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.MultiFormatWriter
-import java.net.HttpURLConnection
-import java.net.URL
 import kotlin.concurrent.thread
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
@@ -137,16 +142,36 @@ class BrowserActivity : Activity() {
 
 
     private fun showInternalTools() {
-        val options = arrayOf("ساخت QR Code", "تست تأخیر HTTP/HTTPS")
+        val options = arrayOf("ساخت QR Code", "تست تأخیر HTTP/HTTPS", "بررسی DNS دامنه")
         AlertDialog.Builder(this).setTitle("آزمایشگاه ابزارهای AHM")
-            .setItems(options) { _, which -> if (which == 0) showQrGenerator() else showHttpLatencyTest() }
+            .setItems(options) { _, which -> when (which) { 0 -> showQrGenerator(); 1 -> showHttpLatencyTest(); else -> showDnsLookup() } }
             .setNegativeButton("بستن", null).show()
     }
 
     private fun showQrGenerator() {
         val input = EditText(this).apply { hint = "متن یا لینک"; setTextColor(Color.WHITE); setHintTextColor(0xFF9EB2CE.toInt()) }
         val image = ImageView(this).apply { adjustViewBounds = true; setBackgroundColor(Color.WHITE); visibility = android.view.View.GONE }
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(8)); addView(input); addView(image) }
+        var generated: Bitmap? = null
+        val save = Button(this).apply { text = "ذخیره تصویر QR"; isAllCaps = false; isEnabled = false }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(8)); addView(input); addView(image); addView(save) }
+        save.setOnClickListener {
+            val bitmap = generated ?: return@setOnClickListener
+            try {
+                val name = "AHM-QR-${System.currentTimeMillis()}.png"
+                val uri = if (Build.VERSION.SDK_INT >= 29) {
+                    val values = ContentValues().apply { put(MediaStore.Images.Media.DISPLAY_NAME, name); put(MediaStore.Images.Media.MIME_TYPE, "image/png"); put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/AHM Browser") }
+                    contentResolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)?.also { dest ->
+                        contentResolver.openOutputStream(dest)?.use { stream -> bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream) }
+                    }
+                } else {
+                    val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: filesDir
+                    val file = File(dir, name)
+                    file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                    null
+                }
+                Toast.makeText(this, if (uri != null) "تصویر QR در Pictures/AHM Browser ذخیره شد." else "تصویر در پوشه اختصاصی برنامه ذخیره شد.", Toast.LENGTH_LONG).show()
+            } catch (e: Exception) { Toast.makeText(this, "ذخیره ناموفق بود: ${e.message}", Toast.LENGTH_LONG).show() }
+        }
         AlertDialog.Builder(this).setTitle("AHM QR Code Studio").setView(layout)
             .setNegativeButton("بستن", null).setPositiveButton("ساخت QR", null).create().also { dialog ->
                 dialog.setOnShowListener {
@@ -157,9 +182,34 @@ class BrowserActivity : Activity() {
                             val matrix = MultiFormatWriter().encode(value, BarcodeFormat.QR_CODE, 640, 640)
                             val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
                             for (x in 0 until 640) for (y in 0 until 640) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
-                            image.setImageBitmap(bitmap); image.visibility = android.view.View.VISIBLE
+                            generated = bitmap; image.setImageBitmap(bitmap); image.visibility = android.view.View.VISIBLE; save.isEnabled = true
                             Toast.makeText(this, "کد QR ساخته شد. برای ذخیره از دکمه اشتراک‌گذاری تصویر استفاده کن.", Toast.LENGTH_LONG).show()
                         } catch (e: Exception) { Toast.makeText(this, "ساخت QR ناموفق بود: ${e.message}", Toast.LENGTH_LONG).show() }
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+
+    private fun showDnsLookup() {
+        val input = EditText(this).apply { setSingleLine(true); hint = "example.com"; setTextColor(Color.WHITE) }
+        AlertDialog.Builder(this).setTitle("AHM DNS Lookup").setMessage("رکوردهای IP دامنه از DNS سیستم دریافت می‌شوند.")
+            .setView(input).setNegativeButton("لغو", null).setPositiveButton("بررسی", null).create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val host = input.text.toString().trim().removePrefix("https://").removePrefix("http://").substringBefore("/")
+                        if (host.isBlank() || host.any { it.isWhitespace() || it in "/@?#;" }) { input.error = "دامنه معتبر نیست"; return@setOnClickListener }
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                        thread {
+                            val result = try { InetAddress.getAllByName(host).map { it.hostAddress }.distinct().joinToString("\\n") } catch (e: Exception) { "DNS lookup failed: ${e.message}" }
+                            runOnUiThread {
+                                dialog.setMessage(result)
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = "بستن"
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialog.dismiss() }
+                            }
+                        }
                     }
                 }
                 dialog.show()
@@ -174,7 +224,7 @@ class BrowserActivity : Activity() {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val raw = input.text.toString().trim()
                         val target = try { URL(if (raw.contains("://")) raw else "https://$raw") } catch (_: Exception) { input.error = "نشانی نامعتبر"; return@setOnClickListener }
-                        if (target.protocol !in listOf("https", "http") || target.userInfo != null) { input.error = "فقط HTTP/HTTPS مجاز است"; return@setOnClickListener }
+                        if (target.protocol !in listOf("https", "http") || target.toURI().userInfo != null) { input.error = "فقط HTTP/HTTPS مجاز است"; return@setOnClickListener }
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                         thread {
                             val samples = mutableListOf<Long>()
