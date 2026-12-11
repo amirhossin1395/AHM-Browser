@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 package com.ahm.browser
 
 import android.app.Activity
