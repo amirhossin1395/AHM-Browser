@@ -35,7 +35,19 @@ async function refreshExtensions() {
     for (const item of items) {
       const li = document.createElement("li"), details = document.createElement("div");
       const name = document.createElement("strong"), version = document.createElement("small");
-      name.textContent = item.name; version.textContent = "نسخه " + item.version; details.append(name, version);
+      name.textContent = item.name;
+      version.textContent = "نسخه " + item.version;
+      const permissions = document.createElement("small");
+      permissions.textContent = "مجوزها: " + (item.permissions.length ? item.permissions.join(", ") : "بدون مجوز اضافی");
+      const hosts = document.createElement("small");
+      hosts.textContent = "دسترسی سایت: " + (item.hosts.length ? item.hosts.slice(0, 8).join(", ") : "بدون دسترسی میزبان");
+      details.append(name, version, permissions, hosts);
+      if (item.highRisk.length || item.broad) {
+        const warning = document.createElement("small");
+        warning.textContent = "هشدار امنیتی: " + [...item.highRisk, ...(item.broad ? ["دسترسی گسترده به سایت‌ها"] : [])].join(", ");
+        warning.style.color = "#ffb36b";
+        details.append(warning);
+      }
       const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "حذف";
       remove.addEventListener("click", async () => {
         try { await window.ahmBrowser.extensions.remove(item.id); setStatus("افزونه حذف شد."); await refreshExtensions(); }
