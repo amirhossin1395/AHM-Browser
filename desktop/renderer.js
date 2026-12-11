@@ -380,13 +380,13 @@ document.getElementById("ping-run").addEventListener("click",async()=>{
       t("pingLoss")+": "+result.failureRate+"%",
       t("pingStatus")+": "+result.statuses.join(", "),
       ...result.samples.map((s,i)=>"#"+(i+1)+": "+(s.ok?fmt(s.ms)+" HTTP "+s.status:s.error))
-    ].join("\\n");
+    ].join("\n");
   }catch(error){out.textContent=t("pingError")+" "+error.message;}
 });
 
 document.getElementById("dns-run").addEventListener("click",async()=>{
   const host=document.getElementById("dns-target").value.trim();
   const out=document.getElementById("dns-results");out.textContent=t("dnsWorking");
-  try{const result=await window.ahmBrowser.tools.dns(host);out.textContent=Object.entries(result).map(([k,v])=>k+": "+JSON.stringify(v)).join("\\n");}
+  try{const result=await window.ahmBrowser.tools.dns(host);out.textContent=Object.entries(result).map(([k,v])=>k+": "+JSON.stringify(v)).join("\n");}
   catch(error){out.textContent=t("dnsError")+" "+error.message;}
 });
