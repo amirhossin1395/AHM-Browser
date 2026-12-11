@@ -630,6 +630,16 @@ function registerDownloadInspection(targetSession = browserSession, privateMode 
 }
 
 
+ipcMain.handle("ahm:profile:clear", async (event, profileId) => {
+  assertTrustedUi(event);
+  if (typeof profileId !== "string" || !/^p-[a-z0-9-]{1,48}$/.test(profileId)) throw new Error("شناسه پروفایل نامعتبر است.");
+  const profileSession = session.fromPartition("persist:ahm-profile-" + profileId);
+  await profileSession.clearStorageData();
+  await profileSession.clearCache();
+  await profileSession.flushStorageData();
+  return { cleared: true };
+});
+
 ipcMain.handle("ahm:private:clear", async event => {
   assertTrustedUi(event);
   const privateSession = session.fromPartition("ahm-private-session");
