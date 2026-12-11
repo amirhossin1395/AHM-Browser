@@ -1,6 +1,9 @@
-# AHM Browser
+# AHM Browser | مرورگر AHM
 
-<p align="center"><strong>An open-source browser project for Windows and Android.</strong></p>
+<p align="center">
+  <strong>مرورگر متن‌باز برای Windows 10/11 و Android</strong><br>
+  <em>An open-source browser project for Windows 10/11 and Android</em>
+</p>
 
 <p align="center">
   <img alt="Platforms" src="https://img.shields.io/badge/platform-Windows%2010%2F11%20%7C%20Android-1677ff">
@@ -8,55 +11,242 @@
   <img alt="Status" src="https://img.shields.io/badge/status-early%20development-orange">
 </p>
 
-AHM Browser focuses on a clean interface, practical browsing tools, and transparent privacy controls. The repository is developed in public. Features are added incrementally and are not considered complete until implemented and tested.
+**زبان / Language:** فارسی | [English](#english)
 
-> **Status:** early development, not a finished browser. Windows currently uses Electron's Chromium runtime. Android currently uses Android System WebView. Neither platform contains a custom AHM Chromium fork.
+---
 
-## Targets
-- Windows 10/11 (64-bit): installer (.exe)
-- Android: debug APK for development/testing
+# فارسی
 
-## Current implementation
-- [x] Public repository and Apache License 2.0
-- [x] Initial platform shells and automated build workflow definitions
-- [ ] Persistent bookmarks, history, downloads, profiles, and private sessions
-- [ ] Privacy dashboard and optional content blocking
-- [ ] Browser data import/migration
-- [ ] Custom Chromium engine research
+## درباره پروژه
 
-See docs/FEATURES.md, docs/ARCHITECTURE.md, and docs/ROADMAP.md.
+**AHM Browser** یک پروژه متن‌باز برای ساخت مرورگری مدرن، امن، سریع و قابل شخصی‌سازی است. هدف، ارائه تجربه‌ای حرفه‌ای با رابط کاربری اختصاصی AHM، کنترل‌های شفاف حریم خصوصی و امکانات پیشرفته مرور وب است.
 
-## Build locally
+> **وضعیت فعلی: توسعه اولیه.** این مخزن هنوز مرورگر نهایی یا موتور اختصاصی کامل ندارد. امکاناتی که در بخش «نقشه راه قابلیت‌ها» آمده‌اند، اهداف توسعه هستند و تا زمان پیاده‌سازی و آزمایش نباید آماده فرض شوند.
+
+## پلتفرم‌های هدف
+
+- **Windows 10 و Windows 11 (64-bit):** نسخه دسکتاپ و نصب‌کننده EXE.
+- **Android:** برنامه اندروید و APK.
+
+## وضعیت فنی فعلی
+
+| بخش | وضعیت فعلی |
+|---|---|
+| رابط دسکتاپ ویندوز | پوسته اولیه Electron |
+| موتور رندر ویندوز | Chromium همراه Electron؛ نه فورک اختصاصی AHM |
+| رابط اندروید | برنامه اولیه Android |
+| موتور رندر اندروید | Android System WebView |
+| AHM Engine Core | اسکلت قابل‌ساخت C++20 و آزمون سیاست اولیه URL |
+| موتور کامل مستقل AHM | هنوز ساخته و متصل نشده |
+| ساخت خودکار | گردش‌کارهای GitHub Actions در حال آزمایش |
+
+## AHM Engine؛ معماری موتور
+
+موتور واقعی مرورگر فقط یک WebView یا نوار آدرس نیست. معماری هدف AHM Engine شامل این لایه‌هاست:
+
+- **Rendering:** موتور Blink برای تجزیه HTML، CSS، چیدمان و نمایش صفحات.
+- **JavaScript:** موتور V8 از طریق پشته Chromium.
+- **Networking:** درخواست‌های HTTP/HTTPS، TLS، پراکسی، کش و سیاست شبکه.
+- **Multi-process:** جداسازی فرایند مرورگر، رندر، GPU و سرویس‌های مرتبط.
+- **GPU & Media:** شتاب‌دهی گرافیکی، WebGL، صدا و ویدئو.
+- **Storage:** کوکی، Cache، IndexedDB، Storage Partition و مدیریت داده سایت.
+- **Security:** Sandbox، Site Isolation، مجوزهای سایت و به‌روزرسانی امنیتی.
+- **Browser Services:** تب‌ها، دانلودها، نشانک‌ها، تاریخچه، رمزها و بازیابی نشست.
+
+در ویندوز، CEF گزینه‌ای برای نمونه‌سازی میزبان بومی مبتنی بر Chromium است؛ اما CEF خودش فورک اختصاصی AHM نیست. در اندروید، ساخت موتور مستقل به یکپارچه‌سازی و نگهداری Chromium از سورس نیاز دارد. جزئیات در [معماری موتور AHM](docs/ENGINE_ARCHITECTURE.md) آمده است.
+
+## نقشه راه قابلیت‌ها
+
+این فهرست، برنامه توسعه است؛ نه ادعای آماده‌بودن همه امکانات.
+
+- **مرور و تب‌ها:** تب‌های چندگانه، گروه تب، تب سنجاق‌شده، جابه‌جایی سریع، بازیابی نشست، پنجره‌های جدا و Split View.
+- **جست‌وجو:** نوار هوشمند آدرس و جست‌وجو، پیشنهادها، انتخاب موتور جست‌وجو و جست‌وجوی سریع.
+- **دانلود:** مدیریت دانلود، نوار پیشرفت، توقف/ادامه، صف دانلود و انتخاب مسیر ذخیره.
+- **مدیریت محتوا:** نشانک‌ها، پوشه‌بندی، تاریخچه، صفحات ذخیره‌شده و پاک‌سازی داده‌ها.
+- **حریم خصوصی:** حالت خصوصی با فضای ذخیره‌سازی جدا، کنترل کوکی‌ها، مجوزهای سایت، پاک‌سازی انتخابی و داشبورد حریم خصوصی.
+- **امنیت:** جداسازی سایت‌ها، Sandbox موتور، HTTPS، مدیریت گواهی‌ها و هشدارهای امنیتی.
+- **ضدردیابی:** محافظت در برابر ردیاب‌ها و مسدودکننده تبلیغات اختیاری و قابل‌کنترل.
+- **رمز و فرم‌ها:** مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، Autofill و کنترل داده‌های فرم.
+- **مطالعه و رسانه:** Reader Mode، ترجمه، نمایش PDF، چاپ، تصویر در تصویر و کنترل رسانه.
+- **شخصی‌سازی:** تم روشن/تیره، رنگ و چیدمان، صفحه شروع، میان‌برها و کلیدهای میانبر.
+- **انتقال داده:** واردکردن نشانک‌ها و داده‌های پشتیبانی‌شده از Chrome، Edge، Firefox، Mi Browser، Huawei Browser و Samsung Internet؛ انتقال رمز فقط با رضایت و مسیر امن.
+- **افزونه‌ها:** بررسی سازگاری و پشتیبانی مرحله‌ای از افزونه‌ها؛ سازگاری کامل تضمین نشده است.
+- **ابزار توسعه:** DevTools، گزارش خطا، لاگ تشخیصی و ابزارهای آزمایش.
+- **هوش مصنوعی:** میان‌بر مستقیم به وب‌سایت ChatGPT، Gemini، Claude و Copilot؛ بدون اتصال API یا نیاز به کلید API ارائه‌دهنده.
+- **همگام‌سازی و پشتیبان‌گیری:** اولویت با ذخیره محلی، خروجی/ورودی پشتیبان و همگام‌سازی اختیاری در آینده؛ بدون حساب اجباری AHM.
+
+## دریافت و ساخت نسخه توسعه
+
+### ویندوز
+
+پیش‌نیاز: Node.js 20 یا جدیدتر و npm.
+
+```powershell
+cd desktop
+npm install
+npm start
+```
+
+برای ساخت نصب‌کننده EXE:
+
+```powershell
+npm run dist
+```
+
+خروجی در پوشه `desktop/dist/` قرار می‌گیرد.
+
+### اندروید
+
+پیش‌نیاز: JDK 17، Android SDK API 35 و Gradle 8.9 یا جدیدتر.
+
+```bash
+cd android
+gradle :app:assembleDebug
+```
+
+خروجی APK در مسیر `android/app/build/outputs/apk/debug/app-debug.apk` خواهد بود.
+
+### هسته C++ موتور
+
+پیش‌نیاز: CMake 3.20+ و کامپایلر C++20.
+
+```bash
+cmake -S engine -B engine/build
+cmake --build engine/build --config Release
+ctest --test-dir engine/build -C Release --output-on-failure
+```
+
+این هسته فعلاً قراردادهای نرم‌افزاری و سیاست اولیه اعتبارسنجی URL را دارد؛ هنوز صفحه وب را رندر نمی‌کند.
+
+## ساخت خودکار
+
+در بخش **Actions** مخزن، گردش‌کارهای ساخت ویندوز، اندروید و آزمون هسته C++ قابل مشاهده‌اند. فقط اجرای موفق CI می‌تواند وجود Artifact قابل دانلود را تأیید کند.
+
+## مشارکت در پروژه
+
+برای مشارکت، ابتدا [راهنمای مشارکت](CONTRIBUTING.md) را بخوانید. پیشنهادها و اشکال‌ها را از طریق Issues ثبت کنید. لطفاً رمز، توکن، کلید امضا یا اطلاعات شخصی را در مخزن عمومی قرار ندهید.
+
+## امنیت
+
+برای گزارش آسیب‌پذیری، [سیاست امنیتی](SECURITY.md) را ببینید. تا پیش از تکمیل بازبینی امنیتی، AHM Browser را برای اطلاعات حساس یا استفاده سازمانی حیاتی در نظر نگیرید.
+
+## مجوز
+
+این پروژه تحت **Apache License 2.0** منتشر می‌شود. وابستگی‌های شخص ثالث مجوزهای خود را دارند و باید جداگانه رعایت شوند. متن مجوز در فایل [LICENSE](LICENSE) قرار دارد.
+
+---
+
+<a id="english"></a>
+# English
+
+## About
+
+**AHM Browser** is an open-source project to build a modern, secure, fast, and customizable browser with an AHM-branded interface and transparent privacy controls.
+
+> **Current status: early development.** This repository is not yet a finished browser and does not contain a complete custom AHM rendering engine. Items in the roadmap are planned capabilities, not claims that those features are already implemented.
+
+## Target platforms
+
+- **Windows 10 and Windows 11 (64-bit):** desktop application and EXE installer.
+- **Android:** Android application and APK.
+
+## Current technical status
+
+| Component | Current status |
+|---|---|
+| Windows desktop UI | Initial Electron shell |
+| Windows rendering runtime | Chromium bundled with Electron; not an AHM Chromium fork |
+| Android UI | Initial Android application |
+| Android rendering runtime | Android System WebView |
+| AHM Engine Core | Buildable C++20 foundation and initial URL-policy tests |
+| Complete independent AHM engine | Not built or integrated yet |
+| Automated builds | GitHub Actions workflows under validation |
+
+## AHM Engine architecture
+
+A browser engine is more than a WebView or an address bar. The target architecture includes:
+
+- **Rendering:** Blink for HTML/CSS parsing, layout, and painting.
+- **JavaScript:** V8 through the Chromium stack.
+- **Networking:** HTTP/HTTPS, TLS, proxy, cache, and request policies.
+- **Multi-process architecture:** isolated browser, renderer, GPU, and service processes.
+- **GPU and media:** graphics acceleration, WebGL, audio, and video.
+- **Storage:** cookies, cache, IndexedDB, storage partitions, and site data.
+- **Security:** sandboxing, site isolation, site permissions, and security updates.
+- **Browser services:** tabs, downloads, bookmarks, history, passwords, and session restore.
+
+CEF is a candidate for a native Chromium-based Windows prototype, but CEF itself is not an AHM-owned Chromium fork. An independent Android engine requires Chromium source integration and ongoing maintenance. See [Engine Architecture](docs/ENGINE_ARCHITECTURE.md).
+
+## Feature roadmap
+
+The following is a development plan, not a statement that every feature is currently available.
+
+- **Browsing and tabs:** multiple tabs, tab groups, pinned tabs, quick switching, session restore, separate windows, and split view.
+- **Search:** smart address/search bar, suggestions, search-engine selection, and quick search.
+- **Downloads:** download manager, progress, pause/resume, queue, and destination selection.
+- **Content organization:** bookmarks, folders, history, saved pages, and data clearing.
+- **Privacy:** isolated private sessions, cookie controls, site permissions, selective clearing, and a privacy dashboard.
+- **Security:** site isolation, engine sandbox, HTTPS, certificate handling, and security warnings.
+- **Anti-tracking:** tracker protection and optional, user-controlled ad blocking.
+- **Passwords and forms:** OS-protected password storage, autofill, and form-data controls.
+- **Reading and media:** reader mode, translation, PDF viewing, printing, picture-in-picture, and media controls.
+- **Customization:** light/dark themes, colors, layout, start page, shortcuts, and keyboard shortcuts.
+- **Data migration:** supported import from Chrome, Edge, Firefox, Mi Browser, Huawei Browser, and Samsung Internet. Password migration requires explicit consent and a secure flow.
+- **Extensions:** compatibility evaluation and gradual extension support; full compatibility is not guaranteed.
+- **Developer tools:** DevTools, crash reports, diagnostic logs, and testing utilities.
+- **AI shortcuts:** direct links to ChatGPT, Gemini, Claude, and Copilot websites; no provider API integration or API keys.
+- **Backup and sync:** local-first storage, backup import/export, and optional future sync; no mandatory AHM account.
+
+## Build the development versions
 
 ### Windows
-Requirements: Node.js 20+ and npm.
-    cd desktop
-    npm install
-    npm start
 
-Create installer: npm run dist
-Output: desktop/dist/
+Requirements: Node.js 20+ and npm.
+
+```powershell
+cd desktop
+npm install
+npm start
+npm run dist
+```
+
+The installer is written to `desktop/dist/`.
 
 ### Android
-Requirements: JDK 17, Android SDK API 35, and Gradle 8.9+.
-    cd android
-    gradle :app:assembleDebug
 
-Output: android/app/build/outputs/apk/debug/app-debug.apk
+Requirements: JDK 17, Android SDK API 35, and Gradle 8.9+.
+
+```bash
+cd android
+gradle :app:assembleDebug
+```
+
+APK output: `android/app/build/outputs/apk/debug/app-debug.apk`.
+
+### C++ engine core
+
+Requirements: CMake 3.20+ and a C++20 compiler.
+
+```bash
+cmake -S engine -B engine/build
+cmake --build engine/build --config Release
+ctest --test-dir engine/build -C Release --output-on-failure
+```
+
+The current core provides software contracts and initial URL validation only; it does not render web pages.
 
 ## Automated builds
-GitHub Actions runs on pushes to main, pull requests, and manual dispatch. Successful jobs upload Windows installer and Android APK artifacts. Open the Actions tab to inspect status and download artifacts.
 
-## AI shortcuts
-The product plan uses links to AI services rather than embedding third-party AI APIs. The starter app does not require provider API keys.
-
-## Privacy and security
-- Never commit passwords, tokens, signing keys, or personal browsing data.
-- Report security issues privately; see SECURITY.md.
-- Privacy protections will be described as available only after implementation and testing.
+Open the repository's **Actions** tab to inspect Windows, Android, and C++ core workflows. A downloadable artifact is available only after its CI job succeeds.
 
 ## Contributing
-Read CONTRIBUTING.md before opening a pull request. Contributions are distributed under Apache License 2.0.
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before submitting a change. Use Issues to discuss proposals and report bugs. Never commit passwords, tokens, signing keys, or personal data.
+
+## Security
+
+See [SECURITY.md](SECURITY.md) for vulnerability reporting. Until security review is complete, do not rely on AHM Browser for sensitive or mission-critical use.
 
 ## License
-Licensed under Apache License 2.0. Third-party components retain their own licenses.
+
+This project is distributed under the **Apache License 2.0**. Third-party dependencies retain their own licenses, which must be respected separately. See [LICENSE](LICENSE).
