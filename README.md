@@ -52,6 +52,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 
 ## راهنما و پشتیبانی
 - [وضعیت قابلیت‌ها](docs/FEATURES.md)
+- [قابلیت‌های اختصاصی AHM](docs/EXCLUSIVE_FEATURES.md)
 - [هستهٔ Go و سرویس‌های محلی](docs/GO_CORE.md)
 - [پلتفرم‌های پشتیبانی‌شده](docs/PLATFORM_SUPPORT.md)
 - [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
@@ -103,6 +104,7 @@ This is a development roadmap, not a claim that these features are already avail
 
 ## Help and support
 - [Feature status](docs/FEATURES.md)
+- [AHM exclusive feature vision](docs/EXCLUSIVE_FEATURES.md)
 - [Go core and local services](docs/GO_CORE.md)
 - [Supported platforms](docs/PLATFORM_SUPPORT.md)
 - [Security and vulnerability reporting](SECURITY.md)
