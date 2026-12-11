@@ -246,6 +246,10 @@ function testProxyConnection() {
   return new Promise((resolve, reject) => {
     const request = net.request({ method: "HEAD", url: "https://example.com/", session: browserSession });
     const timer = setTimeout(() => { request.abort(); reject(new Error("مهلت آزمون اتصال پروکسی تمام شد.")); }, 12000);
+    request.on("login", (authInfo, callback) => {
+      if (authInfo.isProxy && proxyAuth) callback(proxyAuth.username, proxyAuth.password);
+      else callback();
+    });
     request.on("response", response => { clearTimeout(timer); response.resume(); resolve({ connected: true, statusCode: response.statusCode }); });
     request.on("error", error => { clearTimeout(timer); reject(new Error("اتصال از مسیر پروکسی ناموفق بود: " + error.message)); });
     request.end();
