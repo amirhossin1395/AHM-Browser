@@ -5,6 +5,7 @@ const fsSync = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const QRCode = require("qrcode");
+const dns = require("node:dns").promises;
 const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
@@ -277,6 +278,18 @@ function registerExtensionIpc() {
     assertTrustedUi(event);
     if (typeof input !== "string" || !input.trim() || input.length > 2000) throw new Error("متن QR باید بین ۱ تا ۲۰۰۰ نویسه باشد.");
     return QRCode.toDataURL(input.trim(), { errorCorrectionLevel: "H", margin: 2, width: 512, color: { dark: "#071426", light: "#FFFFFF" } });
+  });
+
+  ipcMain.handle("ahm:tools:dns", async (event, hostname) => {
+    assertTrustedUi(event);
+    if (typeof hostname !== "string" || hostname.length > 253) throw new Error("نام دامنه معتبر نیست.");
+    const host = hostname.trim().replace(/^https?:\\/\\//i, "").split("/")[0].split(":")[0];
+    if (!host || !/^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(host)) throw new Error("نام دامنه معتبر نیست.");
+    const result = {};
+    for (const [label, method] of [["A","resolve4"],["AAAA","resolve6"],["MX","resolveMx"],["TXT","resolveTxt"],["NS","resolveNs"]]) {
+      try { result[label] = await dns[method](host); } catch (error) { result[label] = [error.code || "No records"]; }
+    }
+    return result;
   });
   ipcMain.handle("ahm:tools:ping", async (event, rawUrl, count = 3) => {
     assertTrustedUi(event);
