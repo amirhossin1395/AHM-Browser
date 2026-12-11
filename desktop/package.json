@@ -2,7 +2,7 @@
   "name": "ahm-browser",
   "version": "1.0.0",
   "private": true,
-  "description": "AHM Browser 1.00 ULTRA — © 2026 AHM Browser",
+  "description": "AHM Browser 1.00 — © 2026 AHM Browser",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
