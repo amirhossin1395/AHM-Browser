@@ -2,6 +2,11 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ahmBrowser", {
   version: "1.00 ULTRA",
   repository: { open: () => ipcRenderer.invoke("ahm:repository:open") },
+  proxy: {
+    get: () => ipcRenderer.invoke("ahm:proxy:get"),
+    set: settings => ipcRenderer.invoke("ahm:proxy:set", settings),
+    test: () => ipcRenderer.invoke("ahm:proxy:test")
+  },
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
