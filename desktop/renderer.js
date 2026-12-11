@@ -97,8 +97,8 @@ function setSecurity(url) {
   } catch { securityStatus.textContent=t("secureNote"); securityStatus.dataset.state="unknown"; }
 }
 let lastHistoryURL = "";
-function recordHistory(url, title = "") {
-  if (!(url.startsWith("https://") || url.startsWith("http://")) || url === lastHistoryURL) return;
+function recordHistory(url, title = "", privateMode = false) {
+  if (privateMode || !(url.startsWith("https://") || url.startsWith("http://")) || url === lastHistoryURL) return;
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
@@ -135,14 +135,16 @@ function saveTabSession() {
   clearTimeout(sessionSaveTimer);
   sessionSaveTimer = setTimeout(() => {
     try {
-      const safeTabs = tabs.map(tab => {
+      const savedTabs = tabs.map(tab => {
         let parsed;
         try { parsed = new URL(tab.url || "about:blank"); } catch { return null; }
         if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
         if (tab.private) return null;
         return { url: parsed.href, group: String(tab.group || "عمومی").slice(0, 40), title: String(tab.title || "New Tab").slice(0, 120), profileId: tab.profileId || "default" };
       }).filter(Boolean).slice(0, MAX_TABS);
-      localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ version: 1, activeIndex: Math.max(0, tabs.findIndex(tab => tab.id === activeTabId)), tabs: safeTabs }));
+      const activeIndex = Math.max(0, savedTabs.findIndex(tab => tab.id === activeTabId));
+      const safeTabs = savedTabs.map(({ id, ...tab }) => tab);
+      localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ version: 1, activeIndex, tabs: safeTabs }));
     } catch (error) { console.warn("Could not save AHM tab session:", error); }
   }, 250);
 }
@@ -212,7 +214,7 @@ function activateTab(id) {
   if (!blank) setSecurity(url);
   installPwaButton.hidden = true; detectedPwa = null;
   renderTabs();
-  if (!blank) detectPwa(view);
+  if (!blank && !tab.private) detectPwa(view);
 }
 function closeTab(id) {
   const index = tabs.findIndex(tab => tab.id === id);
@@ -220,7 +222,10 @@ function closeTab(id) {
   const [tab] = tabs.splice(index, 1);
   const wasPrivate = !!tab.private;
   tab.view.remove();
-  if (!tabs.length) { createTab(); return; }
+  if (!tabs.length) {
+    if (wasPrivate) window.ahmBrowser.private.clear().catch(error => console.warn("Private session cleanup failed:", error));
+    createTab(); return;
+  }
   if (activeTabId === id) activateTab(tabs[Math.max(0, index - 1)].id);
   else renderTabs();
   saveTabSession();
@@ -231,13 +236,12 @@ function createTab(url = "about:blank", options = {}) {
   const isPrivate = options.private === true;
   const profileId = profiles.some(p => p.id === options.profileId) ? options.profileId : activeProfileId;
   const partition = isPrivate ? PRIVATE_PARTITION : profilePartition(profileId);
-  const tabView = tabs.length === 0 && view.isConnected ? view : document.createElement("webview");
+  const tabView = document.createElement("webview");
   tabView.setAttribute("partition", partition);
-  if (tabView !== view) {
-    tabView.setAttribute("src", "about:blank");
-    tabView.className = "browser-tab-view";
-    document.querySelector("main").append(tabView);
-  }
+  tabView.setAttribute("src", "about:blank");
+  tabView.className = "browser-tab-view";
+  if (view.isConnected && tabs.length === 0) view.remove();
+  document.querySelector("main").append(tabView);
   const tab = { id: nextTabId++, view: tabView, title: isPrivate ? "حالت خصوصی" : "New Tab", url: "about:blank", group: activeTab()?.group || "عمومی", private: isPrivate, profileId };
   tabs.push(tab);
   attachTabEvents(tab);
@@ -256,17 +260,17 @@ function attachTabEvents(tab) {
     }
     renderTabs();
   });
-  target.addEventListener("did-finish-load", () => { if (tab.id === activeTabId) detectPwa(target); });
+  target.addEventListener("did-finish-load", () => { if (tab.id === activeTabId && !tab.private) detectPwa(target); });
   target.addEventListener("did-navigate-in-page", event => {
     tab.url = event.url;
     if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
-    recordHistory(event.url); renderTabs();
+    recordHistory(event.url, tab.title, tab.private); renderTabs();
   });
   target.addEventListener("page-title-updated", event => {
     tab.title = event.title || "New Tab";
     saveTabSession();
     if (tab.id === activeTabId) document.title = tab.title + " — AHM Browser";
-    recordHistory(target.getURL(), tab.title); renderTabs();
+    recordHistory(target.getURL(), tab.title, tab.private); renderTabs();
   });
   target.addEventListener("did-fail-load", event => {
     if (tab.id === activeTabId && event.errorCode === -200) securityStatus.textContent = t("certError");
