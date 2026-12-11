@@ -141,7 +141,7 @@ function closeTab(id) {
 }
 function createTab(url = "about:blank") {
   if (tabs.length >= MAX_TABS) { securityStatus.textContent = "حداکثر " + MAX_TABS + " زبانه هم‌زمان مجاز است."; return; }
-  const tabView = tabs.length === 0 ? view : document.createElement("webview");
+  const tabView = tabs.length === 0 && view.isConnected ? view : document.createElement("webview");
   if (tabView !== view) {
     tabView.setAttribute("partition", "persist:ahm-default");
     tabView.setAttribute("src", "about:blank");
