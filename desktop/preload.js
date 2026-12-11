@@ -24,6 +24,13 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   private: { clear: () => ipcRenderer.invoke("ahm:private:clear") },
   downloads: {
     list: () => ipcRenderer.invoke("ahm:downloads:list"),
+    cancel: id => ipcRenderer.invoke("ahm:downloads:cancel", id),
+    onUpdated: callback => {
+      if (typeof callback !== "function") return () => {};
+      const listener = (_event, record) => callback(record);
+      ipcRenderer.on("ahm:downloads:updated", listener);
+      return () => ipcRenderer.removeListener("ahm:downloads:updated", listener);
+    },
     reveal: filePath => ipcRenderer.invoke("ahm:downloads:reveal", filePath)
   },
   security: {
