@@ -1,3 +1,4 @@
+# © 2026 AHM Browser
 #!/usr/bin/env python3
 """Verify the single AHM Browser version across build targets."""
 import json
