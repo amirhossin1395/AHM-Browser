@@ -21,6 +21,8 @@ import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
+import android.webkit.SafeBrowsingResponse
+import android.webkit.SafeBrowsingThreat
 import android.net.http.SslError
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -50,13 +52,14 @@ class BrowserActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var security: TextView
+    private lateinit var rootLayout: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.rgb(8, 13, 24)
         window.navigationBarColor = Color.rgb(8, 13, 24)
 
-        val root = LinearLayout(this).apply {
+        rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.rgb(8, 13, 24))
             setPadding(dp(6), dp(6), dp(6), dp(6))
@@ -100,14 +103,14 @@ class BrowserActivity : Activity() {
         toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
         toolbar.addView(developer, LinearLayout.LayoutParams(dp(112), dp(48)))
 
-        root.addView(toolbar)
+        rootLayout.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
         }
-        root.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
-        root.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val weather = button("آب‌وهوای شهر  •  © 2026") { showWeather() }
-        root.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
             text = "AHM Browser 1.00 ULTRA  •  © 2026 AHM Browser"
@@ -115,15 +118,15 @@ class BrowserActivity : Activity() {
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
         }
-        root.addView(security)
+        rootLayout.addView(security)
 
         browser = WebView(this)
         WebView.setWebContentsDebuggingEnabled(getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false))
         configureWebView()
-        root.addView(browser, LinearLayout.LayoutParams(
+        rootLayout.addView(browser, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
-        setContentView(root)
+        setContentView(rootLayout)
         applySavedProxy { browser.loadUrl(HOME_URL) }
     }
 
@@ -482,6 +485,39 @@ class BrowserActivity : Activity() {
                 handler.cancel()
                 security.text = "SSL certificate error • connection blocked"
                 Toast.makeText(this@BrowserActivity, "SSL certificate is invalid; connection blocked.", Toast.LENGTH_LONG).show()
+            }
+
+            @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
+            override fun onSafeBrowsingHit(
+                view: WebView,
+                request: WebResourceRequest,
+                threatType: Int,
+                callback: SafeBrowsingResponse
+            ) {
+                // Never let a user bypass a Safe Browsing warning in the release build.
+                callback.backToSafety(true)
+                security.text = "AHM Shield • خطر احتمالی شناسایی شد؛ صفحه مسدود شد"
+                Toast.makeText(this@BrowserActivity, "صفحه به‌دلیل هشدار امنیتی مسدود شد.", Toast.LENGTH_LONG).show()
+            }
+
+            @androidx.annotation.RequiresApi(Build.VERSION_CODES.O)
+            override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
+                // A crashed renderer must not take down the browser shell. Recreate a clean view.
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    val parent = browser.parent as? LinearLayout ?: return@runOnUiThread
+                    val index = parent.indexOfChild(browser)
+                    parent.removeView(browser)
+                    browser.destroy()
+                    browser = WebView(this@BrowserActivity)
+                    configureWebView()
+                    parent.addView(browser, index, LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+                    ))
+                    browser.loadUrl(HOME_URL)
+                    security.text = "AHM Shield • موتور صفحه بازیابی شد؛ صفحه اصلی بارگذاری شد"
+                }
+                return true
             }
         }
         browser.webChromeClient = object : WebChromeClient() {
