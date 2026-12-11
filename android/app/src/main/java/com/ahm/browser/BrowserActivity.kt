@@ -1,4 +1,5 @@
 // © 2026 AHM Browser
+// Android browser tab/session work is maintained in this activity.
 package com.ahm.browser
 
 import android.app.Activity
