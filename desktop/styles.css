@@ -23,3 +23,13 @@
 #qr-status,#ping-results{color:#9ed6ff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
 #ping-results{max-height:240px;overflow:auto;background:#07101e;border:1px solid #263e61;border-radius:8px;padding:10px;font-size:12px}
 .tool-note,.tool-footnote{font-size:11px;color:#9eb2ce}
+
+/* © 2026 AHM Browser — AHM Weather */
+.weather-card{width:min(720px,92%);margin:14px auto 4px;padding:14px 16px;text-align:start;background:linear-gradient(135deg,#102440,#0b1729);border:1px solid #31527c;border-radius:14px;box-shadow:0 12px 32px #0004}
+.weather-heading,.weather-controls{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.weather-heading strong{color:#dceaff}.weather-heading span,.weather-card small{color:#9eb2ce;font-size:12px}
+.weather-controls{margin-top:10px}.weather-controls input{flex:1;min-width:170px;border:1px solid #294366;background:#071426;color:#f5f8ff;border-radius:8px;padding:9px}
+.weather-controls button{border:1px solid #31527c;background:#17365a;color:#eaf1ff;border-radius:8px;padding:8px 11px;cursor:pointer}
+#weather-result{white-space:pre-line;line-height:1.7;color:#e5f1ff;margin:10px 0 6px}
+#weather-result[data-error="true"]{color:#ffb1a8}
+#home .weather-card small{margin-top:0}
