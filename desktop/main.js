@@ -158,7 +158,7 @@ function requestGoCore(method, params = {}) {
   const id = ++coreSequence;
   return new Promise((resolve, reject) => {
     corePending.set(id, { resolve, reject });
-    coreProcess.stdin.write(JSON.stringify({ id, method, params }) + "\\n", error => {
+    coreProcess.stdin.write(JSON.stringify({ id, method, params }) + "\n", error => {
       if (!error) return;
       corePending.delete(id);
       reject(error);
@@ -169,7 +169,7 @@ function requestGoCore(method, params = {}) {
 function registerExtensionIpc() {
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
-    if (typeof method !== "string" || !/^(health|settings\\.(get|set)|bookmarks\\.(list|add|remove)|history\\.(add|list|clear))$/.test(method)) {
+    if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear))$/.test(method)) {
       throw new Error("درخواست هسته معتبر نیست.");
     }
     if (!params || typeof params !== "object" || Array.isArray(params)) throw new Error("پارامترهای درخواست معتبر نیستند.");
