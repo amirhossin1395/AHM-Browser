@@ -47,10 +47,20 @@ function configureSecurity() {
     });
   });
 }
+async function hashFileSha256(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fsSync.createReadStream(filePath);
+    stream.on("data", chunk => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
 async function inspectExtensionFolder(folder) {
   const root = await fs.realpath(folder);
   if (!(await fs.stat(root)).isDirectory()) throw new Error("مسیر انتخاب‌شده پوشه نیست.");
   let bytes = 0, count = 0;
+  const fileHashes = [];
   async function walk(dir, depth = 0) {
     if (depth > 20) throw new Error("ساختار پوشه بیش از حد عمیق است.");
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
@@ -62,6 +72,7 @@ async function inspectExtensionFolder(folder) {
       else if (st.isFile()) {
         bytes += st.size;
         if (bytes > 100 * 1024 * 1024) throw new Error("حجم افزونه بیشتر از ۱۰۰ مگابایت است.");
+        fileHashes.push({ path: path.relative(root, p).split(path.sep).join("/"), sha256: await hashFileSha256(p) });
       } else throw new Error("نوع فایل پشتیبانی‌نشده است.");
     }
   }
@@ -81,7 +92,9 @@ async function inspectExtensionFolder(folder) {
   const allPermissions = [...new Set([...perms, ...optional])];
   const highRisk = allPermissions.filter(x => ["debugger", "nativeMessaging", "proxy", "management", "webRequestBlocking"].includes(x));
   const broad = hosts.some(x => ["<all_urls>", "*://*/*", "http://*/*", "https://*/*"].includes(x));
-  return { root, name: m.name, version: m.version, permissions: [...new Set([...perms, ...optional])], hosts: [...new Set(hosts)], highRisk, broad };
+  fileHashes.sort((a, b) => a.path.localeCompare(b.path));
+  const packageSha256 = crypto.createHash("sha256").update(fileHashes.map(x => x.path + "\\0" + x.sha256).join("\\n")).digest("hex");
+  return { root, name: m.name, version: m.version, permissions: [...new Set([...perms, ...optional])], hosts: [...new Set(hosts)], highRisk, broad, filesScanned: fileHashes.length, packageSha256 };
 }
 async function saveRegistry() {
   const rows = [...installedExtensions.values()].map(x => ({
@@ -306,6 +319,8 @@ function registerExtensionIpc() {
       "سایت‌ها: " + (info.hosts.slice(0, 12).join(", ") || "ندارد"),
       info.highRisk.length ? "مجوزهای پرخطر: " + info.highRisk.join(", ") : "",
       info.broad ? "هشدار: دسترسی گسترده به سایت‌ها درخواست شده است." : "",
+      "فایل‌های بررسی‌شده: " + info.filesScanned,
+      "اثر انگشت SHA-256 مجموعه: " + info.packageSha256,
       "افزونه می‌تواند داده‌های سایت‌های مجاز را بخواند یا تغییر دهد. فقط منبع مورد اعتماد را نصب کن."
     ].filter(Boolean).join("\n");
     const consent = await dialog.showMessageBox(mainWindow, {
@@ -318,8 +333,10 @@ function registerExtensionIpc() {
     const destination = path.join(extensionRoot, crypto.randomUUID());
     await fs.cp(info.root, destination, { recursive: true, errorOnExist: true, force: false, dereference: false });
     try {
+      const copiedInfo = await inspectExtensionFolder(destination);
+      if (copiedInfo.packageSha256 !== info.packageSha256) throw new Error("اثر انگشت فایل‌ها پس از کپی تغییر کرده است؛ نصب متوقف شد.");
       const ext = await browserSession.extensions.loadExtension(destination, { allowFileAccess: false });
-      const item = { id: ext.id, name: info.name, version: info.version, path: destination, permissions: info.permissions, hosts: info.hosts, highRisk: info.highRisk, broad: info.broad };
+      const item = { id: ext.id, name: copiedInfo.name, version: copiedInfo.version, path: destination, permissions: copiedInfo.permissions, hosts: copiedInfo.hosts, highRisk: copiedInfo.highRisk, broad: copiedInfo.broad };
       installedExtensions.set(ext.id, item);
       await saveRegistry();
       return { cancelled: false, extension: publicItem(item) };
