@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ahmBrowser", {
   version: "1.00 ULTRA",
