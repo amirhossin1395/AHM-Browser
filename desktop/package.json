@@ -49,9 +49,6 @@
       "artifactName": "AHM-Browser-${version}-${arch}.${ext}",
       "synopsis": "AHM Browser",
       "description": "Secure and customizable AHM web browser"
-    },
-    "appImage": {
-      "license": "../../LICENSE"
     }
   }
 }
