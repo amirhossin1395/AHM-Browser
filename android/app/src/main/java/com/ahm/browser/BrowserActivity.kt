@@ -493,7 +493,8 @@ class BrowserActivity : Activity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
-        CookieManager.getInstance().setAcceptThirdPartyCookies(target, false)
+        val profileCookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) WebViewCompat.getProfile(target).cookieManager else CookieManager.getInstance()
+        profileCookies.setAcceptThirdPartyCookies(target, false)
 
         target.webViewClient = object : WebViewClient() {
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -575,7 +576,8 @@ class BrowserActivity : Activity() {
                     setAllowedOverRoaming(false)
                     if (!mimeType.isNullOrBlank()) setMimeType(mimeType)
                     if (!userAgent.isNullOrBlank()) addRequestHeader("User-Agent", userAgent)
-                    CookieManager.getInstance().getCookie(url)?.let { addRequestHeader("Cookie", it) }
+                    val profileCookies = if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) WebViewCompat.getProfile(target).cookieManager else CookieManager.getInstance()
+                    profileCookies.getCookie(url)?.let { addRequestHeader("Cookie", it) }
                     setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "AHM-" + safeName)
                 }
                 manager.enqueue(request)
