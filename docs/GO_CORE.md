@@ -7,7 +7,7 @@
 - خواندن و ذخیرهٔ تنظیمات (settings.get و settings.set)
 - افزودن، فهرست و حذف نشانک (bookmarks.add، bookmarks.list و bookmarks.remove)
 - ثبت، فهرست و پاک‌کردن تاریخچه (history.add، history.list و history.clear)
-- ذخیرهٔ محلی اتمیک و اعتبارسنجی ورودی‌ها؛ فقط نشانی‌های HTTP و HTTPS
+- ذخیرهٔ محلی با فایل موقت، جایگزینی کنترل‌شده و اعتبارسنجی ورودی‌ها؛ فقط نشانی‌های HTTP و HTTPS
 
 ## اجرای توسعه‌دهنده
 ```bash
