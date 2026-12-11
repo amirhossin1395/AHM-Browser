@@ -73,6 +73,7 @@ class BrowserActivity : Activity() {
         }
         val go = button("Go") { navigateFromAddress() }
         val proxy = button("پروکسی") { showProxySettings() }
+        val developer = button("توسعه‌دهنده") { showDeveloperSettings() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -81,6 +82,7 @@ class BrowserActivity : Activity() {
         toolbar.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
+        toolbar.addView(developer, LinearLayout.LayoutParams(dp(112), dp(48)))
         root.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
@@ -96,6 +98,7 @@ class BrowserActivity : Activity() {
         root.addView(security)
 
         browser = WebView(this)
+        WebView.setWebContentsDebuggingEnabled(getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false))
         configureWebView()
         root.addView(browser, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
@@ -104,6 +107,22 @@ class BrowserActivity : Activity() {
         applySavedProxy { browser.loadUrl(HOME_URL) }
     }
 
+
+    private fun showDeveloperSettings() {
+        val info = "AHM Browser 1.00 ULTRA\\nبرنامه‌نویس: امیرحسین حاجی مرادخانی\\nAndroid SDK: ${Build.VERSION.SDK_INT}\\nWebView: ${WebView.getCurrentWebViewPackage()?.versionName ?: "نامشخص"}\\n\\nAHM Protocol در مرحلهٔ پیش‌نویس است و هنوز پروتکل عمومی اینترنت نیست.\\n© 2026 AHM Browser"
+        val check = android.widget.CheckBox(this).apply {
+            text = "فعال‌سازی WebView debugging (فقط برای توسعه)"
+            isChecked = getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false)
+            setTextColor(Color.WHITE)
+        }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(12), dp(20), dp(8)); addView(TextView(this@BrowserActivity).apply { text = info; setTextColor(Color.WHITE) }); addView(check) }
+        AlertDialog.Builder(this).setTitle("AHM Developer Center").setView(layout)
+            .setNegativeButton("بستن", null).setPositiveButton("ذخیره") { _, _ ->
+                getSharedPreferences("ahm_developer", MODE_PRIVATE).edit().putBoolean("web_debug", check.isChecked).apply()
+                WebView.setWebContentsDebuggingEnabled(check.isChecked)
+                Toast.makeText(this, "تنظیمات توسعه‌دهنده ذخیره شد.", Toast.LENGTH_SHORT).show()
+            }.show()
+    }
 
     private fun mainExecutor(): Executor = Executor { command -> runOnUiThread(command) }
 
