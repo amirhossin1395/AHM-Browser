@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 #include "ahm_engine/engine.hpp"
 #include "ahm_engine/c_api.h"
 
