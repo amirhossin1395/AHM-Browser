@@ -1,106 +1,105 @@
 <div align="center">
-  <img src="assets/brand/ahm-browser-logo.jpg" width="180" alt="لوگوی رسمی AHM Browser">
+  <img src="assets/brand/ahm-browser-logo.jpg" width="180" alt="لوگوی AHM Browser">
   <h1>AHM Browser</h1>
-  <p><strong>یک مرورگر، سه پلتفرم، یک نسخهٔ واحد</strong></p>
-  <p>Windows 10/11 · Linux · Android</p>
-  <p><a href="#فارسی">فارسی</a> · <a href="#english">English</a></p>
+  <p><strong>مرورگر AHM برای ویندوز، لینوکس و اندروید</strong></p>
+  <p>Windows 10/11 · Linux · Android APK</p>
+  <p><a href="#راهنمای-فارسی">فارسی</a> · <a href="#english-user-guide">English</a></p>
 </div>
 
 ---
 
-## فارسی
+# راهنمای فارسی
 
-**AHM Browser** پروژهٔ مرورگر اختصاصی AHM است. نام رسمی محصول فقط **AHM Browser** است؛ «ULTRA» بخشی از نام محصول نیست.
+## AHM Browser چیست؟
+AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM و موتور وب مبتنی بر Chromium است. هدف پروژه، نگهداری یک شاخهٔ اختصاصی از Chromium با نام فنی **AHM Engine** است؛ یعنی موتور نمایش صفحات از خانوادهٔ Chromium، Blink و V8 خواهد بود، نه یک موتور HTML دست‌ساز و نه صرفاً یک پوستهٔ WebView.
 
-> **وضعیت فعلی را درست بخوانید:** نسخهٔ مخزن روی 1.0.0 تنظیم شده و پوسته‌های اولیهٔ سه پلتفرم، جست‌وجو، زبان‌ها و پایهٔ امنیتی در حال توسعه‌اند. این شماره نسخه به‌تنهایی به معنی آماده بودن یک مرورگر کامل و پایدار نیست. خروجی نصب‌شدنی فقط زمانی انتشار محسوب می‌شود که ساخت CI موفق و فایل آن در بخش Releases یا Actions موجود باشد.
+**نام رسمی محصول فقط AHM Browser است.** عبارت ULTRA بخشی از نام نیست.
 
-### شروع سریع
+## دریافت و نصب
+برای دریافت نسخه‌های منتشرشده، وارد صفحهٔ [Releases](https://github.com/amirhossin1395/AHM-Browser/releases) شوید. اگر هنوز نسخه‌ای منتشر نشده باشد، فایل نصب نهایی در دسترس نیست؛ فایل‌های آزمایشی Actions را با نسخهٔ پایدار اشتباه نگیرید.
 
-- [راهنمای شروع و ساخت](docs/START_HERE_FA.md)
-- [فهرست قابلیت‌ها و وضعیت واقعی آن‌ها](docs/FEATURES.md)
-- [پشتیبانی پلتفرم‌ها](docs/PLATFORM_SUPPORT.md)
-- [معماری نرم‌افزار](docs/ARCHITECTURE.md)
-- [نقشهٔ راه](docs/ROADMAP.md)
-- [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
-- [مشارکت در پروژه](CONTRIBUTING.md)
-- [تغییرات نسخه‌ها](CHANGELOG.md)
-
-### پلتفرم‌ها
-
-| پلتفرم | خروجی هدف | فناوری پوسته |
+| دستگاه | فایل مورد انتظار | روش استفاده |
 |---|---|---|
-| Windows 10/11 x64 | نصب‌کننده EXE | Electron + Chromium |
-| Linux x64 | AppImage / DEB / RPM | Electron + Chromium |
-| Android | APK | Kotlin + Android System WebView |
+| Windows 10/11، 64 بیتی | نصب‌کنندهٔ EXE | دانلود و اجرای نصب‌کننده |
+| Linux، 64 بیتی | AppImage یا DEB یا RPM | انتخاب بستهٔ مناسب توزیع لینوکس |
+| Android | APK | دانلود و نصب APK |
 
-### قابلیت‌های موجود در پایهٔ فعلی
+**برای کاربران نهایی قرار نیست Node.js، Go، CMake، کامپایلر یا Android SDK نصب شود.** این‌ها ابزارهای ساخت نسخه برای توسعه‌دهندگان هستند. بستهٔ نهایی باید runtimeهای لازم برنامه و اجزای موتور را همراه خود داشته باشد. کتابخانه‌ها و قابلیت‌هایی که خود سیستم‌عامل فراهم می‌کند، مانند درایور گرافیک و بعضی سرویس‌های سیستمی، همچنان تابع دستگاه خواهند بود.
 
-- Google موتور جست‌وجوی پیش‌فرض است.
-- در دسکتاپ: Google، Bing، Yahoo، DuckDuckGo، Wikipedia و GitHub؛ همچنین امکان تعریف موتور سفارشی HTTPS.
-- رابط دسکتاپ با HTML و CSS؛ زبان‌های فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی.
-- راست‌چین برای فارسی و عربی.
-- بررسی گواهی TLS توسط Chromium یا Android System WebView و رد خطاهای گواهی در مسیرهای پیاده‌سازی‌شده.
-- محدودسازی مجوزهای وب و دسترسی فایل در تنظیمات پایه.
-- نصب دستی پوشهٔ افزونهٔ Manifest V3 در دسکتاپ؛ سازگاری APIها کامل نیست.
-- هستهٔ آزمایشی C/C++ و آزمون خودکار؛ ابزار کنترل نسخه با Python.
+## قابلیت‌ها
+- رابط اختصاصی AHM با پشتیبانی هدف‌گذاری‌شده از فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی.
+- Google به‌عنوان موتور جست‌وجوی پیش‌فرض؛ به‌همراه Bing، Yahoo، DuckDuckGo، Wikipedia، GitHub و امکان افزودن موتور سفارشی.
+- موتور وب مبتنی بر Chromium با هدف یکسان‌سازی هستهٔ مرورگر در هر سه پلتفرم.
+- طراحی محلی‌محور؛ استفادهٔ پایه بدون حساب اجباری AHM.
+- میانبر مستقیم به وب‌سایت سرویس‌های هوش مصنوعی؛ بدون نیاز به واردکردن کلید API در مرورگر.
 
-### زبان‌های استفاده‌شده
+## وضعیت شفاف پروژه
+مخزن شامل پوسته‌های اولیه و پایهٔ فنی است. **فورک مستقل Chromium، موتور یکپارچهٔ سه‌پلتفرمی و همهٔ قابلیت‌های حرفه‌ای هنوز کامل و منتشر نشده‌اند.** جدول وضعیت در [قابلیت‌ها](docs/FEATURES.md) مشخص می‌کند چه چیزی موجود، محدود یا در حال برنامه‌ریزی است. نام‌گذاری AHM Engine به معنی آماده بودن موتور مستقل نیست.
 
-| زبان | نقش |
-|---|---|
-| C | رابط سطح پایین هسته |
-| C++20 | هسته و سیاست‌های پایهٔ ناوبری |
-| Python 3 | ابزار کنترل نسخه و ابزارهای توسعه |
-| HTML | ساختار رابط دسکتاپ |
-| CSS | ظاهر و چیدمان رابط |
-| Kotlin | برنامهٔ Android |
+## قابلیت‌های حرفه‌ای در نقشهٔ توسعه
+مدیریت تب و گروه تب، نشانک و تاریخچه، دانلود منیجر، حالت خصوصی با جداسازی واقعی داده‌ها، پروفایل‌های مستقل، کنترل مجوز هر سایت، ضدردیابی قابل تنظیم، مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، همگام‌سازی اختیاری و رمزگذاری‌شده، نمایشگر PDF، Reader Mode، ترجمه، تصویر در تصویر، ابزار توسعه و به‌روزرسانی امن.
 
-### هدف‌های حرفه‌ای پروژه
+این فهرست، برنامهٔ توسعه است و نباید با قابلیت آماده اشتباه گرفته شود.
 
-مدیریت کامل تب‌ها و گروه‌ها، نشانک‌ها و تاریخچه، دانلود منیجر امن، حالت خصوصی با جداسازی واقعی داده‌ها، پروفایل‌های مستقل، کنترل مجوز هر سایت، ضدردیابی و فیلتر محتوا با کنترل روشن کاربر، مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، همگام‌سازی اختیاری و رمزگذاری‌شده، واردکردن/خروجی‌گرفتن داده‌ها، نمایشگر PDF، Reader Mode، ترجمه، تصویر در تصویر، افزونه‌های سازگارتر با Manifest V3، و در مسیر بلندمدت موتور AHM مبتنی بر Chromium.
+## حریم خصوصی و امنیت
+- خطای گواهی TLS نباید نادیده گرفته شود.
+- مجوزهای دوربین، میکروفون، مکان و اعلان باید با انتخاب کاربر مدیریت شوند.
+- داده‌های مرورگر به‌صورت پیش‌فرض روی دستگاه نگهداری می‌شوند.
+- همگام‌سازی ابری، در صورت عرضه، اختیاری و رمزگذاری‌شده خواهد بود.
+- هیچ‌گاه رمز، کوکی یا کلید خصوصی خود را در گزارش خطا منتشر نکنید.
 
-**این موارد هدف توسعه‌اند، نه ادعای قابلیت آماده.** وضعیت دقیق هر مورد در [فهرست قابلیت‌ها](docs/FEATURES.md) مشخص شده است.
-
-### ساخت محلی
-
-- Windows: از پوشهٔ `desktop` دستورهای `npm install` و سپس `npm run dist:win` را اجرا کنید.
-- Linux: از پوشهٔ `desktop` دستورهای `npm install` و سپس `npm run dist:linux` را اجرا کنید.
-- Android: از پوشهٔ `android` با JDK 17، Android SDK 35 و Gradle 8.9 دستور `gradle :app:assembleDebug` را اجرا کنید.
-- هسته: `cmake -S engine -B engine/build` سپس build و ctest.
-- بررسی یکسان بودن نسخه: `python tools/check_version.py`.
-
-جزئیات کامل و مسیر فایل APK را در [راهنمای ساخت](docs/START_HERE_FA.md) ببینید.
-
-### مشارکت و گزارش مشکل
-
-برای گزارش اشکال، پیشنهاد قابلیت یا مشارکت کد از بخش Issues مخزن استفاده کنید. پیش از ارسال، راهنمای [CONTRIBUTING](CONTRIBUTING.md) را بخوانید. اطلاعات خصوصی، رمزها و کلیدهای امضا را هرگز در Issue قرار ندهید.
-
-### مجوز
-
-کد پروژه تحت Apache License 2.0 منتشر می‌شود. مجوز کتابخانه‌ها و اجزای شخص ثالث تابع مجوز خودشان است.
+## راهنما و پشتیبانی
+- [وضعیت قابلیت‌ها](docs/FEATURES.md)
+- [پلتفرم‌های پشتیبانی‌شده](docs/PLATFORM_SUPPORT.md)
+- [امنیت و گزارش آسیب‌پذیری](SECURITY.md)
+- [گزارش مشکل یا پیشنهاد قابلیت](https://github.com/amirhossin1395/AHM-Browser/issues)
+- [مشاهدهٔ ساخت‌های خودکار](https://github.com/amirhossin1395/AHM-Browser/actions)
 
 ---
 
-## English
+# English user guide
 
-**AHM Browser** is AHM's cross-platform browser project. The official product name is **AHM Browser**; “ULTRA” is not part of the product name.
+## What is AHM Browser?
+AHM Browser is AHM's cross-platform browser for Windows, Linux and Android. It has an AHM-designed interface and a Chromium-based web engine. The project aims to maintain its own Chromium branch, technically named **AHM Engine**. Its web-rendering foundation is intended to come from the Chromium family—Chromium, Blink and V8—not from a hand-written HTML engine or a simple WebView wrapper.
 
-### Project status
+**The official product name is AHM Browser only.** “ULTRA” is not part of the name.
 
-The repository is versioned as 1.0.0 and contains early platform shells, search configuration, localization and security foundations. A version number does not mean that a complete, stable browser has shipped. Installers are releases only after successful CI builds and publication as downloadable artifacts.
+## Download and installation
+For published versions, visit [Releases](https://github.com/amirhossin1395/AHM-Browser/releases). If no release has been published yet, a final installer is not available. Do not mistake experimental Actions artifacts for a stable release.
 
-### Targets
+| Device | Expected package | How to use it |
+|---|---|---|
+| Windows 10/11, 64-bit | EXE installer | Download and run the installer |
+| Linux, 64-bit | AppImage, DEB or RPM | Choose the package that matches your Linux distribution |
+| Android | APK | Download and install the APK |
 
-- Windows 10/11 x64 — EXE installer; Electron + Chromium.
-- Linux x64 — AppImage, DEB and RPM; Electron + Chromium.
-- Android — APK; Kotlin + Android System WebView.
+**End users are not expected to install Node.js, Go, CMake, a compiler or the Android SDK.** Those are build tools for developers. The final application packages are intended to include the runtimes and engine components required by the app. Operating-system facilities such as graphics drivers and certain system services will still depend on the device.
 
-### Current foundation
+## Features
+- An AHM-designed interface, with planned support for Persian, English, Arabic, Simplified Chinese, French and Russian.
+- Google as the default search provider, plus Bing, Yahoo, DuckDuckGo, Wikipedia, GitHub and custom search providers.
+- A Chromium-based web engine, with the goal of using the same browser-engine foundation on all three platforms.
+- A local-first design; basic use will not require an AHM account.
+- Direct shortcuts to AI service websites; no browser API key is required.
 
-Google is the default search provider. Desktop includes Google, Bing, Yahoo, DuckDuckGo, Wikipedia, GitHub and custom HTTPS search templates. Desktop UI localization includes Persian, English, Arabic, Simplified Chinese, French and Russian. TLS certificate validation is performed by the underlying Chromium or Android WebView runtime; certificate errors are rejected in the implemented paths. Unpacked Manifest V3 extension loading is limited to the desktop runtime and does not provide full Chrome API compatibility.
+## Project status
+This repository contains the early platform shells and engineering foundations. **The independent Chromium fork, the unified three-platform engine and all advanced browser features are not yet complete or released.** The [feature status](docs/FEATURES.md) document identifies what is available, limited or planned. The AHM Engine name does not mean that the independent engine is already ready.
 
-C, C++20, Python 3, HTML, CSS and Kotlin are used across the native core, tooling and platform shells.
+## Professional features on the roadmap
+Tab and tab-group management, bookmarks and history, a download manager, private browsing with real data isolation, separate profiles, per-site permission controls, configurable tracking protection, password management using secure operating-system storage, optional encrypted sync, a PDF viewer, Reader Mode, translation, picture-in-picture, developer tools and secure updates.
 
-See the linked documentation above for build instructions, platform limitations, security notes and the feature roadmap. Planned features are not represented as shipped functionality.
+This is a development roadmap, not a claim that these features are already available.
 
-Licensed under Apache License 2.0; third-party components retain their own licenses.
+## Privacy and security
+- TLS certificate errors must never be ignored.
+- Camera, microphone, location and notification permissions should remain under user control.
+- Browser data is intended to remain on the device by default.
+- Cloud sync, if released, will be optional and encrypted.
+- Never publish passwords, cookies or private keys in bug reports.
+
+## Help and support
+- [Feature status](docs/FEATURES.md)
+- [Supported platforms](docs/PLATFORM_SUPPORT.md)
+- [Security and vulnerability reporting](SECURITY.md)
+- [Report a problem or request a feature](https://github.com/amirhossin1395/AHM-Browser/issues)
+- [View automated builds](https://github.com/amirhossin1395/AHM-Browser/actions)
