@@ -19,9 +19,9 @@ const installedExtensions = new Map();
 const activeDownloads = new Map();
 const inspectedDownloadSessions = new WeakSet();
 const privateDownloadRecords = [];
-const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","facebook.com/tr","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
+const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","pixel.facebook.com","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
 function isBlockedTrackerRequest(rawUrl) {
-  try { const host = new URL(rawUrl).hostname.toLowerCase(); return [...TRACKER_HOSTS].some(domain => host === domain || host.endsWith("." + domain)); }
+  try { const host = new URL(rawUrl).hostname.toLowerCase(); for (const domain of TRACKER_HOSTS) if (host === domain || host.endsWith("." + domain)) return true; return false; }
   catch { return false; }
 }
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
