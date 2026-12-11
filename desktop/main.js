@@ -187,6 +187,10 @@ function requestGoCore(method, params = {}) {
 }
 
 
+function isSecureCredentialStorageAvailable() {
+  try { return safeStorage.isEncryptionAvailable() && safeStorage.getSelectedStorageBackend() !== "basic_text"; }
+  catch { return false; }
+}
 function validateProxySettings(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("تنظیمات پروکسی معتبر نیست.");
   const mode = ["system", "direct", "custom"].includes(input.mode) ? input.mode : "system";
@@ -211,7 +215,7 @@ async function persistProxySettings() {
 async function persistProxyCredentials(username, password) {
   proxyAuth = username && password ? { username, password } : null;
   if (!proxyAuth) { await fs.rm(proxyAuthPath, { force: true }); return false; }
-  if (!safeStorage.isEncryptionAvailable()) { await fs.rm(proxyAuthPath, { force: true }); return false; }
+  if (!isSecureCredentialStorageAvailable()) { await fs.rm(proxyAuthPath, { force: true }); return false; }
   const encrypted = safeStorage.encryptString(JSON.stringify(proxyAuth)).toString("base64");
   const temp = proxyAuthPath + ".tmp";
   await fs.writeFile(temp, encrypted, { mode: 0o600 });
@@ -220,7 +224,7 @@ async function persistProxyCredentials(username, password) {
 }
 async function restoreProxyCredentials() {
   try {
-    if (!safeStorage.isEncryptionAvailable()) return;
+    if (!isSecureCredentialStorageAvailable()) return;
     const encrypted = await fs.readFile(proxyAuthPath, "utf8");
     const value = JSON.parse(safeStorage.decryptString(Buffer.from(encrypted, "base64")));
     if (value && typeof value.username === "string" && typeof value.password === "string") proxyAuth = value;
@@ -260,7 +264,7 @@ function registerExtensionIpc() {
     }
     await applyProxySettings(next);
     await persistProxySettings();
-    return { ...proxySettings, authConfigured: !!proxyAuth, authPersisted: !!proxyAuth && safeStorage.isEncryptionAvailable() };
+    return { ...proxySettings, authConfigured: !!proxyAuth, authPersisted: !!proxyAuth && isSecureCredentialStorageAvailable() };
   });
   ipcMain.handle("ahm:proxy:test", async event => { assertTrustedUi(event); return testProxyConnection(); });
   ipcMain.handle("ahm:repository:open", async event => {
