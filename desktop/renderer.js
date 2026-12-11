@@ -295,6 +295,17 @@ document.getElementById("new-tab").addEventListener("click", () => createTab());
 document.getElementById("new-private-tab").addEventListener("click", createPrivateTab);
 document.getElementById("profile-select").addEventListener("change", event => { activeProfileId = event.target.value; localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId); createTab(); });
 document.getElementById("profile-add").addEventListener("click", addProfile);
+document.getElementById("profile-delete").addEventListener("click", async () => {
+  if (activeProfileId === "default") { securityStatus.textContent = "پروفایل پیش‌فرض قابل حذف نیست."; return; }
+  if (tabs.some(tab => !tab.private && tab.profileId === activeProfileId)) { securityStatus.textContent = "ابتدا زبانه‌های این پروفایل را ببند."; return; }
+  if (!window.confirm("داده‌های سایت، کوکی‌ها و ذخیره‌سازی این پروفایل پاک شود؟")) return;
+  try {
+    await window.ahmBrowser.profiles.clear(activeProfileId);
+    profiles = profiles.filter(profile => profile.id !== activeProfileId);
+    activeProfileId = "default";
+    localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId); saveProfiles(); renderProfiles(); createTab();
+  } catch (error) { securityStatus.textContent = error.message; }
+});
 document.getElementById("tab-group").addEventListener("click", () => {
   const tab = activeTab();
   if (!tab) return;
