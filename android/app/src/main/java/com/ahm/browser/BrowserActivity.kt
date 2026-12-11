@@ -109,7 +109,7 @@ class BrowserActivity : Activity() {
 
 
     private fun showDeveloperSettings() {
-        val info = "AHM Browser 1.00 ULTRA\\nبرنامه‌نویس: امیرحسین حاجی مرادخانی\\nAndroid SDK: ${Build.VERSION.SDK_INT}\\nWebView: ${WebView.getCurrentWebViewPackage()?.versionName ?: "نامشخص"}\\n\\nAHM Protocol در مرحلهٔ پیش‌نویس است و هنوز پروتکل عمومی اینترنت نیست.\\n© 2026 AHM Browser"
+        val info = "AHM Browser 1.00 ULTRA\\nبرنامه‌نویس: امیرحسین حاجی مرادخانی\\nAndroid SDK: ${Build.VERSION.SDK_INT}\\nWebView: ${(if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.versionName else null) ?: "نامشخص"}\\n\\nAHM Protocol در مرحلهٔ پیش‌نویس است و هنوز پروتکل عمومی اینترنت نیست.\\n© 2026 AHM Browser"
         val check = android.widget.CheckBox(this).apply {
             text = "فعال‌سازی WebView debugging (فقط برای توسعه)"
             isChecked = getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false)
