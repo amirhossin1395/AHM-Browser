@@ -219,13 +219,13 @@ class BrowserActivity : Activity() {
 
     private fun showHttpLatencyTest() {
         val input = EditText(this).apply { setSingleLine(true); setText("https://www.google.com"); hint = "https://example.com"; setTextColor(Color.WHITE) }
-        AlertDialog.Builder(this).setTitle("AHM HTTP Latency Test").setMessage("زمان پاسخ HTTP/HTTPS سنجیده می‌شود؛ این ICMP ping نیست.")
+        AlertDialog.Builder(this).setTitle("AHM HTTPS Latency Test").setMessage("زمان پاسخ HTTPS سنجیده می‌شود؛ این ICMP ping نیست و از تنظیم پروکسی WebView استفاده نمی‌کند.")
             .setView(input).setNegativeButton("لغو", null).setPositiveButton("شروع", null).create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                         val raw = input.text.toString().trim()
                         val target = try { URL(if (raw.contains("://")) raw else "https://$raw") } catch (_: Exception) { input.error = "نشانی نامعتبر"; return@setOnClickListener }
-                        if (target.protocol !in listOf("https", "http") || target.toURI().userInfo != null) { input.error = "فقط HTTP/HTTPS مجاز است"; return@setOnClickListener }
+                        if (target.protocol != "https" || target.toURI().userInfo != null) { input.error = "برای حفظ امنیت فقط HTTPS مجاز است"; return@setOnClickListener }
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                         thread {
                             val samples = mutableListOf<Long>()
