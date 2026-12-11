@@ -18,12 +18,30 @@
     <select id="language-select" aria-label="Language" title="Language">
       <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="ru">Русский</option>
     </select>
+    <button id="proxy-button" type="button" data-i18n="proxy">پروکسی</button>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
     <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.00 ULTRA</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <section id="proxy-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2 data-i18n="proxyTitle">مدیریت پروکسی اختصاصی</h2><button id="close-proxy" type="button" data-i18n="close">بستن</button></div>
+    <label for="proxy-mode" data-i18n="proxyMode">حالت اتصال</label>
+    <select id="proxy-mode"><option value="system" data-i18n="proxySystem">پروکسی سیستم</option><option value="direct" data-i18n="proxyDirect">اتصال مستقیم</option><option value="custom" data-i18n="proxyCustom">پروکسی اختصاصی</option></select>
+    <div id="proxy-fields">
+      <label for="proxy-type" data-i18n="proxyType">نوع پروکسی</label>
+      <select id="proxy-type"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks4">SOCKS4</option><option value="socks5">SOCKS5</option></select>
+      <label for="proxy-host" data-i18n="proxyHost">میزبان یا IP</label><input id="proxy-host" autocomplete="off" placeholder="proxy.example.com">
+      <label for="proxy-port" data-i18n="proxyPort">پورت</label><input id="proxy-port" inputmode="numeric" value="8080">
+      <label for="proxy-bypass" data-i18n="proxyBypass">استثناها (با ویرگول جدا کن)</label><input id="proxy-bypass" placeholder="localhost, *.example.com">
+      <label for="proxy-user" data-i18n="proxyUser">نام کاربری (اختیاری)</label><input id="proxy-user" autocomplete="off">
+      <label for="proxy-password" data-i18n="proxyPassword">گذرواژه (اختیاری)</label><input id="proxy-password" type="password" autocomplete="new-password">
+      <small id="proxy-auth-note" data-i18n="proxyAuthNote">اطلاعات ورود در صورت امکان با ذخیره‌سازی امن سیستم‌عامل رمزگذاری می‌شود.</small>
+    </div>
+    <div class="proxy-actions"><button id="proxy-save" type="button" data-i18n="proxySave">ذخیره و اعمال</button><button id="proxy-test" type="button" data-i18n="proxyTest">آزمون اتصال</button></div>
+    <p id="proxy-status" role="status" aria-live="polite"></p>
+  </section>
   <section id="extensions-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
     <p data-i18n="extensionDesc">نصب دستی پوشهٔ استخراج‌شدهٔ افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
@@ -45,6 +63,7 @@
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
       <button id="repository-link" type="button" data-i18n="repository">مخزن رسمی AHM</button>
       <small data-i18n="secureNote">AHM Browser 1.00 ULTRA</small>
+      <footer>© 2026 AHM Browser</footer>
     </section>
     <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
   </main>
