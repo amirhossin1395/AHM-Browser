@@ -41,11 +41,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24.x"
-      - name: Build bundled Go core
-        working-directory: source
-        run: |
-          New-Item -ItemType Directory -Force desktop/bin | Out-Null
-          go build -trimpath -ldflags="-s -w" -o desktop/bin/ahm-core.exe ./cmd/ahm-core
       - name: Install dependencies
         working-directory: source/desktop
         run: npm install
@@ -87,11 +82,6 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.24.x"
-      - name: Build bundled Go core
-        working-directory: source
-        run: |
-          mkdir -p desktop/bin
-          go build -trimpath -ldflags="-s -w" -o desktop/bin/ahm-core ./cmd/ahm-core
       - name: Install dependencies
         working-directory: source/desktop
         run: npm install
