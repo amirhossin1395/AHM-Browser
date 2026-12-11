@@ -26,6 +26,15 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.ImageView
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import com.google.zxing.BarcodeFormat
+import com.google.zxing.MultiFormatWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
@@ -74,6 +83,7 @@ class BrowserActivity : Activity() {
         val go = button("Go") { navigateFromAddress() }
         val proxy = button("پروکسی") { showProxySettings() }
         val developer = button("توسعه‌دهنده") { showDeveloperSettings() }
+        val tools = button("ابزارها") { showInternalTools() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -83,6 +93,7 @@ class BrowserActivity : Activity() {
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
         toolbar.addView(developer, LinearLayout.LayoutParams(dp(112), dp(48)))
+        toolbar.addView(tools, LinearLayout.LayoutParams(dp(84), dp(48)))
         root.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
@@ -122,6 +133,75 @@ class BrowserActivity : Activity() {
                 WebView.setWebContentsDebuggingEnabled(check.isChecked)
                 Toast.makeText(this, "تنظیمات توسعه‌دهنده ذخیره شد.", Toast.LENGTH_SHORT).show()
             }.show()
+    }
+
+
+    private fun showInternalTools() {
+        val options = arrayOf("ساخت QR Code", "تست تأخیر HTTP/HTTPS")
+        AlertDialog.Builder(this).setTitle("آزمایشگاه ابزارهای AHM")
+            .setItems(options) { _, which -> if (which == 0) showQrGenerator() else showHttpLatencyTest() }
+            .setNegativeButton("بستن", null).show()
+    }
+
+    private fun showQrGenerator() {
+        val input = EditText(this).apply { hint = "متن یا لینک"; setTextColor(Color.WHITE); setHintTextColor(0xFF9EB2CE.toInt()) }
+        val image = ImageView(this).apply { adjustViewBounds = true; setBackgroundColor(Color.WHITE); visibility = android.view.View.GONE }
+        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(18), dp(12), dp(18), dp(8)); addView(input); addView(image) }
+        AlertDialog.Builder(this).setTitle("AHM QR Code Studio").setView(layout)
+            .setNegativeButton("بستن", null).setPositiveButton("ساخت QR", null).create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val value = input.text.toString().trim()
+                        if (value.isEmpty() || value.length > 2000) { input.error = "متن باید بین ۱ تا ۲۰۰۰ نویسه باشد"; return@setOnClickListener }
+                        try {
+                            val matrix = MultiFormatWriter().encode(value, BarcodeFormat.QR_CODE, 640, 640)
+                            val bitmap = Bitmap.createBitmap(640, 640, Bitmap.Config.ARGB_8888)
+                            for (x in 0 until 640) for (y in 0 until 640) bitmap.setPixel(x, y, if (matrix[x, y]) Color.BLACK else Color.WHITE)
+                            image.setImageBitmap(bitmap); image.visibility = android.view.View.VISIBLE
+                            Toast.makeText(this, "کد QR ساخته شد. برای ذخیره از دکمه اشتراک‌گذاری تصویر استفاده کن.", Toast.LENGTH_LONG).show()
+                        } catch (e: Exception) { Toast.makeText(this, "ساخت QR ناموفق بود: ${e.message}", Toast.LENGTH_LONG).show() }
+                    }
+                }
+                dialog.show()
+            }
+    }
+
+    private fun showHttpLatencyTest() {
+        val input = EditText(this).apply { setSingleLine(true); setText("https://www.google.com"); hint = "https://example.com"; setTextColor(Color.WHITE) }
+        AlertDialog.Builder(this).setTitle("AHM HTTP Latency Test").setMessage("زمان پاسخ HTTP/HTTPS سنجیده می‌شود؛ این ICMP ping نیست.")
+            .setView(input).setNegativeButton("لغو", null).setPositiveButton("شروع", null).create().also { dialog ->
+                dialog.setOnShowListener {
+                    dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                        val raw = input.text.toString().trim()
+                        val target = try { URL(if (raw.contains("://")) raw else "https://$raw") } catch (_: Exception) { input.error = "نشانی نامعتبر"; return@setOnClickListener }
+                        if (target.protocol !in listOf("https", "http") || target.userInfo != null) { input.error = "فقط HTTP/HTTPS مجاز است"; return@setOnClickListener }
+                        dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
+                        thread {
+                            val samples = mutableListOf<Long>()
+                            val statuses = mutableListOf<Int>()
+                            repeat(3) {
+                                var conn: HttpURLConnection? = null
+                                try {
+                                    val start = System.nanoTime()
+                                    conn = target.openConnection() as HttpURLConnection
+                                    conn.requestMethod = "HEAD"; conn.connectTimeout = 5000; conn.readTimeout = 5000; conn.instanceFollowRedirects = false
+                                    statuses.add(conn.responseCode)
+                                    samples.add((System.nanoTime() - start) / 1_000_000)
+                                } catch (_: Exception) { } finally { conn?.disconnect() }
+                            }
+                            runOnUiThread {
+                                val result = if (samples.isEmpty()) "اتصال ناموفق؛ همه درخواست‌ها خطا دادند." else
+                                    "میانگین: ${samples.average().toInt()} ms\\nکمترین: ${samples.minOrNull()} ms\\nبیشترین: ${samples.maxOrNull()} ms\\nدرصد خطا: ${((3-samples.size)*100/3)}%\\nHTTP: ${statuses.joinToString()}"
+                                dialog.setMessage(result)
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = "بستن"
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
+                                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { dialog.dismiss() }
+                            }
+                        }
+                    }
+                }
+                dialog.show()
+            }
     }
 
     private fun mainExecutor(): Executor = Executor { command -> runOnUiThread(command) }
