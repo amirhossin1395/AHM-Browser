@@ -124,12 +124,14 @@ class BrowserActivity : Activity() {
         rootLayout.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         rootLayout.addView(tools, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val downloads = button("مدیریت دانلودها") { showDownloads() }
+        val privateMode = button("حالت خصوصی") { startActivity(Intent(this, PrivateBrowserActivity::class.java)) }
         rootLayout.addView(downloads, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(privateMode, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
         val weather = button("آب‌وهوای شهر  •  © 2026") { showWeather() }
         rootLayout.addView(weather, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
-            text = "AHM Browser 1.00 ULTRA  •  © 2026 AHM Browser"
+            text = "AHM Browser 1.00  •  © 2026 AHM Browser"
             textSize = 11f
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -149,7 +151,7 @@ class BrowserActivity : Activity() {
 
 
     private fun showDeveloperSettings() {
-        val info = "AHM Browser 1.00 ULTRA\nبرنامه‌نویس: امیرحسین حاجی مرادخانی\nAndroid SDK: ${Build.VERSION.SDK_INT}\nWebView: ${(if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.versionName else null) ?: "نامشخص"}\n\nAHM Protocol در مرحلهٔ پیش‌نویس است و هنوز پروتکل عمومی اینترنت نیست.\n© 2026 AHM Browser"
+        val info = "AHM Browser 1.00\nبرنامه‌نویس: امیرحسین حاجی مرادخانی\nAndroid SDK: ${Build.VERSION.SDK_INT}\nWebView: ${(if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.versionName else null) ?: "نامشخص"}\n\nAHM Protocol در مرحلهٔ پیش‌نویس است و هنوز پروتکل عمومی اینترنت نیست.\n© 2026 AHM Browser"
         val check = android.widget.CheckBox(this).apply {
             text = "فعال‌سازی WebView debugging (فقط برای توسعه)"
             isChecked = getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false)
