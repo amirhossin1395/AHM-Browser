@@ -414,7 +414,7 @@ weatherCity.value=localStorage.getItem("ahm-weather-city")||"";
 document.getElementById("weather-detect").addEventListener("click",detectWeatherCity);
 document.getElementById("weather-refresh").addEventListener("click",()=>loadWeather(weatherCity.value));
 weatherCity.addEventListener("keydown",event=>{if(event.key==="Enter")loadWeather(weatherCity.value);});
-if(weatherCity.value)loadWeather(weatherCity.value);else detectWeatherCity();
+if(weatherCity.value)loadWeather(weatherCity.value);else { weatherState.textContent="برای حفظ حریم خصوصی، تشخیص شهر فقط با فشردن دکمه انجام می‌شود."; weatherMessage("نام شهر را دستی وارد کن یا برای تشخیص تقریبی از IP، دکمهٔ تشخیص شهر را بزن."); }
 applyLanguage();renderEngines();
 createTab();
 
