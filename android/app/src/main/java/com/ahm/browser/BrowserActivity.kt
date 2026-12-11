@@ -166,6 +166,7 @@ class BrowserActivity : Activity() {
                     }
                 } else {
                     val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: filesDir
+                    if (!dir.exists()) dir.mkdirs()
                     val file = File(dir, name)
                     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
                     null
