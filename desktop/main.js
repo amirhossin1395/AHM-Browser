@@ -139,6 +139,10 @@ async function startGoCore() {
     else pending.resolve(message.result);
   });
   child.stderr.on("data", chunk => console.warn("AHM Go Core:", String(chunk).trim()));
+  child.on("error", error => {
+    for (const pending of corePending.values()) pending.reject(error);
+    corePending.clear();
+  });
   child.on("exit", (code, signal) => {
     coreProcess = null;
     const reason = new Error("AHM Go Core stopped (" + (signal || code) + ").");
@@ -156,11 +160,24 @@ function requestGoCore(method, params = {}) {
     return Promise.reject(new Error("Go services are not available in this build."));
   }
   const id = ++coreSequence;
+  const payload = JSON.stringify({ id, method, params });
+  if (Buffer.byteLength(payload, "utf8") > 64 * 1024) {
+    return Promise.reject(new Error("درخواست هسته بیش از اندازه بزرگ است."));
+  }
   return new Promise((resolve, reject) => {
-    corePending.set(id, { resolve, reject });
-    coreProcess.stdin.write(JSON.stringify({ id, method, params }) + "\n", error => {
+    const timer = setTimeout(() => {
+      if (!corePending.has(id)) return;
+      corePending.delete(id);
+      reject(new Error("پاسخی از سرویس Go دریافت نشد."));
+    }, 15000);
+    corePending.set(id, {
+      resolve: value => { clearTimeout(timer); resolve(value); },
+      reject: error => { clearTimeout(timer); reject(error); }
+    });
+    coreProcess.stdin.write(payload + "\n", error => {
       if (!error) return;
       corePending.delete(id);
+      clearTimeout(timer);
       reject(error);
     });
   });
