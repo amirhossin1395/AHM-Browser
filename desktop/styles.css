@@ -14,3 +14,12 @@
 #developer-panel dl{display:grid;grid-template-columns:minmax(120px,1fr) 2fr;gap:7px 12px}
 #developer-panel dt{color:#9eb2ce}#developer-panel dd{margin:0;overflow-wrap:anywhere}
 #developer-panel a{color:#79baff}
+
+.tools-panel{width:min(520px,calc(100vw - 36px))}
+.tool-tabs,.tool-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tools-panel label{display:block;margin:10px 0 5px;color:#b9c9df;font-size:13px}
+.tools-panel input,.tools-panel textarea,.tools-panel select{width:100%;border:1px solid #294366;background:#0d192b;color:#f5f8ff;border-radius:8px;padding:10px;font:inherit}
+#qr-image{display:block;width:220px;height:220px;object-fit:contain;background:#fff;padding:10px;border-radius:10px;margin:12px auto}
+#qr-status,#ping-results{color:#9ed6ff;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+#ping-results{max-height:240px;overflow:auto;background:#07101e;border:1px solid #263e61;border-radius:8px;padding:10px;font-size:12px}
+.tool-note,.tool-footnote{font-size:11px;color:#9eb2ce}
