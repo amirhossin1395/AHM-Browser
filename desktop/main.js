@@ -343,7 +343,7 @@ function registerExtensionIpc() {
     };
   });
   ipcMain.handle("ahm:developer:open-devtools", event => { assertTrustedUi(event); if (!mainWindow || mainWindow.isDestroyed()) throw new Error("پنجره مرورگر در دسترس نیست."); mainWindow.webContents.openDevTools({ mode: "detach" }); return { opened: true }; });
-  ipcMain.handle("ahm:developer:info", event => { assertTrustedUi(event); return { appVersion: app.getVersion(), electronVersion: process.versions.electron, chromiumVersion: process.versions.chrome, nodeVersion: process.versions.node, platform: process.platform, arch: process.arch, programmer: "امیرحسین حاجی مرادخانی", repository: "https://github.com/amirhossin1395/AHM-Browser" }; });
+  ipcMain.handle("ahm:developer:info", event => { assertTrustedUi(event); return { appVersion: "1.00", packageVersion: app.getVersion(), electronVersion: process.versions.electron, chromiumVersion: process.versions.chrome, nodeVersion: process.versions.node, platform: process.platform, arch: process.arch, programmer: "امیرحسین حاجی مرادخانی", repository: "https://github.com/amirhossin1395/AHM-Browser" }; });
   ipcMain.handle("ahm:proxy:get", event => { assertTrustedUi(event); return { ...proxySettings, authConfigured: !!proxyAuth }; });
   ipcMain.handle("ahm:proxy:set", async (event, input) => {
     assertTrustedUi(event);
