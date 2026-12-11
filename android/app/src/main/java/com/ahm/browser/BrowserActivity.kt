@@ -203,7 +203,7 @@ class BrowserActivity : Activity() {
                         if (host.isBlank() || host.any { it.isWhitespace() || it in "/@?#;" }) { input.error = "دامنه معتبر نیست"; return@setOnClickListener }
                         dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = false
                         thread {
-                            val result = try { InetAddress.getAllByName(host).map { it.hostAddress }.distinct().joinToString("\\n") } catch (e: Exception) { "DNS lookup failed: ${e.message}" }
+                            val result = try { InetAddress.getAllByName(host).map { it.hostAddress }.distinct().joinToString("\n") } catch (e: Exception) { "DNS lookup failed: ${e.message}" }
                             runOnUiThread {
                                 dialog.setMessage(result)
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = "بستن"
@@ -242,7 +242,7 @@ class BrowserActivity : Activity() {
                             }
                             runOnUiThread {
                                 val result = if (samples.isEmpty()) "اتصال ناموفق؛ همه درخواست‌ها خطا دادند." else
-                                    "میانگین: ${samples.average().toInt()} ms\\nکمترین: ${samples.minOrNull()} ms\\nبیشترین: ${samples.maxOrNull()} ms\\nدرصد خطا: ${((3-samples.size)*100/3)}%\\nHTTP: ${statuses.joinToString()}"
+                                    "میانگین: ${samples.average().toInt()} ms\nکمترین: ${samples.minOrNull()} ms\nبیشترین: ${samples.maxOrNull()} ms\nدرصد خطا: ${((3-samples.size)*100/3)}%\nHTTP: ${statuses.joinToString()}"
                                 dialog.setMessage(result)
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).text = "بستن"
                                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = true
