@@ -360,28 +360,37 @@ const clearHistoryButton = document.getElementById("clear-history");
 async function openDataPanel(kind) {
   panel.hidden = true;
   dataPanel.hidden = false;
-  dataTitle.textContent = kind === "bookmarks" ? t("bookmarks") : t("history");
+  dataTitle.textContent = kind === "bookmarks" ? t("bookmarks") : kind === "history" ? t("history") : "مدیریت دانلودها";
   clearHistoryButton.hidden = kind !== "history";
   dataList.replaceChildren();
   dataStatus.textContent = "";
   try {
-    const items = await window.ahmBrowser.core.request(kind + ".list", {});
+    const items = kind === "downloads" ? await window.ahmBrowser.downloads.list() : await window.ahmBrowser.core.request(kind + ".list", {});
     if (!items.length) {
       const li = document.createElement("li");
-      li.textContent = t(kind === "bookmarks" ? "noBookmarks" : "noHistory");
+      li.textContent = kind === "downloads" ? "هنوز دانلود تکمیل‌شده‌ای ثبت نشده است." : t(kind === "bookmarks" ? "noBookmarks" : "noHistory");
       dataList.append(li);
       return;
     }
     for (const item of items) {
       const li = document.createElement("li");
       const details = document.createElement("div");
-      const open = document.createElement("button");
-      open.type = "button";
-      open.textContent = item.title || item.url;
-      open.addEventListener("click", () => { dataPanel.hidden = true; navigate(item.url); });
-      const url = document.createElement("small");
-      url.textContent = item.url;
-      details.append(open, url);
+      if (kind === "downloads") {
+        const name = document.createElement("strong"); name.textContent = item.filename || "download";
+        const info = document.createElement("small"); info.textContent = (item.bytes || 0) + " bytes • SHA-256: " + (item.sha256 || "ناموجود") + " • " + (item.status || "");
+        const source = document.createElement("small"); source.textContent = item.sourceUrl || "";
+        const reveal = document.createElement("button"); reveal.type = "button"; reveal.textContent = "نمایش در پوشه";
+        reveal.addEventListener("click", async () => { try { await window.ahmBrowser.downloads.reveal(item.filePath); } catch (error) { dataStatus.textContent = error.message; } });
+        details.append(name, info, source, reveal);
+      } else {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.textContent = item.title || item.url;
+        open.addEventListener("click", () => { dataPanel.hidden = true; navigate(item.url); });
+        const url = document.createElement("small");
+        url.textContent = item.url;
+        details.append(open, url);
+      }
       li.append(details);
       if (kind === "bookmarks") {
         const remove = document.createElement("button");
@@ -399,6 +408,7 @@ async function openDataPanel(kind) {
 }
 document.getElementById("bookmarks-button").addEventListener("click", () => openDataPanel("bookmarks"));
 document.getElementById("history-button").addEventListener("click", () => openDataPanel("history"));
+document.getElementById("downloads-button").addEventListener("click", () => openDataPanel("downloads"));
 document.getElementById("close-data-panel").addEventListener("click", () => { dataPanel.hidden = true; });
 clearHistoryButton.addEventListener("click", async () => {
   try { await window.ahmBrowser.core.request("history.clear", {}); await openDataPanel("history"); }
