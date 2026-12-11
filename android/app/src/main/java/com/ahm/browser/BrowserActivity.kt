@@ -71,7 +71,7 @@ class BrowserActivity : Activity() {
             setOnEditorActionListener { _, _, _ -> navigateFromAddress(); true }
         }
         val go = button("Go") { navigateFromAddress() }
-        val proxy = button("Proxy") { showProxySettings() }
+        val proxy = button("پروکسی") { showProxySettings() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -117,7 +117,7 @@ class BrowserActivity : Activity() {
 
     private fun applyProxy(mode: String, type: String, host: String, port: Int, bypass: String, onDone: () -> Unit) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROXY_OVERRIDE)) {
-            Toast.makeText(this, "این نسخهٔ WebView دستگاه از پروکسی اختصاصی پشتیبانی نمی‌کند.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "نسخهٔ WebView دستگاه از پروکسی اختصاصی پشتیبانی نمی‌کند.", Toast.LENGTH_LONG).show()
             onDone()
             return
         }
@@ -156,27 +156,27 @@ class BrowserActivity : Activity() {
             setSelection(selected)
         }
         val modeValues = listOf("system", "direct", "custom")
-        val modeSpinner = spinner(listOf("System proxy", "Direct connection", "Custom proxy"),
+        val modeSpinner = spinner(listOf("پروکسی سیستم", "اتصال مستقیم", "پروکسی اختصاصی"),
             modeValues.indexOf(prefs.getString("mode", "system")).coerceAtLeast(0))
         val typeValues = listOf("http", "https", "socks4", "socks5")
         val typeSpinner = spinner(listOf("HTTP", "HTTPS", "SOCKS4", "SOCKS5"),
             typeValues.indexOf(prefs.getString("type", "http")).coerceAtLeast(0))
-        val hostField = field("Proxy host or IP", prefs.getString("host", "") ?: "")
-        val portField = field("Port", prefs.getInt("port", 8080).toString()).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER }
-        val bypassField = field("Bypass list: localhost, *.example.com", prefs.getString("bypass", "") ?: "")
-        content.addView(TextView(this).apply { text = "Connection mode"; setTextColor(Color.WHITE) })
+        val hostField = field("میزبان یا IP پروکسی", prefs.getString("host", "") ?: "")
+        val portField = field("پورت", prefs.getInt("port", 8080).toString()).apply { inputType = android.text.InputType.TYPE_CLASS_NUMBER }
+        val bypassField = field("استثناها: localhost, *.example.com", prefs.getString("bypass", "") ?: "")
+        content.addView(TextView(this).apply { text = "حالت اتصال"; setTextColor(Color.WHITE) })
         content.addView(modeSpinner)
-        content.addView(TextView(this).apply { text = "Proxy protocol"; setTextColor(Color.WHITE) })
+        content.addView(TextView(this).apply { text = "نوع پروکسی"; setTextColor(Color.WHITE) })
         content.addView(typeSpinner)
         content.addView(hostField)
         content.addView(portField)
         content.addView(bypassField)
-        content.addView(TextView(this).apply { text = "Android WebView proxy override currently has no proxy-authentication UI. Test by opening a website after applying."; setTextColor(0xFF9EB2CE.toInt()); textSize = 12f })
+        content.addView(TextView(this).apply { text = "احراز هویت پروکسی در Android فعلاً پشتیبانی نمی‌شود. پس از اعمال، با بازکردن یک سایت اتصال را بررسی کن."; setTextColor(0xFF9EB2CE.toInt()); textSize = 12f })
         AlertDialog.Builder(this)
-            .setTitle("AHM custom proxy")
+            .setTitle("مدیریت پروکسی اختصاصی AHM")
             .setView(content)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save and apply", null)
+            .setNegativeButton("لغو", null)
+            .setPositiveButton("ذخیره و اعمال", null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
                     dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
@@ -187,14 +187,14 @@ class BrowserActivity : Activity() {
                         val bypass = bypassField.text.toString().trim()
                         if (mode == "custom" && (host.isBlank() || host.length > 253 ||
                                 host.any { it.isWhitespace() || it in "/@?#;" } || port == null || port !in 1..65535)) {
-                            Toast.makeText(this, "Proxy host or port is invalid.", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, "میزبان یا پورت پروکسی معتبر نیست.", Toast.LENGTH_LONG).show()
                             return@setOnClickListener
                         }
                         prefs.edit().putString("mode", mode).putString("type", type)
                             .putString("host", host).putInt("port", port ?: 8080)
                             .putString("bypass", bypass).apply()
                         applyProxy(mode, type, host, port ?: 8080, bypass) {
-                            Toast.makeText(this, "Proxy settings applied.", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, "تنظیمات پروکسی اعمال شد.", Toast.LENGTH_SHORT).show()
                             dialog.dismiss()
                             if (::browser.isInitialized) browser.reload()
                         }
