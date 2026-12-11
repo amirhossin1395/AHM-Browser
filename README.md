@@ -131,6 +131,9 @@ This is a development roadmap, not a claim that these features are already avail
 - [Report a problem or request a feature](https://github.com/amirhossin1395/AHM-Browser/issues)
 - [View automated builds](https://github.com/amirhossin1395/AHM-Browser/actions)
 
+## AHM Weather © 2026
+در صفحهٔ آغازین دسکتاپ و ابزارهای Android، شهر به‌صورت تقریبی از IP پیشنهاد می‌شود؛ کاربر می‌تواند شهر را تغییر دهد و آب‌وهوای فعلی آن را ببیند. برای تشخیص IP از سرویس بیرونی استفاده می‌شود و آن سرویس IP اتصال را دریافت می‌کند. مختصات GPS دریافت نمی‌شود. اطلاعات هواشناسی و مکان‌یابی شهر از Open-Meteo دریافت می‌شود.
+
 ## ابزارهای داخلی AHM
 در پنل **آزمایشگاه ابزارهای AHM**، نسخه دسکتاپ شامل QR Code Studio با خروجی PNG، آزمون زمان پاسخ HTTP/HTTPS و DNS Lookup است. Android نیز ابزار ساخت و ذخیره QR، آزمون زمان پاسخ HTTP/HTTPS و بررسی DNS سیستم را دارد. آزمون تأخیر، ICMP ping نیست و زمان پاسخ درخواست HTTP HEAD را گزارش می‌کند.
 
