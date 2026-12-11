@@ -22,6 +22,8 @@ Electron فقط زیرمجموعه‌ای از Chrome Extensions API را پشت
 ## Android
 Android System WebView فعلی میزبان افزونه‌های Chrome نیست. پشتیبانی اندروید به ادغام Chromium و طراحی جداگانه مدیریت افزونه نیاز دارد و فعلاً فعال نیست.
 
+کنترل‌های امنیتی فعلی اندروید شامل HTTPS-only، رد cleartext traffic در Manifest، غیرفعال‌کردن file/content access، مسدودسازی mixed content و پنجره‌های جدید، رد درخواست مجوزهای وب، غیرفعال‌کردن کوکی‌های شخص ثالث و لغو اتصال در خطای گواهی SSL است. این کنترل‌ها باید روی نسخه‌های واقعی Android و WebView آزمایش شوند.
+
 ## کنترل‌های امنیتی فعلی دسکتاپ
 - nodeIntegration: false
 - contextIsolation: true
