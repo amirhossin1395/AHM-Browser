@@ -2,7 +2,7 @@
   "name": "ahm-browser",
   "version": "1.0.0",
   "private": true,
-  "description": "AHM Browser — cross-platform web browser",
+  "description": "AHM Browser 1.00 ULTRA — © 2026 AHM Browser",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -52,10 +52,11 @@
           "ahm-core.exe"
         ]
       }
-    ]
+    ],
+    "copyright": "© 2026 AHM Browser"
   },
   "author": {
-    "name": "AHM Browser Team",
+    "name": "AHM Browser",
     "email": "292127113+amirhossin1395@users.noreply.github.com"
   },
   "homepage": "https://github.com/amirhossin1395/AHM-Browser",
