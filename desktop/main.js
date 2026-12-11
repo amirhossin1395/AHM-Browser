@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -184,6 +184,11 @@ function requestGoCore(method, params = {}) {
 }
 
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:repository:open", async event => {
+    assertTrustedUi(event);
+    await shell.openExternal("https://github.com/amirhossin1395/AHM-Browser");
+    return { opened: true };
+  });
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
     if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear)|file\.sha256)$/.test(method)) {
