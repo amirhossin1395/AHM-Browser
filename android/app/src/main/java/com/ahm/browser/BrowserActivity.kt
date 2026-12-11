@@ -243,8 +243,9 @@ class BrowserActivity : Activity() {
                 }
                 dialog.show()
             }
-        if (city.text.isNullOrBlank()) detect.performClick()
-        else fetchForecast(city.text.toString())
+        val savedCity = city.text.toString().trim()
+        if (savedCity.isNotBlank()) fetchForecast(savedCity)
+        else result.text = "برای حفظ حریم خصوصی، تشخیص شهر فقط پس از فشردن دکمه انجام می‌شود."
     }
 
     private fun showInternalTools() {
