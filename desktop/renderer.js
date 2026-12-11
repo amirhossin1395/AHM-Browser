@@ -5,6 +5,9 @@ const tabs = [];
 let activeTabId = 0;
 let nextTabId = 1;
 const MAX_TABS = 32;
+const TAB_SESSION_KEY = "ahm-browser-tab-session-v1";
+let sessionSaveTimer = null;
+let restoringSession = false;
 const home = document.getElementById("home");
 const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
@@ -95,9 +98,54 @@ function recordHistory(url, title = "") {
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
 function activeTab() { return tabs.find(tab => tab.id === activeTabId) || null; }
+function saveTabSession() {
+  if (restoringSession) return;
+  clearTimeout(sessionSaveTimer);
+  sessionSaveTimer = setTimeout(() => {
+    try {
+      const safeTabs = tabs.map(tab => {
+        let parsed;
+        try { parsed = new URL(tab.url || "about:blank"); } catch { return null; }
+        if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+        return { url: parsed.href, group: String(tab.group || "عمومی").slice(0, 40), title: String(tab.title || "New Tab").slice(0, 120) };
+      }).filter(Boolean).slice(0, MAX_TABS);
+      localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ version: 1, activeIndex: Math.max(0, tabs.findIndex(tab => tab.id === activeTabId)), tabs: safeTabs }));
+    } catch (error) { console.warn("Could not save AHM tab session:", error); }
+  }, 250);
+}
+function restoreTabSession() {
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(TAB_SESSION_KEY) || "null"); } catch { return false; }
+  if (!saved || saved.version !== 1 || !Array.isArray(saved.tabs) || !saved.tabs.length) return false;
+  restoringSession = true;
+  try {
+    for (const item of saved.tabs.slice(0, MAX_TABS)) {
+      if (!item || typeof item.url !== "string") continue;
+      let parsed;
+      try { parsed = new URL(item.url); } catch { continue; }
+      if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) continue;
+      const tab = createTab("about:blank");
+      if (!tab) break;
+      tab.group = typeof item.group === "string" && item.group.trim() ? item.group.trim().slice(0, 40) : "عمومی";
+      tab.title = typeof item.title === "string" ? item.title.slice(0, 120) : "New Tab";
+      tab.url = parsed.href;
+      tab.view.loadURL(parsed.href);
+    }
+    const index = Math.min(Math.max(0, Number(saved.activeIndex) || 0), tabs.length - 1);
+    if (tabs[index]) activateTab(tabs[index].id);
+  } finally { restoringSession = false; }
+  saveTabSession();
+  return tabs.length > 0;
+}
 function renderTabs() {
   tabstrip.replaceChildren();
+  let previousGroup = null;
   for (const tab of tabs) {
+    const group = tab.group || "عمومی";
+    if (group !== previousGroup) {
+      const heading = document.createElement("span"); heading.className = "tab-group-label"; heading.textContent = group;
+      tabstrip.append(heading); previousGroup = group;
+    }
     const item = document.createElement("div");
     item.className = "tab-item" + (tab.id === activeTabId ? " active" : "");
     const select = document.createElement("button");
@@ -114,6 +162,7 @@ function renderTabs() {
     item.append(select, close); tabstrip.append(item);
   }
   tabstrip.setAttribute("aria-label", "Browser tabs");
+  saveTabSession();
 }
 function activateTab(id) {
   const tab = tabs.find(item => item.id === id);
@@ -138,6 +187,7 @@ function closeTab(id) {
   if (!tabs.length) { createTab(); return; }
   if (activeTabId === id) activateTab(tabs[Math.max(0, index - 1)].id);
   else renderTabs();
+  saveTabSession();
 }
 function createTab(url = "about:blank") {
   if (tabs.length >= MAX_TABS) { securityStatus.textContent = "حداکثر " + MAX_TABS + " زبانه هم‌زمان مجاز است."; return; }
@@ -148,7 +198,7 @@ function createTab(url = "about:blank") {
     tabView.className = "browser-tab-view";
     document.querySelector("main").append(tabView);
   }
-  const tab = { id: nextTabId++, view: tabView, title: "New Tab", url: "about:blank" };
+  const tab = { id: nextTabId++, view: tabView, title: "New Tab", url: "about:blank", group: activeTab()?.group || "عمومی" };
   tabs.push(tab);
   attachTabEvents(tab);
   activateTab(tab.id);
@@ -159,6 +209,7 @@ function attachTabEvents(tab) {
   const target = tab.view;
   target.addEventListener("did-navigate", event => {
     tab.url = event.url;
+    saveTabSession();
     if (tab.id === activeTabId) {
       address.value = event.url; setSecurity(event.url);
       installPwaButton.hidden = true; detectedPwa = null;
@@ -173,6 +224,7 @@ function attachTabEvents(tab) {
   });
   target.addEventListener("page-title-updated", event => {
     tab.title = event.title || "New Tab";
+    saveTabSession();
     if (tab.id === activeTabId) document.title = tab.title + " — AHM Browser";
     recordHistory(target.getURL(), tab.title); renderTabs();
   });
@@ -196,6 +248,14 @@ document.getElementById("back").addEventListener("click", () => { if (view.canGo
 document.getElementById("forward").addEventListener("click", () => { if (view.canGoForward()) view.goForward(); });
 document.getElementById("reload").addEventListener("click", () => { if (view.getURL() && view.getURL() !== "about:blank") view.reload(); });
 document.getElementById("new-tab").addEventListener("click", () => createTab());
+document.getElementById("tab-group").addEventListener("click", () => {
+  const tab = activeTab();
+  if (!tab) return;
+  const name = window.prompt("نام گروه زبانه را وارد کن (خالی = گروه عمومی):", tab.group || "عمومی");
+  if (name === null) return;
+  tab.group = name.trim().slice(0, 40) || "عمومی";
+  renderTabs(); saveTabSession();
+});
 document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
 document.getElementById("repository-link").addEventListener("click", () => window.ahmBrowser.repository.open());
 document.addEventListener("keydown", event => {
@@ -416,7 +476,7 @@ document.getElementById("weather-refresh").addEventListener("click",()=>loadWeat
 weatherCity.addEventListener("keydown",event=>{if(event.key==="Enter")loadWeather(weatherCity.value);});
 if(weatherCity.value)loadWeather(weatherCity.value);else { weatherState.textContent="برای حفظ حریم خصوصی، تشخیص شهر فقط با فشردن دکمه انجام می‌شود."; weatherMessage("نام شهر را دستی وارد کن یا برای تشخیص تقریبی از IP، دکمهٔ تشخیص شهر را بزن."); }
 applyLanguage();renderEngines();
-createTab();
+if (!restoreTabSession()) createTab();
 
 
 const proxyPanel=document.getElementById("proxy-panel");
