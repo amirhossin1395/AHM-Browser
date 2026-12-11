@@ -2,7 +2,7 @@
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="copyright" content="© 2026 AHM Browser">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://ipapi.co https://geocoding-api.open-meteo.com https://api.open-meteo.com; object-src 'none'; base-uri 'none';">
   <title>AHM Browser</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -103,6 +103,12 @@
       <h1 data-i18n="homeTitle">فراتر از وب‌گردی.</h1><p data-i18n="homeDesc">فضایی ساده و امن‌تر برای کشف وب.</p>
       <form id="home-form"><input id="home-query" placeholder="در وب جست‌وجو کن یا نشانی سایت را وارد کن" data-i18n-placeholder="homePlaceholder"><button type="submit" data-i18n="search">جست‌وجو</button></form>
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
+      <section id="weather-card" class="weather-card" aria-live="polite">
+        <div class="weather-heading"><strong>AHM Weather © 2026</strong><span id="weather-state">آب‌وهوای شهر</span></div>
+        <div class="weather-controls"><input id="weather-city" maxlength="80" placeholder="نام شهر را وارد کن"><button id="weather-detect" type="button">تشخیص شهر از IP</button><button id="weather-refresh" type="button">نمایش هوا</button></div>
+        <p id="weather-result">برای دریافت آب‌وهوا، شهر را انتخاب کن.</p>
+        <small>تشخیص IP تقریبی است؛ شهر را می‌توانی دستی تغییر بدهی. © 2026 AHM Browser</small>
+      </section>
       <button id="repository-link" type="button" data-i18n="repository">مخزن رسمی AHM</button>
       <small data-i18n="secureNote">AHM Browser 1.00 ULTRA</small>
       <small class="programmer-credit">برنامه‌نویس: امیرحسین حاجی مرادخانی</small>
