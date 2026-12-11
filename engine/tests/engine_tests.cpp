@@ -12,7 +12,7 @@ using ahm::engine::NavigationPolicy;
 namespace {
 void expect(bool condition, const char* message) {
     if (!condition) {
-        std::cerr << "FAILED: " << message << '\\n';
+        std::cerr << "FAILED: " << message << '\n';
         std::exit(1);
     }
 }
@@ -52,7 +52,7 @@ int main() {
            "reject malformed IPv6 authority");
     expect(!NavigationPolicy::validate({"https://user:pass@example.com", false}).accepted,
            "reject credentials embedded in URL");
-    expect(!NavigationPolicy::validate({"https://example.com\\\\@evil.test/", false}).accepted,
+    expect(!NavigationPolicy::validate({"https://example.com\\@evil.test/", false}).accepted,
            "reject backslash authority confusion");
     expect(!NavigationPolicy::validate({"https://exa mple.com/", false}).accepted,
            "reject whitespace in URL");
@@ -67,6 +67,6 @@ int main() {
     expect(ahm_engine_is_web_url("file:///etc/passwd") == 0, "C API rejects file URLs");
     expect(ahm_engine_is_web_url(nullptr) == 0, "C API rejects null input");
 
-    std::cout << "AHM Engine Core tests passed\\n";
+    std::cout << "AHM Engine Core tests passed\n";
     return 0;
 }
