@@ -14,18 +14,18 @@ permissions:
 
 jobs:
   test:
-    name: C++20 core — ${ matrix.os }
+    name: C++20 core — ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
-    runs-on: ${ matrix.os }
+    runs-on: ${{ matrix.os }}
     steps:
       - name: Download source archive
         shell: bash
         env:
-          SOURCE_REPOSITORY: ${ github.event.pull_request.head.repo.full_name || github.repository }
-          SOURCE_REF: ${ github.event_name == 'pull_request' && github.head_ref || github.ref_name }
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_REF: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
         run: |
           curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
           mkdir source
