@@ -1,4 +1,5 @@
-name: Build AHM Browser 1.0.0
+# © 2026 AHM Browser
+name: Build AHM Browser 1.00
 
 on:
   push:
@@ -47,10 +48,14 @@ jobs:
       - name: Build installer
         working-directory: source/desktop
         run: npm run dist:win
+      - name: Generate artifact SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/desktop/dist
       - uses: actions/upload-artifact@v4
         with:
-          name: AHM-Browser-1.0.0-Windows
-          path: source/desktop/dist/*.exe
+          name: AHM-Browser-1.00-Windows
+          path: |
+            source/desktop/dist/*.exe
+            source/desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
 
   linux:
@@ -88,13 +93,16 @@ jobs:
       - name: Build Linux packages
         working-directory: source/desktop
         run: npm run dist:linux
+      - name: Generate artifact SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/desktop/dist
       - uses: actions/upload-artifact@v4
         with:
-          name: AHM-Browser-1.0.0-Linux
+          name: AHM-Browser-1.00-Linux
           path: |
             source/desktop/dist/*.AppImage
             source/desktop/dist/*.deb
             source/desktop/dist/*.rpm
+            source/desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
 
   android:
@@ -127,10 +135,14 @@ jobs:
       - name: Build debug APK
         working-directory: source/android
         run: gradle :app:assembleDebug
+      - name: Generate APK SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/android/app/build/outputs/apk/debug
       - uses: actions/upload-artifact@v4
         with:
-          name: AHM-Browser-1.0.0-Android-APK
-          path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          name: AHM-Browser-1.00-Android-APK
+          path: |
+            source/android/app/build/outputs/apk/debug/app-debug.apk
+            source/android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
 
   engine:

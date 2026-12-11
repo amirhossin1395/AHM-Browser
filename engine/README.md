@@ -1,3 +1,5 @@
+<!-- © 2026 AHM Browser -->
+
 # AHM Engine — وضعیت مهندسی
 
 ## تعریف موتور
@@ -47,3 +49,7 @@ Go موتور رندر نیست و جای Chromium را نمی‌گیرد. C/C++
 
 ## معیار پذیرش
 تا وقتی نسخهٔ Chromium، پل بومی، سرویس‌ها و بسته‌های هر سه پلتفرم ساخته و آزموده نشده‌اند، AHM Engine مستقل «آماده» محسوب نمی‌شود.
+
+## ادغام واقعی Chromium
+
+معیارهای ورود Chromium upstream، ساخت جداگانهٔ Windows/Linux/Android و آزمون‌های لازم در [سند ادغام Chromium](CHROMIUM_INTEGRATION.md) ثبت شده‌اند. قرارداد فعلی URL فقط pre-filter محافظه‌کار است؛ مسیر navigation موتور نهایی باید از parser رسمی Chromium یعنی `GURL` استفاده کند.

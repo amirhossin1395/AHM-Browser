@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none';">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="copyright" content="© 2026 AHM Browser">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self' https://ipapi.co https://geocoding-api.open-meteo.com https://api.open-meteo.com; object-src 'none'; base-uri 'none';">
   <title>AHM Browser</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -14,15 +14,77 @@
     <select id="search-engine" aria-label="Search engine" title="Search engine"></select>
     <button id="add-engine" type="button" data-i18n="addEngine">افزودن موتور</button>
     <button id="save-bookmark" type="button" data-i18n-title="saveBookmark" aria-label="Save bookmark">★</button>
+    <button id="install-pwa" type="button" hidden>نصب وب‌اپ</button>
+    <button id="pwa-manager-button" type="button">مدیریت وب‌اپ‌ها</button>
     <select id="language-select" aria-label="Language" title="Language">
       <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="ru">Русский</option>
     </select>
+    <button id="developer-button" type="button" data-i18n="developer">توسعه‌دهنده</button>
+    <button id="tools-button" type="button" data-i18n="tools">ابزارها</button>
+    <button id="proxy-button" type="button" data-i18n="proxy">پروکسی</button>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
-    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><select id="profile-select" aria-label="Browser profile"></select><button id="profile-add" type="button" title="ساخت پروفایل">پروفایل +</button><button id="profile-delete" type="button" title="حذف پروفایل فعال">حذف پروفایل</button><button id="new-private-tab" type="button" title="زبانه خصوصی">خصوصی</button><button id="downloads-button" type="button">دانلودها</button><button id="tab-group" type="button" title="گروه‌بندی زبانه فعال">گروه‌بندی</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
-  <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
-  <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.00</span></div>
+  <nav id="tabstrip" class="tabstrip" role="tablist" aria-label="Browser tabs"></nav>
+  <section id="tools-panel" class="extensions-panel tools-panel" hidden>
+    <div class="extensions-heading"><h2 data-i18n="toolsTitle">آزمایشگاه ابزارهای AHM</h2><button id="close-tools" type="button" data-i18n="close">بستن</button></div>
+    <div class="tool-tabs">
+      <button id="tool-qr-tab" type="button" data-i18n="qrTitle">QR Code Studio</button>
+      <button id="tool-ping-tab" type="button" data-i18n="pingTitle">AHM Ping Lab</button><button id="tool-dns-tab" type="button" data-i18n="dnsTitle">DNS Lookup</button>
+    </div>
+    <section id="qr-tool">
+      <label for="qr-format" data-i18n="qrFormat">نوع QR</label><select id="qr-format"><option value="text" data-i18n="qrText">متن یا لینک</option><option value="wifi" data-i18n="qrWifi">اتصال Wi-Fi</option></select>
+      <div id="qr-text-fields"><label for="qr-input" data-i18n="qrInput">متن یا لینک برای ساخت QR</label>
+      <textarea id="qr-input" rows="3" maxlength="2000" placeholder="https://example.com"></textarea></div>
+      <div id="qr-wifi-fields" hidden><label for="qr-wifi-ssid" data-i18n="qrSsid">نام شبکه Wi-Fi</label><input id="qr-wifi-ssid" maxlength="100"><label for="qr-wifi-password" data-i18n="qrWifiPassword">رمز Wi-Fi</label><input id="qr-wifi-password" type="password" maxlength="100"><label for="qr-wifi-security" data-i18n="qrWifiSecurity">امنیت شبکه</label><select id="qr-wifi-security"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">بدون رمز</option></select></div>
+      <div class="tool-actions"><button id="qr-generate" type="button" data-i18n="qrGenerate">ساخت QR</button><button id="qr-download" type="button" disabled data-i18n="qrDownload">ذخیره PNG</button></div>
+      <img id="qr-image" alt="QR code preview" hidden>
+      <p id="qr-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="ping-tool" hidden>
+      <label for="ping-target" data-i18n="pingTarget">دامنه یا نشانی وب</label>
+      <input id="ping-target" value="https://www.google.com" autocomplete="url">
+      <label for="ping-count" data-i18n="pingCount">تعداد درخواست‌ها</label>
+      <select id="ping-count"><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
+      <div class="tool-actions"><button id="ping-run" type="button" data-i18n="pingRun">شروع آزمون</button></div>
+      <p class="tool-note" data-i18n="pingNote">این آزمون زمان پاسخ HTTP/HTTPS را اندازه می‌گیرد؛ ICMP ping نیست.</p>
+      <pre id="ping-results" aria-live="polite"></pre>
+    </section>
+    <section id="dns-tool" hidden>
+      <label for="dns-target" data-i18n="dnsTarget">دامنه برای بررسی DNS</label>
+      <input id="dns-target" value="example.com" autocomplete="off">
+      <div class="tool-actions"><button id="dns-run" type="button" data-i18n="dnsRun">بررسی DNS</button></div>
+      <pre id="dns-results" aria-live="polite"></pre>
+    </section>
+    <p class="tool-footnote">© 2026 AHM Browser</p>
+  </section>
+  <section id="developer-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2 data-i18n="developerTitle">مرکز توسعه‌دهنده AHM</h2><button id="close-developer" type="button" data-i18n="close">بستن</button></div>
+    <p><strong data-i18n="programmer">برنامه‌نویس: امیرحسین حاجی مرادخانی</strong></p>
+    <dl id="developer-info"></dl>
+    <button id="open-devtools" type="button" data-i18n="openDevTools">بازکردن ابزارهای توسعه‌دهنده</button>
+    <p data-i18n="developerWarning">ابزارهای توسعه‌دهنده برای عیب‌یابی هستند؛ تغییر تنظیمات شبکه یا گواهی‌ها می‌تواند امنیت را کاهش دهد.</p>
+    <p><a href="https://github.com/amirhossin1395/AHM-Browser" target="_blank" rel="noopener noreferrer">GitHub — AHM Browser</a></p>
+  </section>
+  <section id="proxy-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2 data-i18n="proxyTitle">مدیریت پروکسی اختصاصی</h2><button id="close-proxy" type="button" data-i18n="close">بستن</button></div>
+    <label for="proxy-mode" data-i18n="proxyMode">حالت اتصال</label>
+    <select id="proxy-mode"><option value="system" data-i18n="proxySystem">پروکسی سیستم</option><option value="direct" data-i18n="proxyDirect">اتصال مستقیم</option><option value="custom" data-i18n="proxyCustom">پروکسی اختصاصی</option></select>
+    <div id="proxy-fields">
+      <label for="proxy-type" data-i18n="proxyType">نوع پروکسی</label>
+      <select id="proxy-type"><option value="http">HTTP</option><option value="https">HTTPS</option><option value="socks4">SOCKS4</option><option value="socks5">SOCKS5</option></select>
+      <label for="proxy-host" data-i18n="proxyHost">میزبان یا IP</label><input id="proxy-host" autocomplete="off" placeholder="proxy.example.com">
+      <label for="proxy-port" data-i18n="proxyPort">پورت</label><input id="proxy-port" inputmode="numeric" value="8080">
+      <label for="proxy-bypass" data-i18n="proxyBypass">استثناها (با ویرگول جدا کن)</label><input id="proxy-bypass" placeholder="localhost, *.example.com">
+      <label for="proxy-user" data-i18n="proxyUser">نام کاربری (اختیاری)</label><input id="proxy-user" autocomplete="off">
+      <label for="proxy-password" data-i18n="proxyPassword">گذرواژه (اختیاری)</label><input id="proxy-password" type="password" autocomplete="new-password">
+      <small id="proxy-auth-note" data-i18n="proxyAuthNote">اطلاعات ورود در صورت امکان با ذخیره‌سازی امن سیستم‌عامل رمزگذاری می‌شود.</small>
+    </div>
+    <div class="proxy-actions"><button id="proxy-save" type="button" data-i18n="proxySave">ذخیره و اعمال</button><button id="proxy-test" type="button" data-i18n="proxyTest">آزمون اتصال</button></div>
+    <p id="proxy-status" role="status" aria-live="polite"></p>
+  </section>
   <section id="extensions-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
     <p data-i18n="extensionDesc">نصب دستی پوشهٔ استخراج‌شدهٔ افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
@@ -42,10 +104,20 @@
       <h1 data-i18n="homeTitle">فراتر از وب‌گردی.</h1><p data-i18n="homeDesc">فضایی ساده و امن‌تر برای کشف وب.</p>
       <form id="home-form"><input id="home-query" placeholder="در وب جست‌وجو کن یا نشانی سایت را وارد کن" data-i18n-placeholder="homePlaceholder"><button type="submit" data-i18n="search">جست‌وجو</button></form>
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
-      <small data-i18n="secureNote">AHM Browser 1.0.0</small>
+      <section id="weather-card" class="weather-card" aria-live="polite">
+        <div class="weather-heading"><strong>AHM Weather © 2026</strong><span id="weather-state">آب‌وهوای شهر</span></div>
+        <div class="weather-controls"><input id="weather-city" maxlength="80" placeholder="نام شهر را وارد کن"><button id="weather-detect" type="button">تشخیص شهر از IP</button><button id="weather-refresh" type="button">نمایش هوا</button></div>
+        <p id="weather-result">برای دریافت آب‌وهوا، شهر را انتخاب کن.</p>
+        <small>تشخیص IP تقریبی است؛ شهر را می‌توانی دستی تغییر بدهی. © 2026 AHM Browser</small>
+      </section>
+      <button id="repository-link" type="button" data-i18n="repository">مخزن رسمی AHM</button>
+      <small data-i18n="secureNote">AHM Browser 1.00</small>
+      <small class="programmer-credit">برنامه‌نویس: امیرحسین حاجی مرادخانی</small>
+      
     </section>
     <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
   </main>
+  <footer class="app-copyright">© 2026 AHM Browser</footer>
   <script src="renderer.js"></script>
 </body>
 </html>

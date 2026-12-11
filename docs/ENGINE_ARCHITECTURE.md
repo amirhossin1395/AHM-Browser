@@ -1,3 +1,5 @@
+<!-- © 2026 AHM Browser -->
+
 # AHM Engine — Architecture / معماری موتور AHM
 
 ## 1. Product goal / هدف محصول

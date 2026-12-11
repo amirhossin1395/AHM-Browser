@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- © 2026 AHM Browser -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
         android:icon="@drawable/ahm_browser_logo"
         android:roundIcon="@drawable/ahm_browser_logo"
-        android:label="AHM Browser"
+        android:label="AHM Browser © 2026"
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:usesCleartextTraffic="false">
+        <activity android:name=".PrivateBrowserActivity" android:exported="false" android:process=":private" />
         <activity android:name=".BrowserActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

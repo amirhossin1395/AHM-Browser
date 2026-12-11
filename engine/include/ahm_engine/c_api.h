@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 #ifndef AHM_ENGINE_C_API_H
 #define AHM_ENGINE_C_API_H
 #ifdef __cplusplus

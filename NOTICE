@@ -1,0 +1,13 @@
+© 2026 AHM Browser
+
+This repository contains original AHM Browser application code, documentation,
+branding, and project materials. Unless a file states otherwise, those original
+materials are provided under the license in LICENSE.
+
+Third-party components, including Chromium/Electron, AndroidX WebKit, and other
+dependencies, remain the property of their respective authors and are governed
+by their own copyright notices and licenses. No ownership of third-party
+software or trademarks is claimed by this notice.
+
+Official repository:
+https://github.com/amirhossin1395/AHM-Browser
