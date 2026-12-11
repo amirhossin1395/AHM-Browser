@@ -19,6 +19,7 @@ const installedExtensions = new Map();
 const activeDownloads = new Map();
 const inspectedDownloadSessions = new WeakSet();
 const privateDownloadRecords = [];
+let privateSessionGeneration = 0;
 const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","pixel.facebook.com","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
 function isBlockedTrackerRequest(rawUrl) {
   try { const host = new URL(rawUrl).hostname.toLowerCase(); for (const domain of TRACKER_HOSTS) if (host === domain || host.endsWith("." + domain)) return true; return false; }
@@ -570,6 +571,7 @@ function registerDownloadInspection(targetSession = browserSession, privateMode 
     const sourceUrl = item.getURL();
     const filename = path.basename(item.getFilename() || "download");
     const extension = path.extname(filename).toLowerCase();
+    const downloadPrivateGeneration = privateMode ? privateSessionGeneration : null;
     const record = {
       id, time: new Date().toISOString(), filename, sourceUrl,
       sourceProtocol: (() => { try { return new URL(sourceUrl).protocol; } catch { return "unknown:"; } })(),
@@ -608,6 +610,7 @@ function registerDownloadInspection(targetSession = browserSession, privateMode 
         });
         if (privateMode) {
           record.note += " دانلود در نشست خصوصی انجام شد؛ گزارش دائمی ذخیره نشد.";
+          if (downloadPrivateGeneration !== privateSessionGeneration) return;
           privateDownloadRecords.unshift({ ...record });
           privateDownloadRecords.splice(50);
           publishDownload(record);
@@ -642,6 +645,8 @@ ipcMain.handle("ahm:profile:clear", async (event, profileId) => {
 
 ipcMain.handle("ahm:private:clear", async event => {
   assertTrustedUi(event);
+  privateSessionGeneration++;
+  privateDownloadRecords.length = 0;
   const privateSession = session.fromPartition("ahm-private-session");
   await privateSession.clearStorageData();
   await privateSession.clearCache();
