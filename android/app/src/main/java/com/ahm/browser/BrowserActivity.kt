@@ -197,7 +197,6 @@ class BrowserActivity : Activity() {
                     }
                     val label = listOf(place.optString("name"), place.optString("admin1"), place.optString("country")).filter { it.isNotBlank() }.joinToString("، ")
                     prefs.edit().putString("city", place.optString("name")).apply()
-                    city.setText(place.optString("name"))
                     "$label\n$description\nدما: ${current.optDouble("temperature_2m")}°C • احساس‌شده: ${current.optDouble("apparent_temperature")}°C\nرطوبت: ${current.optInt("relative_humidity_2m")}٪ • باد: ${current.optDouble("wind_speed_10m")} km/h\nزمان داده: ${current.optString("time")}"
                 } catch (e: Exception) { "دریافت آب‌وهوا ناموفق بود: ${e.message}" }
                 runOnUiThread { result.text = output }
