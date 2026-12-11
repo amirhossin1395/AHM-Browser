@@ -1,5 +1,10 @@
 // © 2026 AHM Browser
-const view = document.getElementById("view");
+let view = document.getElementById("view");
+const tabstrip = document.getElementById("tabstrip");
+const tabs = [];
+let activeTabId = 0;
+let nextTabId = 1;
+const MAX_TABS = 32;
 const home = document.getElementById("home");
 const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
@@ -89,29 +94,117 @@ function recordHistory(url, title = "") {
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
-function navigate(value) {
-  let target=resolveTarget(value);
-  if (!target) return;
-  // HTTPS-first for manually entered HTTP addresses. No silent downgrade fallback.
-  if (/^http:\/\//i.test(target)) target=target.replace(/^http:/i,"https:");
-  address.value=target; home.hidden=true; view.style.display="block"; setSecurity(target); view.loadURL(target);
+function activeTab() { return tabs.find(tab => tab.id === activeTabId) || null; }
+function renderTabs() {
+  tabstrip.replaceChildren();
+  for (const tab of tabs) {
+    const item = document.createElement("div");
+    item.className = "tab-item" + (tab.id === activeTabId ? " active" : "");
+    const select = document.createElement("button");
+    select.type = "button"; select.className = "tab-select";
+    select.textContent = (tab.title || "New Tab").slice(0, 28);
+    select.title = tab.url || "about:blank";
+    select.setAttribute("role", "tab");
+    select.setAttribute("aria-selected", String(tab.id === activeTabId));
+    select.addEventListener("click", () => activateTab(tab.id));
+    const close = document.createElement("button");
+    close.type = "button"; close.className = "tab-close"; close.textContent = "×";
+    close.setAttribute("aria-label", "Close tab");
+    close.addEventListener("click", event => { event.stopPropagation(); closeTab(tab.id); });
+    item.append(select, close); tabstrip.append(item);
+  }
+  tabstrip.setAttribute("aria-label", "Browser tabs");
 }
-document.getElementById("address-form").addEventListener("submit",e=>{e.preventDefault();navigate(address.value);});
-document.getElementById("home-form").addEventListener("submit",e=>{e.preventDefault();navigate(document.getElementById("home-query").value);});
-document.getElementById("back").addEventListener("click",()=>{if(view.canGoBack())view.goBack();});
-document.getElementById("forward").addEventListener("click",()=>{if(view.canGoForward())view.goForward();});
-document.getElementById("reload").addEventListener("click",()=>{if(view.getURL()&&view.getURL()!=="about:blank")view.reload();});
-document.getElementById("new-tab").addEventListener("click",()=>{view.loadURL("about:blank");view.style.display="none";home.hidden=false;address.value="";securityStatus.textContent=t("secureNote");});
-document.querySelectorAll("[data-url]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.url)));
-document.getElementById("repository-link").addEventListener("click",()=>window.ahmBrowser.repository.open());
-view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);installPwaButton.hidden=true;detectedPwa=null;});
+function activateTab(id) {
+  const tab = tabs.find(item => item.id === id);
+  if (!tab) return;
+  activeTabId = id; view = tab.view;
+  for (const item of tabs) item.view.style.display = item.id === id && item.url !== "about:blank" ? "block" : "none";
+  const url = view.getURL() || "about:blank";
+  const blank = url === "about:blank";
+  home.hidden = !blank;
+  address.value = blank ? "" : url;
+  securityStatus.textContent = blank ? t("secureNote") : "";
+  if (!blank) setSecurity(url);
+  installPwaButton.hidden = true; detectedPwa = null;
+  renderTabs();
+  if (!blank) detectPwa(view);
+}
+function closeTab(id) {
+  const index = tabs.findIndex(tab => tab.id === id);
+  if (index < 0) return;
+  const [tab] = tabs.splice(index, 1);
+  tab.view.remove();
+  if (!tabs.length) { createTab(); return; }
+  if (activeTabId === id) activateTab(tabs[Math.max(0, index - 1)].id);
+  else renderTabs();
+}
+function createTab(url = "about:blank") {
+  if (tabs.length >= MAX_TABS) { securityStatus.textContent = "حداکثر " + MAX_TABS + " زبانه هم‌زمان مجاز است."; return; }
+  const tabView = tabs.length === 0 ? view : document.createElement("webview");
+  if (tabView !== view) {
+    tabView.setAttribute("partition", "persist:ahm-default");
+    tabView.setAttribute("src", "about:blank");
+    tabView.className = "browser-tab-view";
+    document.querySelector("main").append(tabView);
+  }
+  const tab = { id: nextTabId++, view: tabView, title: "New Tab", url: "about:blank" };
+  tabs.push(tab);
+  attachTabEvents(tab);
+  activateTab(tab.id);
+  if (url !== "about:blank") navigate(url);
+  return tab;
+}
+function attachTabEvents(tab) {
+  const target = tab.view;
+  target.addEventListener("did-navigate", event => {
+    tab.url = event.url;
+    if (tab.id === activeTabId) {
+      address.value = event.url; setSecurity(event.url);
+      installPwaButton.hidden = true; detectedPwa = null;
+    }
+    renderTabs();
+  });
+  target.addEventListener("did-finish-load", () => { if (tab.id === activeTabId) detectPwa(target); });
+  target.addEventListener("did-navigate-in-page", event => {
+    tab.url = event.url;
+    if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
+    recordHistory(event.url); renderTabs();
+  });
+  target.addEventListener("page-title-updated", event => {
+    tab.title = event.title || "New Tab";
+    if (tab.id === activeTabId) document.title = tab.title + " — AHM Browser";
+    recordHistory(target.getURL(), tab.title); renderTabs();
+  });
+  target.addEventListener("did-fail-load", event => {
+    if (tab.id === activeTabId && event.errorCode === -200) securityStatus.textContent = t("certError");
+  });
+}
+function navigate(value) {
+  let target = resolveTarget(value);
+  if (!target) return;
+  if (/^http:\/\//i.test(target)) target = target.replace(/^http:/i, "https:");
+  const current = activeTab();
+  if (!current) return;
+  current.url = target; current.title = "Loading…";
+  address.value = target; home.hidden = true; view.style.display = "block";
+  setSecurity(target); renderTabs(); view.loadURL(target);
+}
+document.getElementById("address-form").addEventListener("submit", event => { event.preventDefault(); navigate(address.value); });
+document.getElementById("home-form").addEventListener("submit", event => { event.preventDefault(); navigate(document.getElementById("home-query").value); });
+document.getElementById("back").addEventListener("click", () => { if (view.canGoBack()) view.goBack(); });
+document.getElementById("forward").addEventListener("click", () => { if (view.canGoForward()) view.goForward(); });
+document.getElementById("reload").addEventListener("click", () => { if (view.getURL() && view.getURL() !== "about:blank") view.reload(); });
+document.getElementById("new-tab").addEventListener("click", () => createTab());
+document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
+document.getElementById("repository-link").addEventListener("click", () => window.ahmBrowser.repository.open());
 const installPwaButton = document.getElementById("install-pwa");
 let detectedPwa = null;
-async function detectPwa() {
-  installPwaButton.hidden = true;
-  detectedPwa = null;
+async function detectPwa(target = view) {
+  if (target !== view) return;
+  installPwaButton.hidden = true; detectedPwa = null;
   try {
-    const details = await view.executeJavaScript(`(async () => {
+    const details = await target.executeJavaScript(`(async () => {
       try {
         if (!window.isSecureContext) return null;
         const link = document.querySelector('link[rel~="manifest"]');
@@ -126,36 +219,25 @@ async function detectPwa() {
         if (!display) return null;
         const start = new URL(manifest.start_url || "./", manifestUrl);
         const scope = new URL(manifest.scope || "./", start);
-        if (start.protocol !== "https:" || scope.protocol !== "https:" ||
-            start.origin !== location.origin || scope.origin !== location.origin ||
+        if (start.protocol !== "https:" || scope.protocol !== "https:" || start.origin !== location.origin || scope.origin !== location.origin ||
             !(start.pathname === scope.pathname || start.pathname.startsWith(scope.pathname.endsWith("/") ? scope.pathname : scope.pathname + "/"))) return null;
         const name = String(manifest.name || manifest.short_name || document.title || location.hostname).trim().slice(0, 80);
-        if (!name) return null;
-        return { name, startUrl: start.href, scope: scope.href, display };
+        return name ? { name, startUrl: start.href, scope: scope.href, display } : null;
       } catch (_) { return null; }
     })()`);
-    if (details) {
-      detectedPwa = details;
-      installPwaButton.textContent = t("installPwa");
-      installPwaButton.hidden = false;
-    }
-  } catch (_) { installPwaButton.hidden = true; }
+    if (target !== view) return;
+    if (details) { detectedPwa = details; installPwaButton.textContent = t("installPwa"); installPwaButton.hidden = false; }
+  } catch (_) { if (target === view) installPwaButton.hidden = true; }
 }
 installPwaButton.addEventListener("click", async () => {
   if (!detectedPwa) return;
   installPwaButton.disabled = true;
   try {
     const result = await window.ahmBrowser.pwa.install(detectedPwa);
-    securityStatus.textContent = "✓ " + result.name;
-    installPwaButton.hidden = true;
-  } catch (error) {
-    securityStatus.textContent = error.message || "PWA installation failed";
-  } finally { installPwaButton.disabled = false; }
+    securityStatus.textContent = "✓ " + result.name; installPwaButton.hidden = true;
+  } catch (error) { securityStatus.textContent = error.message || "PWA installation failed"; }
+  finally { installPwaButton.disabled = false; }
 });
-view.addEventListener("did-finish-load", detectPwa);
-
-view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
-view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
 document.getElementById("save-bookmark").addEventListener("click",async()=>{
   const url=view.getURL();
   if(!(url.startsWith("https://")||url.startsWith("http://"))){securityStatus.textContent=t("secureNote");return;}
@@ -270,6 +352,7 @@ document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
 languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);
 applyLanguage();renderEngines();
+createTab();
 
 // AHM Weather: IP-based city suggestion is approximate and user-editable.
 // The IP lookup provider receives the network IP; no GPS permission is requested.
