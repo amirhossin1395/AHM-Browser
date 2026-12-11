@@ -33,6 +33,7 @@ import android.widget.ArrayAdapter
 import android.widget.Spinner
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.HorizontalScrollView
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ImageView
@@ -52,6 +53,12 @@ class BrowserActivity : Activity() {
     private lateinit var address: EditText
     private lateinit var security: TextView
     private lateinit var rootLayout: LinearLayout
+    private lateinit var tabStrip: LinearLayout
+    private lateinit var webViewContainer: LinearLayout
+    private val tabs = mutableListOf<BrowserTab>()
+    private var nextTabId = 1
+    private var activeTabId = 0
+    private data class BrowserTab(val id: Int, val view: WebView, var title: String, var url: String)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -92,6 +99,8 @@ class BrowserActivity : Activity() {
         val proxy = button("پروکسی") { showProxySettings() }
         val developer = button("توسعه‌دهنده") { showDeveloperSettings() }
         val tools = button("ابزارها") { showInternalTools() }
+        val addTab = button("+") { createTab(HOME_URL) }
+        val showTabs = button("زبانه‌ها") { showTabPicker() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -101,6 +110,8 @@ class BrowserActivity : Activity() {
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         toolbar.addView(proxy, LinearLayout.LayoutParams(dp(76), dp(48)))
         toolbar.addView(developer, LinearLayout.LayoutParams(dp(112), dp(48)))
+        toolbar.addView(addTab, LinearLayout.LayoutParams(dp(44), dp(48)))
+        toolbar.addView(showTabs, LinearLayout.LayoutParams(dp(82), dp(48)))
 
         rootLayout.addView(toolbar)
         val repository = button("مخزن رسمی AHM") {
@@ -119,14 +130,15 @@ class BrowserActivity : Activity() {
         }
         rootLayout.addView(security)
 
-        browser = WebView(this)
         WebView.setWebContentsDebuggingEnabled(getSharedPreferences("ahm_developer", MODE_PRIVATE).getBoolean("web_debug", false))
-        configureWebView()
-        rootLayout.addView(browser, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
-        ))
+        webViewContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        tabStrip = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(3), 0, dp(3)) }
+        val tabScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; addView(tabStrip) }
+        webViewContainer.addView(tabScroll, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
+        rootLayout.addView(webViewContainer, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         setContentView(rootLayout)
-        applySavedProxy { browser.loadUrl(HOME_URL) }
+        createTab(HOME_URL)
+        applySavedProxy { activeTab()?.view?.reload() }
     }
 
 
@@ -449,8 +461,8 @@ class BrowserActivity : Activity() {
             }
     }
 
-    private fun configureWebView() {
-        val settings: WebSettings = browser.settings
+    private fun configureWebView(target: WebView) {
+        val settings: WebSettings = target.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
         settings.allowFileAccess = false
@@ -464,9 +476,9 @@ class BrowserActivity : Activity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) settings.safeBrowsingEnabled = true
-        CookieManager.getInstance().setAcceptThirdPartyCookies(browser, false)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(target, false)
 
-        browser.webViewClient = object : WebViewClient() {
+        target.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !isAllowedHttps(request.url.toString())
 
@@ -474,7 +486,8 @@ class BrowserActivity : Activity() {
                 !isAllowedHttps(url)
 
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                address.setText(url)
+                tabs.firstOrNull { it.view === view }?.url = url
+                if (view === browser) address.setText(url)
                 security.text = if (url.startsWith("https://", true))
                     "HTTPS • certificate checked by Android System WebView"
                 else "Unsecured connection"
@@ -504,24 +517,111 @@ class BrowserActivity : Activity() {
                 // A crashed renderer must not take down the browser shell. Recreate a clean view.
                 runOnUiThread {
                     if (isFinishing || isDestroyed) return@runOnUiThread
-                    val parent = browser.parent as? LinearLayout ?: return@runOnUiThread
-                    val index = parent.indexOfChild(browser)
-                    parent.removeView(browser)
-                    browser.destroy()
-                    browser = WebView(this@BrowserActivity)
-                    configureWebView()
-                    parent.addView(browser, index, LinearLayout.LayoutParams(
+                    val tab = tabs.firstOrNull { it.view === view } ?: return@runOnUiThread
+                    val index = tabs.indexOf(tab)
+                    webViewContainer.removeView(tab.view)
+                    tab.view.destroy()
+                    val replacement = WebView(this@BrowserActivity)
+                    configureWebView(replacement)
+                    val newTab = BrowserTab(tab.id, replacement, "زبانه بازیابی‌شده", HOME_URL)
+                    tabs[index] = newTab
+                    webViewContainer.addView(replacement, index + 1, LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
                     ))
-                    browser.loadUrl(HOME_URL)
-                    security.text = "AHM Shield • موتور صفحه بازیابی شد؛ صفحه اصلی بارگذاری شد"
+                    if (tab.id == activeTabId) browser = replacement
+                    replacement.loadUrl(HOME_URL)
+                    renderTabs()
+                    security.text = "AHM Shield • زبانه پس از خطای موتور بازیابی شد"
                 }
                 return true
             }
         }
-        browser.webChromeClient = object : WebChromeClient() {
+        target.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
+            override fun onReceivedTitle(view: WebView, title: String?) {
+                tabs.firstOrNull { it.view === view }?.let { tab ->
+                    tab.title = title?.take(80)?.ifBlank { "زبانه جدید" } ?: "زبانه جدید"
+                    renderTabs()
+                }
+            }
         }
+    }
+
+    private fun activeTab(): BrowserTab? = tabs.firstOrNull { it.id == activeTabId }
+
+    private fun createTab(url: String) {
+        if (tabs.size >= 24) {
+            Toast.makeText(this, "حداکثر ۲۴ زبانه باز می‌توانی داشته باشی.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val web = WebView(this)
+        configureWebView(web)
+        val tab = BrowserTab(nextTabId++, web, "زبانه جدید", url)
+        tabs.add(tab)
+        webViewContainer.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+        switchTab(tab.id)
+        if (url.isNotBlank()) web.loadUrl(url)
+    }
+
+    private fun switchTab(id: Int) {
+        val selected = tabs.firstOrNull { it.id == id } ?: return
+        activeTabId = id
+        browser = selected.view
+        tabs.forEach { it.view.visibility = if (it.id == id) android.view.View.VISIBLE else android.view.View.GONE }
+        address.setText(selected.view.url ?: selected.url)
+        renderTabs()
+    }
+
+    private fun closeTab(id: Int) {
+        val index = tabs.indexOfFirst { it.id == id }
+        if (index < 0) return
+        val removed = tabs.removeAt(index)
+        removed.view.stopLoading()
+        removed.view.loadUrl("about:blank")
+        removed.view.clearHistory()
+        webViewContainer.removeView(removed.view)
+        removed.view.destroy()
+        if (tabs.isEmpty()) createTab(HOME_URL)
+        else if (activeTabId == id) switchTab(tabs[index.coerceAtMost(tabs.lastIndex)].id)
+        else renderTabs()
+    }
+
+    private fun renderTabs() {
+        if (!::tabStrip.isInitialized) return
+        tabStrip.removeAllViews()
+        tabs.forEachIndexed { index, tab ->
+            val chip = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), 0, dp(3), 0)
+                setBackgroundColor(if (tab.id == activeTabId) 0xFF25466D.toInt() else 0xFF13243D.toInt())
+            }
+            val select = Button(this).apply {
+                text = tab.title.take(18)
+                isAllCaps = false
+                setTextColor(Color.WHITE)
+                setOnClickListener { switchTab(tab.id) }
+                setOnLongClickListener { closeTab(tab.id); true }
+                setPadding(dp(5), 0, dp(5), 0)
+            }
+            val close = Button(this).apply {
+                text = "×"; isAllCaps = false; setTextColor(0xFFFFB4B4.toInt())
+                setOnClickListener { closeTab(tab.id) }
+                setPadding(0, 0, 0, 0)
+            }
+            chip.addView(select, LinearLayout.LayoutParams(dp(112), dp(38)))
+            chip.addView(close, LinearLayout.LayoutParams(dp(32), dp(38)))
+            tabStrip.addView(chip, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(40)).apply { marginEnd = dp(5) })
+        }
+    }
+
+    private fun showTabPicker() {
+        val labels = tabs.mapIndexed { index, tab -> "${index + 1}. ${tab.title}" }.toTypedArray()
+        if (labels.isEmpty()) return
+        AlertDialog.Builder(this).setTitle("زبانه‌های باز")
+            .setItems(labels) { _, which -> switchTab(tabs[which].id) }
+            .setNeutralButton("بستن زبانه فعال") { _, _ -> closeTab(activeTabId) }
+            .setNegativeButton("بستن", null).show()
     }
 
     private fun isAllowedHttps(raw: String): Boolean = try {
@@ -550,17 +650,13 @@ class BrowserActivity : Activity() {
     @Deprecated("Deprecated in Android API; retained for broad device compatibility")
     override fun onBackPressed() {
         if (::browser.isInitialized && browser.canGoBack()) browser.goBack()
+        else if (tabs.size > 1) closeTab(activeTabId)
         else super.onBackPressed()
     }
 
     override fun onDestroy() {
-        if (::browser.isInitialized) {
-            browser.stopLoading()
-            browser.loadUrl("about:blank")
-            browser.clearHistory()
-            browser.removeAllViews()
-            browser.destroy()
-        }
+        tabs.toList().forEach { tab -> tab.view.stopLoading(); tab.view.loadUrl("about:blank"); tab.view.clearHistory(); tab.view.removeAllViews(); tab.view.destroy() }
+        tabs.clear()
         super.onDestroy()
     }
 
