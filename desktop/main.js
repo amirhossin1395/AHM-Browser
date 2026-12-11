@@ -650,7 +650,6 @@ ipcMain.handle("ahm:private:clear", async event => {
   const privateSession = session.fromPartition("ahm-private-session");
   await privateSession.clearStorageData();
   await privateSession.clearCache();
-  privateDownloadRecords.length = 0;
   return { cleared: true };
 });
 
