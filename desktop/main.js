@@ -48,7 +48,7 @@ function configureSecurity() {
     });
   };
   hardenSession(browserSession);
-  app.on("session-created", (_event, createdSession) => hardenSession(createdSession));
+  app.on("session-created", createdSession => hardenSession(createdSession));
   app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
     // Never bypass certificate verification. Invalid, expired, self-signed,
     // or hostname-mismatched certificates are rejected.
