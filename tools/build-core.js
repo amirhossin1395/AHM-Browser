@@ -9,7 +9,7 @@ const output = path.join(outputDir, executable);
 
 fs.mkdirSync(outputDir, { recursive: true });
 const result = spawnSync("go", [
-  "build", "-C", root, "-trimpath", "-ldflags=-s -w",
+  "-C", root, "build", "-trimpath", "-ldflags=-s -w",
   "-o", output, "./cmd/ahm-core"
 ], { stdio: "inherit", windowsHide: true });
 
