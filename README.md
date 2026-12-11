@@ -30,6 +30,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 - رابط اختصاصی AHM با پشتیبانی هدف‌گذاری‌شده از فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی.
 - Google به‌عنوان موتور جست‌وجوی پیش‌فرض؛ به‌همراه Bing، Yahoo، DuckDuckGo، Wikipedia، GitHub و امکان افزودن موتور سفارشی.
 - موتور وب مبتنی بر Chromium با هدف یکسان‌سازی هستهٔ مرورگر در هر سه پلتفرم.
+- سرویس Go محلی در نسخهٔ دسکتاپ برای مدیریت پایهٔ نشانک‌ها، تاریخچه و تنظیمات؛ اتصال Android هنوز در دست توسعه است.
 - سرویس Go محلی در نسخهٔ دسکتاپ برای نگهداری پایهٔ نشانک‌ها، تاریخچه و تنظیمات؛ اتصال Android هنوز در دست توسعه است.
 - طراحی محلی‌محور؛ استفادهٔ پایه بدون حساب اجباری AHM.
 - میانبر مستقیم به وب‌سایت سرویس‌های هوش مصنوعی؛ بدون نیاز به واردکردن کلید API در مرورگر.
@@ -81,6 +82,7 @@ For published versions, visit [Releases](https://github.com/amirhossin1395/AHM-B
 - An AHM-designed interface, with planned support for Persian, English, Arabic, Simplified Chinese, French and Russian.
 - Google as the default search provider, plus Bing, Yahoo, DuckDuckGo, Wikipedia, GitHub and custom search providers.
 - A Chromium-based web engine, with the goal of using the same browser-engine foundation on all three platforms.
+- A local Go service in the desktop build for basic bookmarks, history and settings; Android integration is still in development.
 - A local-first design; basic use will not require an AHM account.
 - Direct shortcuts to AI service websites; no browser API key is required.
 
