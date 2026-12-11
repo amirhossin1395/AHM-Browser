@@ -53,6 +53,7 @@ import androidx.webkit.ProxyConfig
 import androidx.webkit.ProxyController
 import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewCompat
+import androidx.webkit.ProfileStore
 import java.util.concurrent.Executor
 
 class BrowserActivity : Activity() {
@@ -599,7 +600,83 @@ class BrowserActivity : Activity() {
 
     private fun activeTab(): BrowserTab? = tabs.firstOrNull { it.id == activeTabId }
 
-NaN
+    private fun loadProfiles() {
+        val prefs = getSharedPreferences("ahm_profiles", MODE_PRIVATE)
+        val stored = runCatching { JSONArray(prefs.getString("names", "[]")) }.getOrNull()
+        userProfiles.clear()
+        userProfiles.add("ahm-main")
+        if (stored != null) {
+            for (i in 0 until minOf(stored.length(), 19)) {
+                val name = stored.optString(i)
+                if (name.matches(Regex("ahm-[a-z0-9-]{1,24}")) && name !in userProfiles) userProfiles.add(name)
+            }
+        }
+        activeProfileName = prefs.getString("active", "ahm-main")?.takeIf { it in userProfiles } ?: "ahm-main"
+    }
+
+    private fun saveProfiles() {
+        val names = JSONArray()
+        userProfiles.filter { it != "ahm-main" }.forEach { names.put(it) }
+        getSharedPreferences("ahm_profiles", MODE_PRIVATE).edit()
+            .putString("names", names.toString()).putString("active", activeProfileName).apply()
+    }
+
+    private fun showProfileManager() {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            AlertDialog.Builder(this).setTitle("پروفایل مستقل")
+                .setMessage("نسخه WebView دستگاه، API چندپروفایلی را پشتیبانی نمی‌کند. WebView سیستم را به‌روزرسانی کن.")
+                .setPositiveButton("باشه", null).show()
+            return
+        }
+        AlertDialog.Builder(this).setTitle("پروفایل‌های مستقل")
+            .setItems(userProfiles.toTypedArray()) { _, which ->
+                activeProfileName = userProfiles[which]
+                saveProfiles()
+                createTab(HOME_URL, activeProfileName)
+            }
+            .setPositiveButton("ساخت پروفایل") { _, _ ->
+                val input = EditText(this).apply { hint = "نام انگلیسی؛ مانند work" }
+                AlertDialog.Builder(this).setTitle("پروفایل جدید").setView(input)
+                    .setPositiveButton("ساخت") { _, _ ->
+                        val slug = input.text.toString().trim().lowercase()
+                            .replace(Regex("[^a-z0-9-]"), "-").trim('-').take(24)
+                        val name = "ahm-" + slug
+                        if (slug.isBlank() || userProfiles.size >= 20 || name in userProfiles) {
+                            Toast.makeText(this, "نام نامعتبر، تکراری یا تعداد پروفایل‌ها به سقف رسیده است.", Toast.LENGTH_LONG).show()
+                        } else {
+                            userProfiles.add(name)
+                            activeProfileName = name
+                            saveProfiles()
+                            createTab(HOME_URL, name)
+                        }
+                    }.setNegativeButton("انصراف", null).show()
+            }
+            .setNegativeButton("حذف پروفایل فعال") { _, _ -> deleteActiveProfile() }
+            .setNeutralButton("بستن", null).show()
+    }
+
+    private fun deleteActiveProfile() {
+        val name = activeProfileName
+        if (name == "ahm-main") {
+            Toast.makeText(this, "پروفایل اصلی قابل حذف نیست.", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (tabs.any { it.profileName == name }) {
+            Toast.makeText(this, "ابتدا همه زبانه‌های این پروفایل را ببند.", Toast.LENGTH_LONG).show()
+            return
+        }
+        try {
+            ProfileStore.getInstance().deleteProfile(name)
+            userProfiles.remove(name)
+            activeProfileName = "ahm-main"
+            saveProfiles()
+            Toast.makeText(this, "پروفایل حذف شد.", Toast.LENGTH_LONG).show()
+        } catch (error: Exception) {
+            Toast.makeText(this, "حذف پروفایل ناموفق بود: " + error.message, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun persistTabSession() {
         try {
             val saved = JSONArray()
             var savedActiveIndex = 0
@@ -649,14 +726,14 @@ NaN
             return
         }
         val web = WebView(this)
-        if (profileName != "ahm-main" || WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
-                runCatching { WebViewCompat.setProfile(web, profileName) }
-                    .onFailure { Toast.makeText(this, "پروفایل اعمال نشد: " + it.message, Toast.LENGTH_LONG).show() }
-            }
+        val profileSupported = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+        val appliedProfile = if (profileSupported) profileName else "ahm-main"
+        if (profileSupported) {
+            runCatching { WebViewCompat.setProfile(web, appliedProfile) }
+                .onFailure { Toast.makeText(this, "پروفایل اعمال نشد: " + it.message, Toast.LENGTH_LONG).show() }
         }
         configureWebView(web)
-        val tab = BrowserTab(nextTabId++, web, "زبانه جدید", url, profileName)
+        val tab = BrowserTab(nextTabId++, web, "زبانه جدید", url, appliedProfile)
         tabs.add(tab)
         webViewContainer.addView(web, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
         switchTab(tab.id)
