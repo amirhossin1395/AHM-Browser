@@ -6,11 +6,12 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis --publish never",
-    "dist:win": "electron-builder --win nsis --publish never",
-    "dist:linux": "electron-builder --linux AppImage deb rpm --publish never",
+    "dist": "npm run core:build && electron-builder --win nsis --publish never",
+    "dist:win": "npm run core:build && electron-builder --win nsis --publish never",
+    "dist:linux": "npm run core:build && electron-builder --linux AppImage deb rpm --publish never",
     "check": "node --check main.js && node --check preload.js && node --check renderer.js",
-    "core:build": "go build -trimpath -ldflags=\"-s -w\" -o bin/ahm-core ./cmd/ahm-core"
+    "core:build": "node ../tools/build-core.js",
+    "prestart": "npm run core:build"
   },
   "devDependencies": {
     "electron": "^35.0.0",
