@@ -1,3 +1,5 @@
+<!-- © 2026 AHM Browser -->
+
 # Code of Conduct
 
 AHM Browser contributors are expected to be welcoming, respectful, and constructive.
