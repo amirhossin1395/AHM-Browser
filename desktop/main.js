@@ -426,6 +426,22 @@ function isInsidePwaScope(candidate, scope) {
   } catch { return false; }
 }
 
+async function launchPwaWindow(item) {
+  if (!item || !isInsidePwaScope(item.startUrl, item.scope)) throw new Error("اطلاعات وب‌اپ معتبر نیست.");
+  const start = new URL(item.startUrl), scope = new URL(item.scope);
+  if (start.username || start.password || scope.username || scope.password) throw new Error("نشانی وب‌اپ شامل اطلاعات ورود است.");
+  const pwaWindow = new BrowserWindow({
+    width: 1120, height: 780, minWidth: 420, minHeight: 560,
+    title: item.name + " — AHM Browser 1.00", backgroundColor: "#080d18", autoHideMenuBar: true,
+    webPreferences: { partition: "persist:ahm-default", contextIsolation: true, nodeIntegration: false, sandbox: true, webSecurity: true, allowRunningInsecureContent: false, experimentalFeatures: false }
+  });
+  pwaWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  pwaWindow.webContents.on("will-navigate", (navigationEvent, url) => {
+    if (!isInsidePwaScope(url, scope.href)) navigationEvent.preventDefault();
+  });
+  await pwaWindow.loadURL(start.href);
+}
+
 async function registerPwaIpc() {
   ipcMain.handle("ahm:pwa:install", async (event, details) => {
     assertTrustedUi(event);
@@ -459,21 +475,33 @@ async function registerPwaIpc() {
     await fs.writeFile(temp, JSON.stringify(installed, null, 2), { mode: 0o600 });
     await fs.rename(temp, pwaRegistryPath);
 
-    const pwaWindow = new BrowserWindow({
-      width: 1120, height: 780, minWidth: 420, minHeight: 560,
-      title: name + " — AHM Browser © 2026", backgroundColor: "#080d18", autoHideMenuBar: true,
-      webPreferences: {
-        partition: "persist:ahm-default", contextIsolation: true,
-        nodeIntegration: false, sandbox: true, webSecurity: true,
-        allowRunningInsecureContent: false, experimentalFeatures: false
-      }
-    });
-    pwaWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
-    pwaWindow.webContents.on("will-navigate", (navigationEvent, url) => {
-      if (!isInsidePwaScope(url, scopeUrl.href)) navigationEvent.preventDefault();
-    });
-    await pwaWindow.loadURL(start.href);
+    await launchPwaWindow(item);
     return { installed: true, name, startUrl: start.href };
+  });
+  ipcMain.handle("ahm:pwa:list", async event => {
+    assertTrustedUi(event);
+    try {
+      const items = JSON.parse(await fs.readFile(pwaRegistryPath, "utf8"));
+      return Array.isArray(items) ? items.filter(x => x && typeof x.name === "string" && isInsidePwaScope(x.startUrl, x.scope)).slice(0, 100) : [];
+    } catch (error) { if (error.code === "ENOENT") return []; throw error; }
+  });
+  ipcMain.handle("ahm:pwa:open", async (event, startUrl) => {
+    assertTrustedUi(event);
+    const items = JSON.parse(await fs.readFile(pwaRegistryPath, "utf8").catch(error => error.code === "ENOENT" ? "[]" : Promise.reject(error)));
+    const item = Array.isArray(items) ? items.find(x => x && x.startUrl === startUrl) : null;
+    if (!item) throw new Error("وب‌اپ نصب‌شده پیدا نشد.");
+    await launchPwaWindow(item);
+    return { opened: true };
+  });
+  ipcMain.handle("ahm:pwa:remove", async (event, startUrl) => {
+    assertTrustedUi(event);
+    const items = JSON.parse(await fs.readFile(pwaRegistryPath, "utf8").catch(error => error.code === "ENOENT" ? "[]" : Promise.reject(error)));
+    if (!Array.isArray(items)) throw new Error("فهرست وب‌اپ‌ها معتبر نیست.");
+    const remaining = items.filter(x => !x || x.startUrl !== startUrl);
+    const temp = pwaRegistryPath + ".tmp";
+    await fs.writeFile(temp, JSON.stringify(remaining, null, 2), { mode: 0o600 });
+    await fs.rename(temp, pwaRegistryPath);
+    return { removed: remaining.length !== items.length, note: "فقط ثبت وب‌اپ حذف شد؛ داده‌های سایت پاک نشده‌اند." };
   });
 }
 
