@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 package core
 import("crypto/rand";"encoding/hex";"encoding/json";"errors";"fmt";"net/url";"os";"path/filepath";"runtime";"strings";"sync";"time")
 const(maxBookmarks=5000;maxHistory=10000;maxText=2048)
