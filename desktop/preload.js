@@ -25,6 +25,7 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     remove: startUrl => ipcRenderer.invoke("ahm:pwa:remove", startUrl)
   },
   private: { clear: () => ipcRenderer.invoke("ahm:private:clear") },
+  profiles: { clear: id => ipcRenderer.invoke("ahm:profile:clear", id) },
   downloads: {
     list: () => ipcRenderer.invoke("ahm:downloads:list"),
     cancel: id => ipcRenderer.invoke("ahm:downloads:cancel", id),
