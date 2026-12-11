@@ -33,7 +33,7 @@ bool valid_port(std::string_view port) noexcept {
 // The production Chromium adapter must parse/canonicalize with Chromium GURL.
 bool valid_authority(std::string_view authority) noexcept {
     if (authority.empty() || authority.find('@') != std::string_view::npos ||
-        authority.find('\\\\') != std::string_view::npos ||
+        authority.find('\\') != std::string_view::npos ||
         authority.find('%') != std::string_view::npos) {
         return false;
     }
@@ -84,7 +84,7 @@ NavigationResult NavigationPolicy::validate(const NavigationRequest& request) {
 
     if (std::any_of(input.begin(), input.end(),
         [](unsigned char c) {
-            return is_ascii_space(c) || c < 0x20 || c == 0x7f || c == '\\\\';
+            return is_ascii_space(c) || c < 0x20 || c == 0x7f || c == '\\';
         })) {
         result.error = NavigationError::malformed_url;
         return result;
