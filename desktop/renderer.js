@@ -5,6 +5,11 @@ const tabs = [];
 let activeTabId = 0;
 let nextTabId = 1;
 const MAX_TABS = 32;
+const PROFILE_KEY = "ahm-browser-profiles-v1";
+const ACTIVE_PROFILE_KEY = "ahm-browser-active-profile-v1";
+const PRIVATE_PARTITION = "ahm-private-session";
+let profiles = loadProfiles();
+let activeProfileId = localStorage.getItem(ACTIVE_PROFILE_KEY) || "default";
 const TAB_SESSION_KEY = "ahm-browser-tab-session-v1";
 let sessionSaveTimer = null;
 let restoringSession = false;
@@ -98,6 +103,33 @@ function recordHistory(url, title = "") {
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
 function activeTab() { return tabs.find(tab => tab.id === activeTabId) || null; }
+function loadProfiles() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(PROFILE_KEY) || "[]");
+    const valid = Array.isArray(stored) ? stored.filter(p => p && typeof p.id === "string" && /^[a-z0-9-]{1,48}$/.test(p.id) && typeof p.name === "string").slice(0, 20) : [];
+    if (!valid.some(p => p.id === "default")) valid.unshift({ id: "default", name: "پیش‌فرض" });
+    return valid;
+  } catch { return [{ id: "default", name: "پیش‌فرض" }]; }
+}
+function saveProfiles() { localStorage.setItem(PROFILE_KEY, JSON.stringify(profiles)); }
+function profilePartition(id) { return "persist:ahm-profile-" + id; }
+function renderProfiles() {
+  const select = document.getElementById("profile-select");
+  if (!select) return;
+  select.replaceChildren();
+  for (const profile of profiles) { const option = document.createElement("option"); option.value = profile.id; option.textContent = profile.name; select.append(option); }
+  select.value = profiles.some(p => p.id === activeProfileId) ? activeProfileId : "default";
+  activeProfileId = select.value;
+}
+function addProfile() {
+  if (profiles.length >= 20) { securityStatus.textContent = "حداکثر ۲۰ پروفایل قابل تعریف است."; return; }
+  const name = window.prompt("نام پروفایل جدید:");
+  if (!name || !name.trim()) return;
+  const id = "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+  profiles.push({ id, name: name.trim().slice(0, 32) });
+  saveProfiles(); activeProfileId = id; localStorage.setItem(ACTIVE_PROFILE_KEY, id); renderProfiles(); createTab();
+}
+function createPrivateTab() { createTab("about:blank", { private: true }); }
 function saveTabSession() {
   if (restoringSession) return;
   clearTimeout(sessionSaveTimer);
@@ -107,7 +139,8 @@ function saveTabSession() {
         let parsed;
         try { parsed = new URL(tab.url || "about:blank"); } catch { return null; }
         if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
-        return { url: parsed.href, group: String(tab.group || "عمومی").slice(0, 40), title: String(tab.title || "New Tab").slice(0, 120) };
+        if (tab.private) return null;
+        return { url: parsed.href, group: String(tab.group || "عمومی").slice(0, 40), title: String(tab.title || "New Tab").slice(0, 120), profileId: tab.profileId || "default" };
       }).filter(Boolean).slice(0, MAX_TABS);
       localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ version: 1, activeIndex: Math.max(0, tabs.findIndex(tab => tab.id === activeTabId)), tabs: safeTabs }));
     } catch (error) { console.warn("Could not save AHM tab session:", error); }
@@ -124,7 +157,8 @@ function restoreTabSession() {
       let parsed;
       try { parsed = new URL(item.url); } catch { continue; }
       if (!["https:", "http:"].includes(parsed.protocol) || parsed.username || parsed.password) continue;
-      const tab = createTab("about:blank");
+      const profileId = profiles.some(p => p.id === item.profileId) ? item.profileId : "default";
+      const tab = createTab("about:blank", { profileId });
       if (!tab) break;
       tab.group = typeof item.group === "string" && item.group.trim() ? item.group.trim().slice(0, 40) : "عمومی";
       tab.title = typeof item.title === "string" ? item.title.slice(0, 120) : "New Tab";
@@ -148,10 +182,10 @@ function renderTabs() {
       tabstrip.append(heading); previousGroup = group;
     }
     const item = document.createElement("div");
-    item.className = "tab-item" + (tab.id === activeTabId ? " active" : "");
+    item.className = "tab-item" + (tab.id === activeTabId ? " active" : "") + (tab.private ? " private-tab" : "");
     const select = document.createElement("button");
     select.type = "button"; select.className = "tab-select";
-    select.textContent = (tab.title || "New Tab").slice(0, 28);
+    select.textContent = (tab.private ? "🕶 " : "") + (tab.title || "New Tab").slice(0, 25);
     select.title = tab.url || "about:blank";
     select.setAttribute("role", "tab");
     select.setAttribute("aria-selected", String(tab.id === activeTabId));
@@ -184,22 +218,27 @@ function closeTab(id) {
   const index = tabs.findIndex(tab => tab.id === id);
   if (index < 0) return;
   const [tab] = tabs.splice(index, 1);
+  const wasPrivate = !!tab.private;
   tab.view.remove();
   if (!tabs.length) { createTab(); return; }
   if (activeTabId === id) activateTab(tabs[Math.max(0, index - 1)].id);
   else renderTabs();
   saveTabSession();
+  if (wasPrivate && !tabs.some(item => item.private)) window.ahmBrowser.private.clear().catch(error => console.warn("Private session cleanup failed:", error));
 }
-function createTab(url = "about:blank") {
+function createTab(url = "about:blank", options = {}) {
   if (tabs.length >= MAX_TABS) { securityStatus.textContent = "حداکثر " + MAX_TABS + " زبانه هم‌زمان مجاز است."; return; }
+  const isPrivate = options.private === true;
+  const profileId = profiles.some(p => p.id === options.profileId) ? options.profileId : activeProfileId;
+  const partition = isPrivate ? PRIVATE_PARTITION : profilePartition(profileId);
   const tabView = tabs.length === 0 && view.isConnected ? view : document.createElement("webview");
+  tabView.setAttribute("partition", partition);
   if (tabView !== view) {
-    tabView.setAttribute("partition", "persist:ahm-default");
     tabView.setAttribute("src", "about:blank");
     tabView.className = "browser-tab-view";
     document.querySelector("main").append(tabView);
   }
-  const tab = { id: nextTabId++, view: tabView, title: "New Tab", url: "about:blank", group: activeTab()?.group || "عمومی" };
+  const tab = { id: nextTabId++, view: tabView, title: isPrivate ? "حالت خصوصی" : "New Tab", url: "about:blank", group: activeTab()?.group || "عمومی", private: isPrivate, profileId };
   tabs.push(tab);
   attachTabEvents(tab);
   activateTab(tab.id);
@@ -249,6 +288,9 @@ document.getElementById("back").addEventListener("click", () => { if (view.canGo
 document.getElementById("forward").addEventListener("click", () => { if (view.canGoForward()) view.goForward(); });
 document.getElementById("reload").addEventListener("click", () => { if (view.getURL() && view.getURL() !== "about:blank") view.reload(); });
 document.getElementById("new-tab").addEventListener("click", () => createTab());
+document.getElementById("new-private-tab").addEventListener("click", createPrivateTab);
+document.getElementById("profile-select").addEventListener("change", event => { activeProfileId = event.target.value; localStorage.setItem(ACTIVE_PROFILE_KEY, activeProfileId); createTab(); });
+document.getElementById("profile-add").addEventListener("click", addProfile);
 document.getElementById("tab-group").addEventListener("click", () => {
   const tab = activeTab();
   if (!tab) return;
@@ -486,7 +528,7 @@ document.getElementById("weather-detect").addEventListener("click",detectWeather
 document.getElementById("weather-refresh").addEventListener("click",()=>loadWeather(weatherCity.value));
 weatherCity.addEventListener("keydown",event=>{if(event.key==="Enter")loadWeather(weatherCity.value);});
 if(weatherCity.value)loadWeather(weatherCity.value);else { weatherState.textContent="برای حفظ حریم خصوصی، تشخیص شهر فقط با فشردن دکمه انجام می‌شود."; weatherMessage("نام شهر را دستی وارد کن یا برای تشخیص تقریبی از IP، دکمهٔ تشخیص شهر را بزن."); }
-applyLanguage();renderEngines();
+applyLanguage();renderEngines();renderProfiles();
 if (!restoreTabSession()) createTab();
 
 
