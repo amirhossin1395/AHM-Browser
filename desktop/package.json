@@ -32,7 +32,6 @@
     "linux": {
       "target": ["AppImage", "deb", "rpm"],
       "category": "Network",
-      "desktopName": "ahm-browser",
       "artifactName": "AHM-Browser-ULTRA-${version}-${arch}.${ext}",
       "synopsis": "AHM Browser ULTRA",
       "description": "AHM Browser ULTRA web browser",
