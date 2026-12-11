@@ -18,6 +18,7 @@ const corePending = new Map();
 const installedExtensions = new Map();
 const activeDownloads = new Map();
 const inspectedDownloadSessions = new WeakSet();
+const privateDownloadRecords = [];
 const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","facebook.com/tr","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
 function isBlockedTrackerRequest(rawUrl) {
   try { const host = new URL(rawUrl).hostname.toLowerCase(); return [...TRACKER_HOSTS].some(domain => host === domain || host.endsWith("." + domain)); }
@@ -607,6 +608,8 @@ function registerDownloadInspection(targetSession = browserSession, privateMode 
         });
         if (privateMode) {
           record.note += " دانلود در نشست خصوصی انجام شد؛ گزارش دائمی ذخیره نشد.";
+          privateDownloadRecords.unshift({ ...record });
+          privateDownloadRecords.splice(50);
           publishDownload(record);
           return;
         }
@@ -632,6 +635,7 @@ ipcMain.handle("ahm:private:clear", async event => {
   const privateSession = session.fromPartition("ahm-private-session");
   await privateSession.clearStorageData();
   await privateSession.clearCache();
+  privateDownloadRecords.length = 0;
   return { cleared: true };
 });
 
@@ -642,7 +646,7 @@ ipcMain.handle("ahm:downloads:list", async event => {
   try { completed = JSON.parse(await fs.readFile(logPath, "utf8")); if (!Array.isArray(completed)) completed = []; }
   catch (error) { if (error.code !== "ENOENT") throw error; }
   const active = [...activeDownloads.values()].map(({ record }) => ({ ...record }));
-  return [...active, ...completed].slice(0, 100);
+  return [...active, ...privateDownloadRecords, ...completed].slice(0, 100);
 });
 ipcMain.handle("ahm:downloads:cancel", async (event, id) => {
   assertTrustedUi(event);
