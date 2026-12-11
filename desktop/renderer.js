@@ -268,7 +268,57 @@ function addCustomEngine(){
 searchSelect.addEventListener("change",()=>{selectedEngine=searchSelect.value;localStorage.setItem("ahm-search-engine",selectedEngine);});
 document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
-languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);applyLanguage();renderEngines();});
+languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);
+applyLanguage();renderEngines();
+
+// AHM Weather: IP-based city suggestion is approximate and user-editable.
+// The IP lookup provider receives the network IP; no GPS permission is requested.
+const weatherCity=document.getElementById("weather-city");
+const weatherResult=document.getElementById("weather-result");
+const weatherState=document.getElementById("weather-state");
+function weatherMessage(message,isError=false){weatherResult.textContent=message;weatherResult.dataset.error=isError?"true":"false";}
+async function detectWeatherCity(){
+  weatherState.textContent="در حال تشخیص تقریبی شهر از IP…";
+  try{
+    const response=await fetch("https://ipapi.co/json/",{headers:{Accept:"application/json"},cache:"no-store"});
+    if(!response.ok)throw new Error("سرویس تشخیص IP پاسخ نداد.");
+    const data=await response.json();
+    if(!data.city)throw new Error("شهر از IP قابل تشخیص نبود.");
+    weatherCity.value=data.city;
+    localStorage.setItem("ahm-weather-city",data.city);
+    weatherState.textContent=[data.city,data.country_name].filter(Boolean).join("، ");
+    await loadWeather(data.city);
+  }catch(error){weatherState.textContent="تشخیص خودکار ناموفق";weatherMessage(error.message,true);}
+}
+async function loadWeather(city){
+  const name=String(city||"").trim();
+  if(!name||name.length>80){weatherMessage("نام شهر را درست وارد کن.",true);return;}
+  weatherState.textContent="در حال دریافت آب‌وهوا…";
+  weatherMessage("در حال جست‌وجوی شهر و دریافت اطلاعات هواشناسی…");
+  try{
+    const geo=await fetch("https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(name)+"&count=1&language=fa&format=json");
+    if(!geo.ok)throw new Error("سرویس مکان‌یابی شهر در دسترس نیست.");
+    const places=(await geo.json()).results||[];
+    if(!places.length)throw new Error("این شهر پیدا نشد؛ نام دیگری را امتحان کن.");
+    const place=places[0];
+    const query=new URLSearchParams({latitude:String(place.latitude),longitude:String(place.longitude),current:"temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m",timezone:"auto"});
+    const wx=await fetch("https://api.open-meteo.com/v1/forecast?"+query.toString());
+    if(!wx.ok)throw new Error("دریافت وضعیت هوا ناموفق بود.");
+    const data=await wx.json(),current=data.current;
+    const descriptions={0:"آسمان صاف",1:"عمدتاً صاف",2:"نیمه‌ابری",3:"ابری",45:"مه",48:"مه یخ‌زده",51:"نم‌نم باران",53:"باران نم‌نم",55:"باران نم‌نم شدید",61:"باران سبک",63:"باران",65:"باران شدید",71:"برف سبک",73:"برف",75:"برف شدید",80:"رگبار",81:"رگبار باران",82:"رگبار شدید",95:"رعدوبرق",96:"رعدوبرق و تگرگ",99:"رعدوبرق و تگرگ شدید"};
+    const label=[place.name,place.admin1,place.country].filter(Boolean).join("، ");
+    weatherState.textContent=label;
+    weatherMessage((descriptions[current.weather_code]||"وضعیت متغیر")+"\nدما: "+current.temperature_2m+"°C  •  احساس‌شده: "+current.apparent_temperature+"°C\nرطوبت: "+current.relative_humidity_2m+"٪  •  باد: "+current.wind_speed_10m+" km/h\nآخرین داده: "+current.time);
+    weatherCity.value=place.name;
+    localStorage.setItem("ahm-weather-city",place.name);
+  }catch(error){weatherState.textContent="آب‌وهوا در دسترس نیست";weatherMessage(error.message,true);}
+}
+weatherCity.value=localStorage.getItem("ahm-weather-city")||"";
+document.getElementById("weather-detect").addEventListener("click",detectWeatherCity);
+document.getElementById("weather-refresh").addEventListener("click",()=>loadWeather(weatherCity.value));
+weatherCity.addEventListener("keydown",event=>{if(event.key==="Enter")loadWeather(weatherCity.value);});
+if(weatherCity.value)loadWeather(weatherCity.value);else detectWeatherCity();
+});
 applyLanguage();renderEngines();
 
 
