@@ -654,28 +654,29 @@ class BrowserActivity : Activity() {
                         }
                     }.setNegativeButton("انصراف", null).show()
             }
-            .setNegativeButton("حذف پروفایل فعال") { _, _ -> deleteActiveProfile() }
+            .setNegativeButton("پاکسازی داده‌های پروفایل فعال") { _, _ -> clearActiveProfileData() }
             .setNeutralButton("بستن", null).show()
     }
 
-    private fun deleteActiveProfile() {
+    private fun clearActiveProfileData() {
         val name = activeProfileName
-        if (name == "ahm-main") {
-            Toast.makeText(this, "پروفایل اصلی قابل حذف نیست.", Toast.LENGTH_LONG).show()
-            return
-        }
         if (tabs.any { it.profileName == name }) {
             Toast.makeText(this, "ابتدا همه زبانه‌های این پروفایل را ببند.", Toast.LENGTH_LONG).show()
             return
         }
         try {
-            ProfileStore.getInstance().deleteProfile(name)
-            userProfiles.remove(name)
-            activeProfileName = "ahm-main"
-            saveProfiles()
-            Toast.makeText(this, "پروفایل حذف شد.", Toast.LENGTH_LONG).show()
+            val profile = ProfileStore.getInstance().getProfile(name)
+            if (profile == null) {
+                Toast.makeText(this, "پروفایل پیدا نشد.", Toast.LENGTH_LONG).show()
+                return
+            }
+            profile.cookieManager.removeAllCookies {
+                profile.cookieManager.flush()
+                profile.webStorage.deleteAllData()
+                Toast.makeText(this, "کوکی‌ها و داده‌های وب این پروفایل پاک شدند.", Toast.LENGTH_LONG).show()
+            }
         } catch (error: Exception) {
-            Toast.makeText(this, "حذف پروفایل ناموفق بود: " + error.message, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "پاکسازی ناموفق بود: " + error.message, Toast.LENGTH_LONG).show()
         }
     }
 
