@@ -198,6 +198,20 @@ document.getElementById("reload").addEventListener("click", () => { if (view.get
 document.getElementById("new-tab").addEventListener("click", () => createTab());
 document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
 document.getElementById("repository-link").addEventListener("click", () => window.ahmBrowser.repository.open());
+document.addEventListener("keydown", event => {
+  const modifier = event.ctrlKey || event.metaKey;
+  if (modifier && event.key.toLowerCase() === "t") { event.preventDefault(); createTab(); }
+  else if (modifier && event.key.toLowerCase() === "w") { event.preventDefault(); closeTab(activeTabId); }
+  else if (modifier && event.key.toLowerCase() === "l") { event.preventDefault(); address.focus(); address.select(); }
+  else if (modifier && event.key === "Tab" && tabs.length > 1) {
+    event.preventDefault();
+    const index = tabs.findIndex(tab => tab.id === activeTabId);
+    const next = (index + (event.shiftKey ? tabs.length - 1 : 1)) % tabs.length;
+    activateTab(tabs[next].id);
+  } else if (event.altKey && event.key === "ArrowLeft" && view.canGoBack()) view.goBack();
+  else if (event.altKey && event.key === "ArrowRight" && view.canGoForward()) view.goForward();
+});
+
 const installPwaButton = document.getElementById("install-pwa");
 let detectedPwa = null;
 async function detectPwa(target = view) {
