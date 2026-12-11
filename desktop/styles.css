@@ -33,3 +33,13 @@
 #weather-result{white-space:pre-line;line-height:1.7;color:#e5f1ff;margin:10px 0 6px}
 #weather-result[data-error="true"]{color:#ffb1a8}
 #home .weather-card small{margin-top:0}
+
+/* Multi-tab browser workspace — © 2026 AHM Browser */
+.tabstrip{height:auto;min-height:38px;display:flex;align-items:center;gap:6px;overflow-x:auto;white-space:nowrap;padding:5px 10px}
+.tab-item{display:flex;align-items:center;max-width:230px;min-width:105px;background:#101d31;border:1px solid #263e61;border-radius:9px 9px 0 0;overflow:hidden}
+.tab-item.active{background:#1b3555;border-color:#4b91df}
+.tab-select,.tab-close{border:0;background:transparent;color:#dceaff;cursor:pointer}
+.tab-select{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;text-align:start;padding:7px 10px}
+.tab-close{width:28px;height:30px;font-size:18px;border-radius:6px}
+.tab-close:hover{background:#693d4a}
+.browser-tab-view{display:none;width:100%;height:100%;background:#fff}
