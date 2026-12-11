@@ -1,6 +1,7 @@
 // © 2026 AHM Browser
 const { app, BrowserWindow, dialog, ipcMain, session, shell, safeStorage, net } = require("electron");
 const fs = require("node:fs/promises");
+const fsSync = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
@@ -422,8 +423,75 @@ function createWindow() {
   });
   mainWindow.loadFile("index.html");
 }
+
+const HIGH_RISK_DOWNLOAD_EXTENSIONS = new Set([".exe",".msi",".dll",".scr",".com",".bat",".cmd",".ps1",".vbs",".js",".jar",".apk",".deb",".rpm",".appimage",".dmg",".pkg",".sh",".iso"]);
+async function hashDownloadedFile(filePath) {
+  const stat = await fs.lstat(filePath);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("فایل دانلودشده یک فایل عادی نیست.");
+  const digest = await new Promise((resolve, reject) => {
+    const hash = crypto.createHash("sha256");
+    const stream = fsSync.createReadStream(filePath);
+    stream.on("data", chunk => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+  const handle = await fs.open(filePath, "r");
+  let magic;
+  try { const buf = Buffer.alloc(16); const { bytesRead } = await handle.read(buf, 0, 16, 0); magic = buf.subarray(0, bytesRead).toString("hex"); }
+  finally { await handle.close(); }
+  return { sha256: digest, bytes: stat.size, magic };
+}
+function registerDownloadInspection() {
+  browserSession.on("will-download", (_event, item) => {
+    const sourceUrl = item.getURL();
+    const filename = path.basename(item.getFilename() || "download");
+    const extension = path.extname(filename).toLowerCase();
+    item.once("done", async (_downloadEvent, state) => {
+      if (state !== "completed") return;
+      try {
+        const filePath = item.getSavePath();
+        const result = await hashDownloadedFile(filePath);
+        const highRisk = HIGH_RISK_DOWNLOAD_EXTENSIONS.has(extension);
+        const sourceProtocol = (() => { try { return new URL(sourceUrl).protocol; } catch { return "unknown:"; } })();
+        const report = {
+          time: new Date().toISOString(), filename, sourceUrl, sourceProtocol,
+          bytes: result.bytes, sha256: result.sha256, magic: result.magic,
+          status: highRisk ? "manual-review-required" : "integrity-hash-recorded",
+          note: highRisk
+            ? "فایل اجرایی/نصب‌شونده است. فقط هش محاسبه شده؛ اسکن ضدبدافزار یا اعتبار امضای ناشر انجام نشده است."
+            : "SHA-256 محاسبه شد؛ این نتیجه اسکن ضدبدافزار نیست."
+        };
+        const logPath = path.join(app.getPath("userData"), "download-security-audit.json");
+        let records = [];
+        try { records = JSON.parse(await fs.readFile(logPath, "utf8")); if (!Array.isArray(records)) records = []; } catch {}
+        records.unshift(report); records = records.slice(0, 100);
+        const temp = logPath + ".tmp";
+        await fs.writeFile(temp, JSON.stringify(records, null, 2), { mode: 0o600 });
+        await fs.rename(temp, logPath);
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          await dialog.showMessageBox(mainWindow, {
+            type: highRisk ? "warning" : "info",
+            title: "AHM InstallGuard — گزارش دانلود",
+            message: highRisk ? "فایل دانلود شد؛ پیش از اجرا یا نصب، امضا و آن را با ابزار امنیتی سیستم بررسی کن." : "دانلود کامل شد؛ اثرانگشت SHA-256 ثبت شد.",
+            detail: "نام: " + filename + "\nحجم: " + result.bytes + " bytes\nSHA-256: " + result.sha256 + "\nمنبع: " + sourceUrl + "\n\n" + report.note,
+            buttons: ["متوجه شدم"], noLink: true
+          });
+        }
+      } catch (error) {
+        console.error("AHM InstallGuard could not inspect downloaded file:", error);
+        if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, {
+          type: "warning", title: "AHM InstallGuard",
+          message: "بررسی فایل دانلودشده کامل نشد.", detail: error.message, buttons: ["متوجه شدم"]
+        });
+      }
+    });
+  });
+}
+
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
+  registerDownloadInspection();
+  registerDownloadInspection();
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
   pwaRegistryPath = path.join(app.getPath("userData"), "installed-pwas.json");
