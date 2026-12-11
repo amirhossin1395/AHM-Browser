@@ -3,8 +3,12 @@ const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
+const { spawn } = require("node:child_process");
+const readline = require("node:readline");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, coreProcess;
+let coreSequence = 0;
+const corePending = new Map();
 const installedExtensions = new Map();
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
 
@@ -103,7 +107,74 @@ async function restoreExtensions() {
   }
   await saveRegistry();
 }
+
+async function startGoCore() {
+  const executable = process.platform === "win32" ? "ahm-core.exe" : "ahm-core";
+  const candidates = [
+    path.join(process.resourcesPath || "", "bin", executable),
+    path.join(__dirname, "bin", executable)
+  ];
+  let binary = null;
+  for (const candidate of candidates) {
+    try { await fs.access(candidate); binary = candidate; break; } catch {}
+  }
+  if (!binary) {
+    console.warn("AHM Go Core binary is not packaged; browser UI will continue without Go services.");
+    return false;
+  }
+  const dataDir = path.join(app.getPath("userData"), "core");
+  await fs.mkdir(dataDir, { recursive: true });
+  const child = spawn(binary, ["--data-dir", dataDir], {
+    stdio: ["pipe", "pipe", "pipe"], windowsHide: true
+  });
+  coreProcess = child;
+  const lines = readline.createInterface({ input: child.stdout });
+  lines.on("line", line => {
+    let message;
+    try { message = JSON.parse(line); } catch { return; }
+    const pending = corePending.get(message.id);
+    if (!pending) return;
+    corePending.delete(message.id);
+    if (message.error) pending.reject(new Error(message.error));
+    else pending.resolve(message.result);
+  });
+  child.stderr.on("data", chunk => console.warn("AHM Go Core:", String(chunk).trim()));
+  child.on("exit", (code, signal) => {
+    coreProcess = null;
+    const reason = new Error("AHM Go Core stopped (" + (signal || code) + ").");
+    for (const pending of corePending.values()) pending.reject(reason);
+    corePending.clear();
+  });
+  await new Promise((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", reject);
+  });
+  return true;
+}
+function requestGoCore(method, params = {}) {
+  if (!coreProcess || coreProcess.killed || !coreProcess.stdin.writable) {
+    return Promise.reject(new Error("Go services are not available in this build."));
+  }
+  const id = ++coreSequence;
+  return new Promise((resolve, reject) => {
+    corePending.set(id, { resolve, reject });
+    coreProcess.stdin.write(JSON.stringify({ id, method, params }) + "\\n", error => {
+      if (!error) return;
+      corePending.delete(id);
+      reject(error);
+    });
+  });
+}
+
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:core:request", (event, method, params) => {
+    assertTrustedUi(event);
+    if (typeof method !== "string" || !/^(health|settings\\.(get|set)|bookmarks\\.(list|add|remove)|history\\.(add|list|clear))$/.test(method)) {
+      throw new Error("درخواست هسته معتبر نیست.");
+    }
+    if (!params || typeof params !== "object" || Array.isArray(params)) throw new Error("پارامترهای درخواست معتبر نیستند.");
+    return requestGoCore(method, params);
+  });
   ipcMain.handle("ahm:extensions:list", event => {
     assertTrustedUi(event);
     return [...installedExtensions.values()].map(publicItem);
@@ -181,7 +252,11 @@ app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
-  configureSecurity(); registerExtensionIpc(); await restoreExtensions(); createWindow();
+  configureSecurity();
+  try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
+  registerExtensionIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
+
+app.on("before-quit", () => { if (coreProcess && !coreProcess.killed) coreProcess.kill(); });
