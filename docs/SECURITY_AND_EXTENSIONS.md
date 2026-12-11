@@ -1,3 +1,5 @@
+<!-- © 2026 AHM Browser -->
+
 # AHM Browser — Security & Extensions
 # امنیت و افزونه‌ها
 
