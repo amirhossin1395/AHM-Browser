@@ -48,6 +48,8 @@ jobs:
       - name: Build installer
         working-directory: source/desktop
         run: npm run dist:win
+      - name: Generate artifact SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/desktop/dist
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Windows
@@ -89,6 +91,8 @@ jobs:
       - name: Build Linux packages
         working-directory: source/desktop
         run: npm run dist:linux
+      - name: Generate artifact SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/desktop/dist
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Linux
@@ -128,6 +132,8 @@ jobs:
       - name: Build debug APK
         working-directory: source/android
         run: gradle :app:assembleDebug
+      - name: Generate APK SHA-256 manifest
+        run: python source/tools/generate_checksums.py source/android/app/build/outputs/apk/debug
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Android-APK
