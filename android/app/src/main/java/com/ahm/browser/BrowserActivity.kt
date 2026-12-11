@@ -171,11 +171,11 @@ class BrowserActivity : Activity() {
         content.addView(hostField)
         content.addView(portField)
         content.addView(bypassField)
+        content.addView(TextView(this).apply { text = "Android WebView proxy override currently has no proxy-authentication UI. Test by opening a website after applying."; setTextColor(0xFF9EB2CE.toInt()); textSize = 12f })
         AlertDialog.Builder(this)
             .setTitle("AHM custom proxy")
             .setView(content)
             .setNegativeButton("Cancel", null)
-            .setNeutralButton("Test / check", null)
             .setPositiveButton("Save and apply", null)
             .create().also { dialog ->
                 dialog.setOnShowListener {
@@ -198,9 +198,6 @@ class BrowserActivity : Activity() {
                             dialog.dismiss()
                             if (::browser.isInitialized) browser.reload()
                         }
-                    }
-                    dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                        Toast.makeText(this, "Proxy settings will be checked when a page loads; Android WebView does not expose a reliable proxy ping.", Toast.LENGTH_LONG).show()
                     }
                 }
                 dialog.show()
