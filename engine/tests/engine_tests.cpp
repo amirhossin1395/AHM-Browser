@@ -1,7 +1,9 @@
 #include "ahm_engine/engine.hpp"
+#include "ahm_engine/c_api.h"
 
 #include <cstdlib>
 #include <iostream>
+#include <string>
 
 using ahm::engine::NavigationError;
 using ahm::engine::NavigationPolicy;
@@ -38,6 +40,12 @@ int main() {
     const auto credentials = NavigationPolicy::validate(
         {"https://user:pass@example.com", false});
     expect(!credentials.accepted, "reject credentials embedded in URL");
+
+    expect(std::string(ahm_engine_version()) == "1.0.0", "C API version is 1.0.0");
+    expect(ahm_engine_is_web_url("https://example.com") == 1, "C API accepts HTTPS");
+    expect(ahm_engine_is_web_url("HTTP://example.com") == 1, "C API accepts case-insensitive HTTP");
+    expect(ahm_engine_is_web_url("file:///etc/passwd") == 0, "C API rejects file URLs");
+    expect(ahm_engine_is_web_url(nullptr) == 0, "C API rejects null input");
 
     std::cout << "AHM Engine Core tests passed\n";
     return 0;
