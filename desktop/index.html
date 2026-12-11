@@ -19,6 +19,7 @@
       <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="ru">Русский</option>
     </select>
     <button id="developer-button" type="button" data-i18n="developer">توسعه‌دهنده</button>
+    <button id="tools-button" type="button" data-i18n="tools">ابزارها</button>
     <button id="proxy-button" type="button" data-i18n="proxy">پروکسی</button>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
@@ -26,6 +27,30 @@
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.00 ULTRA</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <section id="tools-panel" class="extensions-panel tools-panel" hidden>
+    <div class="extensions-heading"><h2 data-i18n="toolsTitle">آزمایشگاه ابزارهای AHM</h2><button id="close-tools" type="button" data-i18n="close">بستن</button></div>
+    <div class="tool-tabs">
+      <button id="tool-qr-tab" type="button" data-i18n="qrTitle">QR Code Studio</button>
+      <button id="tool-ping-tab" type="button" data-i18n="pingTitle">AHM Ping Lab</button>
+    </div>
+    <section id="qr-tool">
+      <label for="qr-input" data-i18n="qrInput">متن یا لینک برای ساخت QR</label>
+      <textarea id="qr-input" rows="3" maxlength="2000" placeholder="https://example.com"></textarea>
+      <div class="tool-actions"><button id="qr-generate" type="button" data-i18n="qrGenerate">ساخت QR</button><button id="qr-download" type="button" disabled data-i18n="qrDownload">ذخیره PNG</button></div>
+      <img id="qr-image" alt="QR code preview" hidden>
+      <p id="qr-status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="ping-tool" hidden>
+      <label for="ping-target" data-i18n="pingTarget">دامنه یا نشانی وب</label>
+      <input id="ping-target" value="https://www.google.com" autocomplete="url">
+      <label for="ping-count" data-i18n="pingCount">تعداد درخواست‌ها</label>
+      <select id="ping-count"><option value="3">3</option><option value="5">5</option><option value="10">10</option></select>
+      <div class="tool-actions"><button id="ping-run" type="button" data-i18n="pingRun">شروع آزمون</button></div>
+      <p class="tool-note" data-i18n="pingNote">این آزمون زمان پاسخ HTTP/HTTPS را اندازه می‌گیرد؛ ICMP ping نیست.</p>
+      <pre id="ping-results" aria-live="polite"></pre>
+    </section>
+    <p class="tool-footnote">© 2026 AHM Browser</p>
+  </section>
   <section id="developer-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="developerTitle">مرکز توسعه‌دهنده AHM</h2><button id="close-developer" type="button" data-i18n="close">بستن</button></div>
     <p><strong data-i18n="programmer">برنامه‌نویس: امیرحسین حاجی مرادخانی</strong></p>
