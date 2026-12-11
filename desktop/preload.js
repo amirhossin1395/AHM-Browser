@@ -9,6 +9,9 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
     remove: id => ipcRenderer.invoke("ahm:extensions:remove", id)
   },
+  pwa: {
+    install: details => ipcRenderer.invoke("ahm:pwa:install", details)
+  },
   security: {
     onCertificateError: callback => {
       if (typeof callback !== "function") return () => {};
