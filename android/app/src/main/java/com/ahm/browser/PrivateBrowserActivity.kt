@@ -43,8 +43,11 @@ class PrivateBrowserActivity : Activity() {
             return
         }
 
-        // Must be the first WebView-related API in this process.
-        WebView.setDataDirectorySuffix("ahm_private")
+        // Must be the first WebView-related API in this process; guard Activity recreation.
+        if (!privateDataDirectoryConfigured) {
+            WebView.setDataDirectorySuffix("ahm_private")
+            privateDataDirectoryConfigured = true
+        }
         window.statusBarColor = Color.rgb(8, 13, 24)
         window.navigationBarColor = Color.rgb(8, 13, 24)
 
@@ -126,6 +129,7 @@ class PrivateBrowserActivity : Activity() {
             }
 
             @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
+            @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
             override fun onSafeBrowsingHit(view: WebView, request: WebResourceRequest, threatType: Int, callback: SafeBrowsingResponse) {
                 callback.backToSafety(true)
             }
@@ -156,11 +160,11 @@ class PrivateBrowserActivity : Activity() {
         uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null
     } catch (_: Exception) { false }
 
-    private fun clearPrivateData(after: () -> Unit = {}) {
+    private fun clearPrivateData(clearView: Boolean = true, after: () -> Unit = {}) {
         val cookies = CookieManager.getInstance()
         cookies.removeAllCookies {
             WebStorage.getInstance().deleteAllData()
-            privateWebView?.apply {
+            if (clearView) privateWebView?.apply {
                 stopLoading()
                 clearCache(true)
                 clearHistory()
@@ -176,7 +180,7 @@ class PrivateBrowserActivity : Activity() {
     }
 
     override fun onDestroy() {
-        clearPrivateData()
+        clearPrivateData(clearView = false)
         privateWebView?.apply {
             stopLoading()
             loadUrl("about:blank")
@@ -188,6 +192,7 @@ class PrivateBrowserActivity : Activity() {
     }
 
     companion object {
+        private var privateDataDirectoryConfigured = false
         private const val HOME_URL = "https://www.google.com"
         private val DOMAIN_PATTERN = Regex("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")
     }
