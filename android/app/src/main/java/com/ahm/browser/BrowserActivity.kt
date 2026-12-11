@@ -3,6 +3,7 @@ package com.ahm.browser
 import android.app.Activity
 import android.graphics.Color
 import android.net.Uri
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.Gravity
@@ -71,9 +72,13 @@ class BrowserActivity : Activity() {
         toolbar.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         root.addView(toolbar)
+        val repository = button("مخزن رسمی AHM") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(REPOSITORY_URL)))
+        }
+        root.addView(repository, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)))
 
         security = TextView(this).apply {
-            text = "AHM Browser 1.0.0"
+            text = "AHM Browser 1.00 ULTRA"
             textSize = 11f
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -173,6 +178,7 @@ class BrowserActivity : Activity() {
 
     companion object {
         private const val HOME_URL = "https://www.google.com"
+        private const val REPOSITORY_URL = "https://github.com/amirhossin1395/AHM-Browser"
         private val DOMAIN_PATTERN = Regex("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")
     }
 }
