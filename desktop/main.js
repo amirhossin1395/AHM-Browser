@@ -283,8 +283,8 @@ function registerExtensionIpc() {
   ipcMain.handle("ahm:tools:dns", async (event, hostname) => {
     assertTrustedUi(event);
     if (typeof hostname !== "string" || hostname.length > 253) throw new Error("نام دامنه معتبر نیست.");
-    const host = hostname.trim().replace(/^https?:\\/\\//i, "").split("/")[0].split(":")[0];
-    if (!host || !/^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(host)) throw new Error("نام دامنه معتبر نیست.");
+    const host = hostname.trim().replace(/^https?:\/\//i, "").split("/")[0].split(":")[0];
+    if (!host || !/^(?=.{1,253}$)([a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\.)*[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$/.test(host)) throw new Error("نام دامنه معتبر نیست.");
     const result = {};
     for (const [label, method] of [["A","resolve4"],["AAAA","resolve6"],["MX","resolveMx"],["TXT","resolveTxt"],["NS","resolveNs"]]) {
       try { result[label] = await dns[method](host); } catch (error) { result[label] = [error.code || "No records"]; }
