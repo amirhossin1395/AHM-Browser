@@ -1,32 +1,49 @@
-# AHM Engine — Engineering Status
+# AHM Engine — وضعیت مهندسی
 
-AHM Engine is the planned browser-engine layer for AHM Browser. This directory currently contains the portable C++20 core contract and URL policy tests; it is **not yet a complete rendering engine**.
+## تعریف موتور
+**AHM Engine شاخهٔ اختصاصی AHM بر پایهٔ Chromium است.** رندر HTML/CSS با Blink و اجرای JavaScript با V8 انجام می‌شود. هدف ساخت یک موتور وب از صفر نیست؛ هدف نگهداری، سفارشی‌سازی و بسته‌بندی یک شاخهٔ Chromium با رابط‌ها، سیاست‌ها و سرویس‌های اختصاصی AHM است.
 
-## Engine strategy
+## اجزای معماری
+- **Chromium / Blink / V8:** موتور وب و رندر صفحات.
+- **C++20:** پل بومی برای چرخهٔ عمر موتور، تب‌ها، شبکه و APIهای سیستم‌عامل.
+- **C:** رابط ABI محدود در بخش‌های لازم.
+- **Go:** سرویس‌های مشترک AHM برای تنظیمات، پروفایل، تشخیص سلامت، به‌روزرسانی و گزارش خطا.
+- **Kotlin:** چرخهٔ عمر Android و اتصال‌های اختصاصی آن.
+- **HTML/CSS/JavaScript:** رابط کاربری مرورگر.
 
-- **Windows:** move from the current Electron shell toward a Chromium-based native host. CEF is the first integration candidate because it exposes Chromium/Blink/V8 through a multi-process embedding API. This is still a Chromium-based runtime, not an AHM-maintained Chromium fork.
-- **Android:** the current app uses Android System WebView. A future independent engine requires a Chromium Android source build and a maintained integration layer; simply wrapping WebView does not qualify as an independent engine.
-- **Long-term AHM Engine:** maintain a documented Chromium fork, branded integration layer, security-update cadence, reproducible build pipeline, and cross-platform conformance tests.
+Go موتور رندر نیست و جای Chromium را نمی‌گیرد. C/C++ نیز به‌تنهایی جایگزین Blink یا V8 نیست.
 
-## Core modules planned
+## وضعیت واقعی کد
+این پوشه در حال حاضر یک هستهٔ آزمایشی C/C++20 و آزمون سیاست URL دارد؛ این کد موتور کامل رندر وب نیست. سرویس Go در پوشهٔ `services/` فعلاً شامل ابزار تشخیص سلامت و آزمون پایه است و هنوز به UI یا Chromium متصل نشده است.
 
-1. Runtime and process lifecycle
-2. Renderer integration (Blink / Chromium)
-3. JavaScript runtime (V8 through Chromium)
-4. Network service, TLS, proxy and cache policy
-5. GPU compositing and media pipeline
-6. Storage partitions, cookies and permissions
-7. Browser session and tab lifecycle
-8. Download, history, bookmark and password services
-9. Safe browsing, sandbox and site isolation
-10. DevTools, diagnostics, crash reporting and update delivery
+پوستهٔ دسکتاپ فعلی از Electron و Chromium همراه آن استفاده می‌کند. Android فعلی از Android System WebView استفاده می‌کند. هیچ‌یک را نباید با فورک مستقل AHM Chromium اشتباه گرفت.
 
-## Build the portable core
+## مسیر ساخت موتور یکپارچه
+1. تثبیت نسخهٔ پایهٔ Chromium و قواعد دریافت وصله‌های امنیتی.
+2. ایجاد شاخهٔ نگهداری‌شدهٔ AHM با تغییرات برند و پیکربندی قابل بازتولید.
+3. ساخت Chromium برای Windows 10/11 و Linux.
+4. ساخت Chromium برای Android و قراردادن کتابخانه‌های لازم داخل APK، به‌جای اتکا به WebView جداگانهٔ دستگاه.
+5. ساخت پل C/C++ و API مشترک برای سه پلتفرم.
+6. اتصال سرویس Go به تنظیمات، پروفایل، تشخیص سلامت و به‌روزرسانی.
+7. آزمون سازگاری وب، TLS، sandbox، site isolation، عملکرد، مصرف حافظه و پایداری.
+8. انتشار وصله‌های امنیتی Chromium با فاصلهٔ زمانی کوتاه و ثبت دقیق نسخهٔ پایه.
 
-Requirements: CMake 3.20+ and a C++20 compiler.
+## پیش‌نیاز کاربران در برابر ابزار توسعه
+کاربر نهایی نباید Go، Node.js، JDK، Android SDK، CMake یا کامپایلر نصب کند. این ابزارها فقط در محیط توسعه و CI هستند. نصب‌کنندهٔ Windows، بسته‌های Linux و APK باید runtimeها و کتابخانه‌های لازم برنامه را همراه داشته باشند. وابستگی‌های واقعی سیستم‌عامل مانند درایور GPU و سرویس‌های پایه همچنان از خود سیستم‌عامل تأمین می‌شوند.
+
+## ساخت هستهٔ آزمایشی C/C++
+نیاز توسعه‌دهنده: CMake 3.20+ و کامپایلر C++20.
 
     cmake -S . -B build
     cmake --build build --config Release
     ctest --test-dir build --output-on-failure
 
-The core currently validates navigation schemes and defines backend-neutral interfaces. No Chromium/CEF binaries are bundled yet.
+## آزمون سرویس Go
+نیاز توسعه‌دهنده: Go 1.24+.
+
+    cd ../services
+    go test ./...
+    go run ./cmd/ahm-service --json
+
+## معیار پذیرش
+تا وقتی نسخهٔ Chromium، پل بومی، سرویس‌ها و بسته‌های هر سه پلتفرم ساخته و آزموده نشده‌اند، AHM Engine مستقل «آماده» محسوب نمی‌شود.
