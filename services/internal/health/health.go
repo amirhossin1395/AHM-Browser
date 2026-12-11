@@ -1,9 +1,6 @@
 package health
 
-import (
-	"runtime"
-	"runtime/debug"
-)
+import "runtime"
 
 const Version = "1.0.0"
 
@@ -25,11 +22,4 @@ func Current() Report {
 		Arch:        runtime.GOARCH,
 		Engine:      "Chromium integration is not connected in this build",
 	}
-}
-
-func BuildInfo() string {
-	if info, ok := debug.ReadBuildInfo(); ok {
-		return info.GoVersion
-	}
-	return runtime.Version()
 }
