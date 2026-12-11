@@ -16,6 +16,7 @@ let proxySettings = { mode: "system", type: "http", host: "", port: 8080, bypass
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
+const activeDownloads = new Map();
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
 
 function isWebUrl(value) {
@@ -517,49 +518,65 @@ async function hashDownloadedFile(filePath) {
   finally { await handle.close(); }
   return { sha256: digest, bytes: stat.size, magic };
 }
+function publishDownload(record) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send("ahm:downloads:updated", { ...record });
+  }
+}
 function registerDownloadInspection() {
   browserSession.on("will-download", (_event, item) => {
+    const id = crypto.randomUUID();
     const sourceUrl = item.getURL();
     const filename = path.basename(item.getFilename() || "download");
     const extension = path.extname(filename).toLowerCase();
+    const record = {
+      id, time: new Date().toISOString(), filename, sourceUrl,
+      sourceProtocol: (() => { try { return new URL(sourceUrl).protocol; } catch { return "unknown:"; } })(),
+      filePath: "", bytes: 0, receivedBytes: 0, totalBytes: item.getTotalBytes(),
+      sha256: "", status: "in-progress", note: "دانلود در حال انجام است."
+    };
+    activeDownloads.set(id, { item, record });
+    publishDownload(record);
+    item.on("updated", (_downloadEvent, state) => {
+      record.receivedBytes = item.getReceivedBytes();
+      record.totalBytes = item.getTotalBytes();
+      record.status = state === "interrupted" ? "interrupted" : item.isPaused() ? "paused" : "in-progress";
+      record.note = state === "interrupted" ? "دانلود قطع شد." : item.isPaused() ? "دانلود متوقف شده است." : "دانلود در حال انجام است.";
+      publishDownload(record);
+    });
     item.once("done", async (_downloadEvent, state) => {
-      if (state !== "completed") return;
+      activeDownloads.delete(id);
+      record.receivedBytes = item.getReceivedBytes();
+      record.totalBytes = item.getTotalBytes();
+      if (state !== "completed") {
+        record.status = state === "cancelled" ? "cancelled" : "interrupted";
+        record.note = state === "cancelled" ? "دانلود لغو شد." : "دانلود کامل نشد.";
+        publishDownload(record);
+        return;
+      }
       try {
         const filePath = item.getSavePath();
         const result = await hashDownloadedFile(filePath);
         const highRisk = HIGH_RISK_DOWNLOAD_EXTENSIONS.has(extension);
-        const sourceProtocol = (() => { try { return new URL(sourceUrl).protocol; } catch { return "unknown:"; } })();
-        const report = {
-          time: new Date().toISOString(), filename, sourceUrl, sourceProtocol, filePath,
-          bytes: result.bytes, sha256: result.sha256, magic: result.magic,
-          status: highRisk ? "manual-review-required" : "integrity-hash-recorded",
+        Object.assign(record, {
+          filePath, bytes: result.bytes, receivedBytes: result.bytes, sha256: result.sha256,
+          status: highRisk ? "manual-review-required" : "completed",
           note: highRisk
             ? "فایل اجرایی/نصب‌شونده است. فقط هش محاسبه شده؛ اسکن ضدبدافزار یا اعتبار امضای ناشر انجام نشده است."
             : "SHA-256 محاسبه شد؛ این نتیجه اسکن ضدبدافزار نیست."
-        };
+        });
         const logPath = path.join(app.getPath("userData"), "download-security-audit.json");
         let records = [];
         try { records = JSON.parse(await fs.readFile(logPath, "utf8")); if (!Array.isArray(records)) records = []; } catch {}
-        records.unshift(report); records = records.slice(0, 100);
+        records.unshift(record); records = records.slice(0, 100);
         const temp = logPath + ".tmp";
         await fs.writeFile(temp, JSON.stringify(records, null, 2), { mode: 0o600 });
         await fs.rename(temp, logPath);
-        if (mainWindow && !mainWindow.isDestroyed()) {
-          await dialog.showMessageBox(mainWindow, {
-            type: highRisk ? "warning" : "info",
-            title: "AHM InstallGuard — گزارش دانلود",
-            message: highRisk ? "فایل دانلود شد؛ پیش از اجرا یا نصب، امضا و آن را با ابزار امنیتی سیستم بررسی کن." : "دانلود کامل شد؛ اثرانگشت SHA-256 ثبت شد.",
-            detail: "نام: " + filename + "\nحجم: " + result.bytes + " bytes\nSHA-256: " + result.sha256 + "\nمنبع: " + sourceUrl + "\n\n" + report.note,
-            buttons: ["متوجه شدم"], noLink: true
-          });
-        }
       } catch (error) {
-        console.error("AHM InstallGuard could not inspect downloaded file:", error);
-        if (mainWindow && !mainWindow.isDestroyed()) dialog.showMessageBox(mainWindow, {
-          type: "warning", title: "AHM InstallGuard",
-          message: "بررسی فایل دانلودشده کامل نشد.", detail: error.message, buttons: ["متوجه شدم"]
-        });
+        record.status = "inspection-failed";
+        record.note = "دانلود انجام شد اما بررسی یکپارچگی ناموفق بود: " + error.message;
       }
+      publishDownload(record);
     });
   });
 }
@@ -576,11 +593,18 @@ ipcMain.handle("ahm:private:clear", async event => {
 ipcMain.handle("ahm:downloads:list", async event => {
   assertTrustedUi(event);
   const logPath = path.join(app.getPath("userData"), "download-security-audit.json");
-  try {
-    const data = JSON.parse(await fs.readFile(logPath, "utf8"));
-    return Array.isArray(data) ? data.slice(0, 100).map(({ time, filename, sourceUrl, sourceProtocol, filePath, bytes, sha256, status, note }) =>
-      ({ time, filename, sourceUrl, sourceProtocol, filePath, bytes, sha256, status, note })) : [];
-  } catch (error) { if (error.code === "ENOENT") return []; throw error; }
+  let completed = [];
+  try { completed = JSON.parse(await fs.readFile(logPath, "utf8")); if (!Array.isArray(completed)) completed = []; }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  const active = [...activeDownloads.values()].map(({ record }) => ({ ...record }));
+  return [...active, ...completed].slice(0, 100);
+});
+ipcMain.handle("ahm:downloads:cancel", async (event, id) => {
+  assertTrustedUi(event);
+  const entry = activeDownloads.get(id);
+  if (!entry) throw new Error("این دانلود دیگر فعال نیست.");
+  entry.item.cancel();
+  return { cancelled: true };
 });
 ipcMain.handle("ahm:downloads:reveal", async (event, filePath) => {
   assertTrustedUi(event);
