@@ -1,7 +1,7 @@
 // © 2026 AHM Browser
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ahmBrowser", {
-  version: "1.00 ULTRA",
+  version: "1.00",
   tools: { qr: input => ipcRenderer.invoke("ahm:tools:qr", input), ping: (url, count) => ipcRenderer.invoke("ahm:tools:ping", url, count), dns: host => ipcRenderer.invoke("ahm:tools:dns", host) },
   repository: { open: () => ipcRenderer.invoke("ahm:repository:open") },
   developer: { info: () => ipcRenderer.invoke("ahm:developer:info"), openDevTools: () => ipcRenderer.invoke("ahm:developer:open-devtools") },
@@ -19,7 +19,10 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     remove: id => ipcRenderer.invoke("ahm:extensions:remove", id)
   },
   pwa: {
-    install: details => ipcRenderer.invoke("ahm:pwa:install", details)
+    install: details => ipcRenderer.invoke("ahm:pwa:install", details),
+    list: () => ipcRenderer.invoke("ahm:pwa:list"),
+    open: startUrl => ipcRenderer.invoke("ahm:pwa:open", startUrl),
+    remove: startUrl => ipcRenderer.invoke("ahm:pwa:remove", startUrl)
   },
   private: { clear: () => ipcRenderer.invoke("ahm:private:clear") },
   downloads: {
