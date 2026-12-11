@@ -1,8 +1,8 @@
 {
   "name": "ahm-browser",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "AHM Browser desktop application",
+  "description": "AHM Browser ULTRA — unified Windows, Linux and Android browser",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -16,22 +16,12 @@
   },
   "build": {
     "appId": "com.ahm.browser",
-    "productName": "AHM Browser",
-    "directories": {
-      "output": "dist"
-    },
-    "files": [
-      "main.js",
-      "preload.js",
-      "index.html",
-      "renderer.js",
-      "styles.css"
-    ],
+    "productName": "AHM Browser ULTRA",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "index.html", "renderer.js", "styles.css"],
     "win": {
-      "target": [
-        "nsis"
-      ],
-      "artifactName": "AHM-Browser-Setup-${version}.${ext}"
+      "target": ["nsis"],
+      "artifactName": "AHM-Browser-ULTRA-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -40,15 +30,12 @@
       "createStartMenuShortcut": true
     },
     "linux": {
-      "target": [
-        "AppImage",
-        "deb",
-        "rpm"
-      ],
+      "target": ["AppImage", "deb", "rpm"],
       "category": "Network",
-      "artifactName": "AHM-Browser-${version}-${arch}.${ext}",
-      "synopsis": "AHM Browser",
-      "description": "Secure and customizable AHM web browser",
+      "desktopName": "ahm-browser",
+      "artifactName": "AHM-Browser-ULTRA-${version}-${arch}.${ext}",
+      "synopsis": "AHM Browser ULTRA",
+      "description": "AHM Browser ULTRA web browser",
       "maintainer": "292127113+amirhossin1395@users.noreply.github.com"
     }
   },

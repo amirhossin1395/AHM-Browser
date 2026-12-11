@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(AHMEngineCore VERSION 0.1.0 LANGUAGES CXX)
+project(AHMEngineCore VERSION 1.0.0 LANGUAGES C CXX)
 
-add_library(ahm_engine_core src/engine.cpp)
+add_library(ahm_engine_core src/engine.cpp src/c_api.c)
 target_include_directories(ahm_engine_core PUBLIC include)
 target_compile_features(ahm_engine_core PUBLIC cxx_std_20)
 
