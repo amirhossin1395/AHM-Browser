@@ -32,7 +32,7 @@
 
 | بخش | وضعیت فعلی |
 |---|---|
-| رابط دسکتاپ ویندوز | پوسته اولیه Electron |
+| رابط دسکتاپ ویندوز و لینوکس | پوسته اولیه Electron مشترک |
 | موتور رندر ویندوز | Chromium همراه Electron؛ نه فورک اختصاصی AHM |
 | رابط اندروید | برنامه اولیه Android |
 | موتور رندر اندروید | Android System WebView |
@@ -60,7 +60,7 @@
 این فهرست، برنامه توسعه است؛ نه ادعای آماده‌بودن همه امکانات.
 
 - **مرور و تب‌ها:** تب‌های چندگانه، گروه تب، تب سنجاق‌شده، جابه‌جایی سریع، بازیابی نشست، پنجره‌های جدا و Split View.
-- **جست‌وجو:** نوار هوشمند آدرس و جست‌وجو، پیشنهادها، انتخاب موتور جست‌وجو و جست‌وجوی سریع.
+- **جست‌وجو:** Google، Bing، Yahoo، DuckDuckGo، Wikipedia و GitHub؛ افزودن موتور دلخواه با الگوی HTTPS شامل `%s` یا `{searchTerms}`.
 - **دانلود:** مدیریت دانلود، نوار پیشرفت، توقف/ادامه، صف دانلود و انتخاب مسیر ذخیره.
 - **مدیریت محتوا:** نشانک‌ها، پوشه‌بندی، تاریخچه، صفحات ذخیره‌شده و پاک‌سازی داده‌ها.
 - **حریم خصوصی:** حالت خصوصی با فضای ذخیره‌سازی جدا، کنترل کوکی‌ها، مجوزهای سایت، پاک‌سازی انتخابی و داشبورد حریم خصوصی.
@@ -68,6 +68,7 @@
 - **ضدردیابی:** محافظت در برابر ردیاب‌ها و مسدودکننده تبلیغات اختیاری و قابل‌کنترل.
 - **رمز و فرم‌ها:** مدیریت رمز با ذخیره‌سازی امن سیستم‌عامل، Autofill و کنترل داده‌های فرم.
 - **مطالعه و رسانه:** Reader Mode، ترجمه، نمایش PDF، چاپ، تصویر در تصویر و کنترل رسانه.
+- **زبان رابط:** فارسی، انگلیسی، عربی، چینی ساده‌شده، فرانسوی و روسی؛ پشتیبانی راست‌به‌چپ برای فارسی و عربی.
 - **شخصی‌سازی:** تم روشن/تیره، رنگ و چیدمان، صفحه شروع، میان‌برها و کلیدهای میانبر.
 - **انتقال داده:** واردکردن نشانک‌ها و داده‌های پشتیبانی‌شده از Chrome، Edge، Firefox، Mi Browser، Huawei Browser و Samsung Internet؛ انتقال رمز فقط با رضایت و مسیر امن.
 - **افزونه‌ها (ویندوز، مرحله اولیه):** نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3 بدون فروشگاه؛ مدیریت نصب/حذف و نمایش مجوزها. موتور Electron فقط بخشی از APIهای افزونه‌های Chrome را پشتیبانی می‌کند؛ فایل `.crx` مستقیماً قابل نصب نیست. اندروید تا زمان جایگزینی WebView با موتور Chromium مستقل، افزونه ندارد.
@@ -94,6 +95,19 @@ npm run dist
 ```
 
 خروجی در پوشه `desktop/dist/` قرار می‌گیرد.
+
+### لینوکس
+
+پیش‌نیاز: Node.js 20+ و npm.
+
+```bash
+cd desktop
+npm install
+npm start
+npm run dist:linux
+```
+
+خروجی‌های AppImage، DEB و RPM در `desktop/dist/` قرار می‌گیرند. AppImage برای توزیع‌های متعدد لینوکس مناسب است؛ DEB برای Debian/Ubuntu و RPM برای Fedora/RHEL/openSUSE.
 
 ### اندروید
 
@@ -157,6 +171,7 @@ ctest --test-dir engine/build -C Release --output-on-failure
 
 - **Windows 10 and Windows 11 (64-bit):** desktop application and EXE installer.
 - **Android:** Android application and APK.
+- **Linux (64-bit):** desktop build targets AppImage, DEB and RPM; the Linux interface uses the same desktop code, extension manager, search settings and language selector as Windows.
 
 ## Current technical status
 
@@ -190,7 +205,7 @@ CEF is a candidate for a native Chromium-based Windows prototype, but CEF itself
 The following is a development plan, not a statement that every feature is currently available.
 
 - **Browsing and tabs:** multiple tabs, tab groups, pinned tabs, quick switching, session restore, separate windows, and split view.
-- **Search:** smart address/search bar, suggestions, search-engine selection, and quick search.
+- **Search:** Google, Bing, Yahoo, DuckDuckGo, Wikipedia and GitHub, plus custom HTTPS search templates using `%s` or `{searchTerms}`.
 - **Downloads:** download manager, progress, pause/resume, queue, and destination selection.
 - **Content organization:** bookmarks, folders, history, saved pages, and data clearing.
 - **Privacy:** isolated private sessions, cookie controls, site permissions, selective clearing, and a privacy dashboard.
@@ -198,6 +213,7 @@ The following is a development plan, not a statement that every feature is curre
 - **Anti-tracking:** tracker protection and optional, user-controlled ad blocking.
 - **Passwords and forms:** OS-protected password storage, autofill, and form-data controls.
 - **Reading and media:** reader mode, translation, PDF viewing, printing, picture-in-picture, and media controls.
+- **Interface languages:** Persian, English, Arabic, Simplified Chinese, French and Russian, including RTL layout for Persian and Arabic.
 - **Customization:** light/dark themes, colors, layout, start page, shortcuts, and keyboard shortcuts.
 - **Data migration:** supported import from Chrome, Edge, Firefox, Mi Browser, Huawei Browser, and Samsung Internet. Password migration requires explicit consent and a secure flow.
 - **Extensions (Windows, initial phase):** manual installation of unpacked Manifest V3 extension folders without a store, with install/remove and permission review. Electron supports only a subset of Chrome extension APIs; `.crx` files cannot be loaded directly. Android extension support is deferred until an independent Chromium runtime is integrated.
@@ -219,6 +235,19 @@ npm run dist
 ```
 
 The installer is written to `desktop/dist/`.
+
+### Linux
+
+Requirements: Node.js 20+ and npm.
+
+```bash
+cd desktop
+npm install
+npm start
+npm run dist:linux
+```
+
+AppImage, DEB and RPM packages are written to `desktop/dist/`.
 
 ### Android
 

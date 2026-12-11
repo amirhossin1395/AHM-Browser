@@ -1,9 +1,17 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ahmBrowser", {
-  version: "0.2.0",
+  version: "0.3.0",
   extensions: {
     list: () => ipcRenderer.invoke("ahm:extensions:list"),
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
     remove: id => ipcRenderer.invoke("ahm:extensions:remove", id)
+  },
+  security: {
+    onCertificateError: callback => {
+      if (typeof callback !== "function") return () => {};
+      const listener = (_event, data) => callback(data);
+      ipcRenderer.on("ahm:security:certificate-error", listener);
+      return () => ipcRenderer.removeListener("ahm:security:certificate-error", listener);
+    }
   }
 });

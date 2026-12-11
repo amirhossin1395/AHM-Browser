@@ -6,7 +6,9 @@
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-builder --win nsis"
+    "dist": "electron-builder --win nsis",
+    "dist:win": "electron-builder --win nsis",
+    "dist:linux": "electron-builder --linux AppImage deb rpm"
   },
   "devDependencies": {
     "electron": "^35.0.0",
@@ -15,10 +17,20 @@
   "build": {
     "appId": "com.ahm.browser",
     "productName": "AHM Browser",
-    "directories": { "output": "dist" },
-    "files": ["main.js", "preload.js", "index.html", "renderer.js", "styles.css"],
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "styles.css"
+    ],
     "win": {
-      "target": ["nsis"],
+      "target": [
+        "nsis"
+      ],
       "artifactName": "AHM-Browser-Setup-${version}.${ext}"
     },
     "nsis": {
@@ -26,6 +38,20 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb",
+        "rpm"
+      ],
+      "category": "Network",
+      "artifactName": "AHM-Browser-${version}-${arch}.${ext}",
+      "synopsis": "AHM Browser",
+      "description": "Secure and customizable AHM web browser"
+    },
+    "appImage": {
+      "license": "../../LICENSE"
     }
   }
 }

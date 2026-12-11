@@ -1,31 +1,37 @@
 <!doctype html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; child-src https:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none';">
-  <title>AHM Browser</title><link rel="stylesheet" href="styles.css">
+  <title>مرورگر AHM</title><link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="toolbar">
     <div class="brand"><b>AHM</b><span>Browser</span></div>
-    <button id="back" aria-label="Back">‹</button><button id="forward" aria-label="Forward">›</button>
-    <button id="reload" aria-label="Reload">↻</button>
-    <form id="address-form"><input id="address" placeholder="Search or enter address" autocomplete="off"><button type="submit">Go</button></form>
-    <button id="extensions-button" type="button">افزونه‌ها</button><button id="new-tab" aria-label="New tab">＋</button>
+    <button id="back" aria-label="Back" data-i18n-title="back">‹</button><button id="forward" aria-label="Forward" data-i18n-title="forward">›</button>
+    <button id="reload" aria-label="Reload" data-i18n-title="reload">↻</button>
+    <form id="address-form"><input id="address" placeholder="جست‌وجو یا نشانی وب را وارد کن" data-i18n-placeholder="address" autocomplete="off"><button type="submit" data-i18n="go">برو</button></form>
+    <select id="search-engine" aria-label="Search engine" title="Search engine"></select>
+    <button id="add-engine" type="button" data-i18n="addEngine">افزودن موتور</button>
+    <select id="language-select" aria-label="Language" title="Language">
+      <option value="fa">فارسی</option><option value="en">English</option><option value="ar">العربية</option><option value="zh">中文</option><option value="fr">Français</option><option value="ru">Русский</option>
+    </select>
+    <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
+  <div class="securitybar"><span id="security-status" data-state="unknown">نسخه توسعه‌ای؛ امنیت مطلق تضمین نمی‌شود.</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
   <section id="extensions-panel" class="extensions-panel" hidden>
-    <div class="extensions-heading"><h2>مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close">×</button></div>
-    <p>نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3؛ بدون فروشگاه. فقط افزونه‌های مورد اعتماد را نصب کن.</p>
-    <p class="extension-limit">در نسخه فعلی، فایل CRX مستقیماً پشتیبانی نمی‌شود و همه APIهای کروم هم تضمین‌شده نیستند. فایل ZIP را بیرون از مرورگر استخراج کن و پوشه‌ای را انتخاب کن که manifest.json در ریشه آن است.</p>
-    <button id="install-extension" type="button">انتخاب پوشه افزونه</button><ul id="extensions-list"></ul>
+    <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
+    <p data-i18n="extensionDesc">نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
+    <p class="extension-limit" data-i18n="extensionLimit">فایل CRX مستقیماً پشتیبانی نمی‌شود.</p>
+    <button id="install-extension" type="button" data-i18n="choose">انتخاب پوشه افزونه</button><ul id="extensions-list"></ul>
     <p id="extensions-status" role="status" aria-live="polite"></p>
   </section>
   <main>
-    <section id="home"><div class="hero">AHM</div><h1>Browse beyond.</h1><p>A cleaner place to explore the web.</p>
-      <form id="home-form"><input id="home-query" placeholder="Search the web or enter a website"><button type="submit">Search</button></form>
+    <section id="home"><div class="hero">AHM</div><h1 data-i18n="homeTitle">فراتر از وب‌گردی.</h1><p data-i18n="homeDesc">فضایی ساده و امن‌تر برای کشف وب.</p>
+      <form id="home-form"><input id="home-query" placeholder="در وب جست‌وجو کن یا نشانی سایت را وارد کن" data-i18n-placeholder="homePlaceholder"><button type="submit" data-i18n="search">جست‌وجو</button></form>
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
-      <small>Early development build. More browser features are in progress.</small>
+      <small data-i18n="secureNote">نسخه توسعه‌ای؛ امنیت مطلق تضمین نمی‌شود.</small>
     </section>
     <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
   </main>

@@ -38,11 +38,47 @@ jobs:
         run: npm install
       - name: Build installer
         working-directory: source/desktop
-        run: npm run dist
+        run: npm run dist:win
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-Windows-Setup
           path: source/desktop/dist/*.exe
+          if-no-files-found: error
+
+  linux:
+    name: Linux AppImage, DEB and RPM
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        env:
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_REF: ${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
+        run: |
+          curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate desktop JavaScript
+        working-directory: source/desktop
+        run: |
+          node --check main.js
+          node --check preload.js
+          node --check renderer.js
+      - name: Install dependencies
+        working-directory: source/desktop
+        run: npm install
+      - name: Build Linux packages
+        working-directory: source/desktop
+        run: npm run dist:linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AHM-Browser-Linux
+          path: |
+            source/desktop/dist/*.AppImage
+            source/desktop/dist/*.deb
+            source/desktop/dist/*.rpm
           if-no-files-found: error
 
   android:

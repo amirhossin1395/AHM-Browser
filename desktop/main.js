@@ -18,6 +18,18 @@ function assertTrustedUi(event) {
   if (!event.senderFrame || event.senderFrame.url !== appPageUrl) throw new Error("درخواست از رابط اصلی AHM Browser ارسال نشده است.");
 }
 function configureSecurity() {
+  app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
+    // Never bypass certificate verification. Invalid, expired, self-signed,
+    // or hostname-mismatched certificates are rejected.
+    event.preventDefault();
+    callback(false);
+    let host = "unknown";
+    try { host = new URL(url).hostname; } catch {}
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send("ahm:security:certificate-error", { host, error });
+    }
+  });
+
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   browserSession.setPermissionCheckHandler(() => false);
   app.on("web-contents-created", (_event, contents) => {

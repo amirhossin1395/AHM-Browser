@@ -4,66 +4,145 @@ const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
 const list = document.getElementById("extensions-list");
 const status = document.getElementById("extensions-status");
+const securityStatus = document.getElementById("security-status");
+const searchSelect = document.getElementById("search-engine");
+const languageSelect = document.getElementById("language-select");
+
+const dictionaries = {
+  fa: {dir:"rtl",title:"مرورگر AHM",back:"بازگشت",forward:"جلو",reload:"بارگذاری مجدد",address:"جست‌وجو یا نشانی وب را وارد کن",go:"برو",extensions:"افزونه‌ها",newTab:"زبانه جدید",homeTitle:"فراتر از وب‌گردی.",homeDesc:"فضایی ساده و امن‌تر برای کشف وب.",search:"جست‌وجو",homePlaceholder:"در وب جست‌وجو کن یا نشانی سایت را وارد کن",extensionTitle:"مدیریت افزونه‌ها",extensionDesc:"نصب دستی پوشه استخراج‌شده افزونه‌های Manifest V3؛ بدون فروشگاه.",extensionLimit:"در نسخه فعلی، فایل CRX مستقیماً پشتیبانی نمی‌شود و همه APIهای کروم تضمین‌شده نیستند. ZIP را استخراج و پوشه دارای manifest.json را انتخاب کن.",choose:"انتخاب پوشه افزونه",close:"بستن",empty:"هنوز افزونه‌ای نصب نشده است.",remove:"حذف",noPerm:"بدون مجوز اضافی",hosts:"دسترسی سایت",permissions:"مجوزها",version:"نسخه",warning:"هشدار امنیتی",installed:"افزونه نصب شد.",removed:"افزونه حذف شد.",cancelled:"نصب لغو شد.",checking:"در حال بررسی پوشه افزونه...",https:"HTTPS — بررسی گواهی توسط Chromium",http:"اتصال HTTP ناامن",certError:"خطای گواهی SSL؛ اتصال مسدود شد",insecure:"سایت HTTPS ندارد",lang:"زبان",addEngine:"افزودن موتور",enginePrompt:"نام موتور جست‌وجو:",urlPrompt:"نشانی جست‌وجو با %s یا {searchTerms}؛ مانند https://example.com/search?q=%s",engineError:"نشانی موتور باید HTTPS و دارای %s یا {searchTerms} باشد.",engineAdded:"موتور جست‌وجو اضافه شد.",engineExists:"این موتور قبلاً وجود دارد.",secureNote:"نسخه توسعه‌ای؛ امنیت مطلق تضمین نمی‌شود."},
+  en: {dir:"ltr",title:"AHM Browser",back:"Back",forward:"Forward",reload:"Reload",address:"Search or enter address",go:"Go",extensions:"Extensions",newTab:"New tab",homeTitle:"Browse beyond.",homeDesc:"A cleaner, safer place to explore the web.",search:"Search",homePlaceholder:"Search the web or enter a website",extensionTitle:"Extension manager",extensionDesc:"Manually install extracted Manifest V3 extension folders; no store.",extensionLimit:"Direct CRX installation is not supported yet, and Chrome API compatibility is partial. Extract the ZIP and choose the folder containing manifest.json.",choose:"Choose extension folder",close:"Close",empty:"No extensions installed yet.",remove:"Remove",noPerm:"No extra permissions",hosts:"Site access",permissions:"Permissions",version:"Version",warning:"Security warning",installed:"Extension installed.",removed:"Extension removed.",cancelled:"Installation cancelled.",checking:"Inspecting extension folder...",https:"HTTPS — certificate checked by Chromium",http:"Insecure HTTP connection",certError:"SSL certificate error; connection blocked",insecure:"Site does not use HTTPS",lang:"Language",addEngine:"Add engine",enginePrompt:"Search engine name:",urlPrompt:"Search URL with %s or {searchTerms}; e.g. https://example.com/search?q=%s",engineError:"Engine URL must use HTTPS and include %s or {searchTerms}.",engineAdded:"Search engine added.",engineExists:"This engine already exists.",secureNote:"Development build; absolute security is not guaranteed."},
+  ar: {dir:"rtl",title:"متصفح AHM",back:"رجوع",forward:"التالي",reload:"إعادة تحميل",address:"ابحث أو أدخل عنواناً",go:"اذهب",extensions:"الإضافات",newTab:"علامة تبويب جديدة",homeTitle:"تصفح آفاقاً جديدة.",homeDesc:"مساحة أنظف وأكثر أماناً لاستكشاف الويب.",search:"بحث",homePlaceholder:"ابحث في الويب أو أدخل موقعاً",extensionTitle:"إدارة الإضافات",extensionDesc:"تثبيت يدوي لمجلدات إضافات Manifest V3 المستخرجة، دون متجر.",extensionLimit:"تثبيت CRX المباشر غير مدعوم حالياً، ودعم واجهات Chrome جزئي. فك ZIP واختر المجلد الذي يحتوي manifest.json.",choose:"اختيار مجلد الإضافة",close:"إغلاق",empty:"لا توجد إضافات مثبتة.",remove:"إزالة",noPerm:"لا توجد أذونات إضافية",hosts:"الوصول إلى المواقع",permissions:"الأذونات",version:"الإصدار",warning:"تحذير أمني",installed:"تم تثبيت الإضافة.",removed:"تمت إزالة الإضافة.",cancelled:"تم إلغاء التثبيت.",checking:"جارٍ فحص مجلد الإضافة...",https:"HTTPS — يتحقق Chromium من الشهادة",http:"اتصال HTTP غير آمن",certError:"خطأ في شهادة SSL؛ تم حظر الاتصال",insecure:"الموقع لا يستخدم HTTPS",lang:"اللغة",addEngine:"إضافة محرك",enginePrompt:"اسم محرك البحث:",urlPrompt:"رابط البحث مع %s أو {searchTerms}",engineError:"يجب أن يكون الرابط HTTPS وأن يحتوي %s أو {searchTerms}.",engineAdded:"تمت إضافة محرك البحث.",engineExists:"هذا المحرك موجود بالفعل.",secureNote:"نسخة تطويرية؛ لا يوجد ضمان للأمان المطلق."},
+  zh: {dir:"ltr",title:"AHM 浏览器",back:"后退",forward:"前进",reload:"刷新",address:"搜索或输入网址",go:"前往",extensions:"扩展程序",newTab:"新标签页",homeTitle:"探索更广阔的网络。",homeDesc:"更简洁、更安全的网络探索空间。",search:"搜索",homePlaceholder:"搜索网页或输入网址",extensionTitle:"扩展程序管理",extensionDesc:"手动安装已解压的 Manifest V3 扩展文件夹，无应用商店。",extensionLimit:"暂不支持直接安装 CRX，Chrome API 仅部分兼容。请解压 ZIP 并选择含 manifest.json 的文件夹。",choose:"选择扩展文件夹",close:"关闭",empty:"尚未安装扩展程序。",remove:"移除",noPerm:"无额外权限",hosts:"网站访问权限",permissions:"权限",version:"版本",warning:"安全警告",installed:"扩展程序已安装。",removed:"扩展程序已移除。",cancelled:"安装已取消。",checking:"正在检查扩展文件夹…",https:"HTTPS — Chromium 正在验证证书",http:"不安全的 HTTP 连接",certError:"SSL 证书错误；连接已阻止",insecure:"网站未使用 HTTPS",lang:"语言",addEngine:"添加搜索引擎",enginePrompt:"搜索引擎名称：",urlPrompt:"搜索网址需包含 %s 或 {searchTerms}",engineError:"搜索引擎网址必须使用 HTTPS 并包含搜索占位符。",engineAdded:"搜索引擎已添加。",engineExists:"该搜索引擎已存在。",secureNote:"开发版本；不保证绝对安全。"},
+  fr: {dir:"ltr",title:"Navigateur AHM",back:"Précédent",forward:"Suivant",reload:"Actualiser",address:"Rechercher ou saisir une adresse",go:"Aller",extensions:"Extensions",newTab:"Nouvel onglet",homeTitle:"Explorez plus loin.",homeDesc:"Un espace plus simple et plus sûr pour explorer le Web.",search:"Rechercher",homePlaceholder:"Rechercher sur le Web ou saisir un site",extensionTitle:"Gestionnaire d’extensions",extensionDesc:"Installation manuelle de dossiers Manifest V3 extraits, sans boutique.",extensionLimit:"L’installation directe CRX n’est pas encore prise en charge et les API Chrome sont partiellement compatibles. Extrayez le ZIP et choisissez le dossier contenant manifest.json.",choose:"Choisir le dossier",close:"Fermer",empty:"Aucune extension installée.",remove:"Supprimer",noPerm:"Aucune autorisation supplémentaire",hosts:"Accès aux sites",permissions:"Autorisations",version:"Version",warning:"Avertissement de sécurité",installed:"Extension installée.",removed:"Extension supprimée.",cancelled:"Installation annulée.",checking:"Vérification du dossier…",https:"HTTPS — certificat vérifié par Chromium",http:"Connexion HTTP non sécurisée",certError:"Erreur de certificat SSL ; connexion bloquée",insecure:"Le site n’utilise pas HTTPS",lang:"Langue",addEngine:"Ajouter un moteur",enginePrompt:"Nom du moteur :",urlPrompt:"URL de recherche avec %s ou {searchTerms}",engineError:"L’URL doit utiliser HTTPS et contenir %s ou {searchTerms}.",engineAdded:"Moteur ajouté.",engineExists:"Ce moteur existe déjà.",secureNote:"Version de développement ; sécurité absolue non garantie."},
+  ru: {dir:"ltr",title:"Браузер AHM",back:"Назад",forward:"Вперёд",reload:"Обновить",address:"Поиск или ввод адреса",go:"Перейти",extensions:"Расширения",newTab:"Новая вкладка",homeTitle:"Открывайте больше.",homeDesc:"Более простое и безопасное пространство для веба.",search:"Поиск",homePlaceholder:"Искать в интернете или ввести адрес",extensionTitle:"Менеджер расширений",extensionDesc:"Ручная установка распакованных расширений Manifest V3 без магазина.",extensionLimit:"Прямая установка CRX пока не поддерживается, совместимость с API Chrome частичная. Распакуйте ZIP и выберите папку с manifest.json.",choose:"Выбрать папку расширения",close:"Закрыть",empty:"Расширения ещё не установлены.",remove:"Удалить",noPerm:"Нет дополнительных разрешений",hosts:"Доступ к сайтам",permissions:"Разрешения",version:"Версия",warning:"Предупреждение безопасности",installed:"Расширение установлено.",removed:"Расширение удалено.",cancelled:"Установка отменена.",checking:"Проверка папки расширения…",https:"HTTPS — Chromium проверяет сертификат",http:"Небезопасное HTTP-соединение",certError:"Ошибка SSL-сертификата; соединение заблокировано",insecure:"Сайт не использует HTTPS",lang:"Язык",addEngine:"Добавить поиск",enginePrompt:"Название поисковика:",urlPrompt:"URL поиска с %s или {searchTerms}",engineError:"URL должен использовать HTTPS и содержать %s или {searchTerms}.",engineAdded:"Поисковик добавлен.",engineExists:"Этот поисковик уже существует.",secureNote:"Тестовая версия; абсолютная безопасность не гарантируется."}
+};
+
+let language = localStorage.getItem("ahm-language") || "fa";
+if (!dictionaries[language]) language = "fa";
+let engines = [
+  {id:"google",name:"Google",template:"https://www.google.com/search?q=%s"},
+  {id:"bing",name:"Bing",template:"https://www.bing.com/search?q=%s"},
+  {id:"yahoo",name:"Yahoo",template:"https://search.yahoo.com/search?p=%s"},
+  {id:"duckduckgo",name:"DuckDuckGo",template:"https://duckduckgo.com/?q=%s"},
+  {id:"wikipedia",name:"Wikipedia",template:"https://{wiki}.wikipedia.org/w/index.php?search=%s"},
+  {id:"github",name:"GitHub",template:"https://github.com/search?q=%s"}
+];
+try {
+  const saved = JSON.parse(localStorage.getItem("ahm-custom-engines") || "[]");
+  if (Array.isArray(saved)) engines.push(...saved.filter(x => x && typeof x.name === "string" && typeof x.template === "string" && x.id && x.template.includes("%s")));
+} catch {}
+let selectedEngine = localStorage.getItem("ahm-search-engine") || "google";
+function t(key) { return dictionaries[language][key] || dictionaries.en[key] || key; }
+function applyLanguage() {
+  const d = dictionaries[language];
+  document.documentElement.lang = language === "zh" ? "zh-CN" : language;
+  document.documentElement.dir = d.dir;
+  document.title = t("title");
+  document.querySelectorAll("[data-i18n]").forEach(el => { const key = el.dataset.i18n; el.textContent = t(key); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+  document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  securityStatus.textContent = t("secureNote");
+}
+function renderEngines() {
+  searchSelect.replaceChildren();
+  for (const e of engines) {
+    const opt = document.createElement("option"); opt.value=e.id; opt.textContent=e.name; searchSelect.append(opt);
+  }
+  if (!engines.some(e=>e.id===selectedEngine)) selectedEngine="google";
+  searchSelect.value=selectedEngine;
+}
+function currentEngine() { return engines.find(e=>e.id===selectedEngine) || engines[0]; }
+function searchUrl(query) {
+  const engine=currentEngine();
+  let template=engine.template;
+  if (engine.id==="wikipedia") {
+    const wiki = ({fa:"fa",en:"en",ar:"ar",zh:"zh",fr:"fr",ru:"ru"})[language] || "en";
+    template=template.replace("{wiki}",wiki);
+  }
+  return template.replaceAll("%s",encodeURIComponent(query)).replaceAll("{searchTerms}",encodeURIComponent(query));
+}
 function resolveTarget(value) {
-  const text = value.trim();
+  const text=value.trim();
   if (!text) return "";
   if (/^https?:\/\//i.test(text)) return text;
-  if (/^[\w-]+(\.[\w-]+)+([/:?#].*)?$/i.test(text)) return "https://" + text;
-  return "https://www.google.com/search?q=" + encodeURIComponent(text);
+  if (/^[\w-]+(\.[\w-]+)+([/:?#].*)?$/i.test(text)) return "https://"+text;
+  return searchUrl(text);
+}
+function setSecurity(url) {
+  try {
+    const u=new URL(url);
+    securityStatus.textContent=u.protocol==="https:" ? t("https") : t("http");
+    securityStatus.dataset.state=u.protocol==="https:" ? "secure" : "insecure";
+  } catch { securityStatus.textContent=t("secureNote"); securityStatus.dataset.state="unknown"; }
 }
 function navigate(value) {
-  const target = resolveTarget(value);
+  let target=resolveTarget(value);
   if (!target) return;
-  address.value = target; home.hidden = true; view.style.display = "block"; view.loadURL(target);
+  // HTTPS-first for manually entered HTTP addresses. No silent downgrade fallback.
+  if (/^http:\/\//i.test(target)) target=target.replace(/^http:/i,"https:");
+  address.value=target; home.hidden=true; view.style.display="block"; setSecurity(target); view.loadURL(target);
 }
-document.getElementById("address-form").addEventListener("submit", e => { e.preventDefault(); navigate(address.value); });
-document.getElementById("home-form").addEventListener("submit", e => { e.preventDefault(); navigate(document.getElementById("home-query").value); });
-document.getElementById("back").addEventListener("click", () => { if (view.canGoBack()) view.goBack(); });
-document.getElementById("forward").addEventListener("click", () => { if (view.canGoForward()) view.goForward(); });
-document.getElementById("reload").addEventListener("click", () => { if (view.getURL() && view.getURL() !== "about:blank") view.reload(); });
-document.getElementById("new-tab").addEventListener("click", () => { view.loadURL("about:blank"); view.style.display = "none"; home.hidden = false; address.value = ""; });
-document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
-view.addEventListener("did-navigate", e => { address.value = e.url; });
-view.addEventListener("did-navigate-in-page", e => { address.value = e.url; });
-view.addEventListener("page-title-updated", e => { document.title = (e.title || "AHM Browser") + " — AHM Browser"; });
-function setStatus(message, error = false) { status.textContent = message; status.dataset.error = error ? "true" : "false"; }
-async function refreshExtensions() {
-  try {
-    const items = await window.ahmBrowser.extensions.list();
-    list.replaceChildren();
-    if (!items.length) { const li = document.createElement("li"); li.textContent = "هنوز افزونه‌ای نصب نشده است."; list.append(li); return; }
-    for (const item of items) {
-      const li = document.createElement("li"), details = document.createElement("div");
-      const name = document.createElement("strong"), version = document.createElement("small");
-      name.textContent = item.name;
-      version.textContent = "نسخه " + item.version;
-      const permissions = document.createElement("small");
-      permissions.textContent = "مجوزها: " + (item.permissions.length ? item.permissions.join(", ") : "بدون مجوز اضافی");
-      const hosts = document.createElement("small");
-      hosts.textContent = "دسترسی سایت: " + (item.hosts.length ? item.hosts.slice(0, 8).join(", ") : "بدون دسترسی میزبان");
-      details.append(name, version, permissions, hosts);
-      if (item.highRisk.length || item.broad) {
-        const warning = document.createElement("small");
-        warning.textContent = "هشدار امنیتی: " + [...item.highRisk, ...(item.broad ? ["دسترسی گسترده به سایت‌ها"] : [])].join(", ");
-        warning.style.color = "#ffb36b";
-        details.append(warning);
-      }
-      const remove = document.createElement("button"); remove.type = "button"; remove.textContent = "حذف";
-      remove.addEventListener("click", async () => {
-        try { await window.ahmBrowser.extensions.remove(item.id); setStatus("افزونه حذف شد."); await refreshExtensions(); }
-        catch (error) { setStatus(error.message, true); }
-      });
-      li.append(details, remove); list.append(li);
+document.getElementById("address-form").addEventListener("submit",e=>{e.preventDefault();navigate(address.value);});
+document.getElementById("home-form").addEventListener("submit",e=>{e.preventDefault();navigate(document.getElementById("home-query").value);});
+document.getElementById("back").addEventListener("click",()=>{if(view.canGoBack())view.goBack();});
+document.getElementById("forward").addEventListener("click",()=>{if(view.canGoForward())view.goForward();});
+document.getElementById("reload").addEventListener("click",()=>{if(view.getURL()&&view.getURL()!=="about:blank")view.reload();});
+document.getElementById("new-tab").addEventListener("click",()=>{view.loadURL("about:blank");view.style.display="none";home.hidden=false;address.value="";securityStatus.textContent=t("secureNote");});
+document.querySelectorAll("[data-url]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.url)));
+view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);});
+view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);});
+view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");});
+view.addEventListener("did-fail-load",e=>{if(e.errorCode===-200)securityStatus.textContent=t("certError");});
+if (window.ahmBrowser?.security?.onCertificateError) {
+  window.ahmBrowser.security.onCertificateError(({host,error})=>{
+    securityStatus.textContent=t("certError")+" ("+host+" / "+error+")";
+    securityStatus.dataset.state="error";
+  });
+}
+function setStatus(message,error=false){status.textContent=message;status.dataset.error=error?"true":"false";}
+async function refreshExtensions(){
+  try{
+    const items=await window.ahmBrowser.extensions.list();list.replaceChildren();
+    if(!items.length){const li=document.createElement("li");li.textContent=t("empty");list.append(li);return;}
+    for(const item of items){
+      const li=document.createElement("li"),details=document.createElement("div");
+      const name=document.createElement("strong"),version=document.createElement("small");
+      name.textContent=item.name;version.textContent=t("version")+" "+item.version;
+      const permissions=document.createElement("small");permissions.textContent=t("permissions")+": "+(item.permissions.length?item.permissions.join(", "):t("noPerm"));
+      const hosts=document.createElement("small");hosts.textContent=t("hosts")+": "+(item.hosts.length?item.hosts.slice(0,8).join(", "):t("noPerm"));
+      details.append(name,version,permissions,hosts);
+      if(item.highRisk.length||item.broad){const warning=document.createElement("small");warning.textContent=t("warning")+": "+[...item.highRisk,...(item.broad?["broad host access"]:[])].join(", ");warning.style.color="#ffb36b";details.append(warning);}
+      const remove=document.createElement("button");remove.type="button";remove.textContent=t("remove");
+      remove.addEventListener("click",async()=>{try{await window.ahmBrowser.extensions.remove(item.id);setStatus(t("removed"));await refreshExtensions();}catch(error){setStatus(error.message,true);}});
+      li.append(details,remove);list.append(li);
     }
-  } catch (error) { setStatus(error.message, true); }
+  }catch(error){setStatus(error.message,true);}
 }
-document.getElementById("extensions-button").addEventListener("click", async () => { panel.hidden = !panel.hidden; if (!panel.hidden) await refreshExtensions(); });
-document.getElementById("close-extensions").addEventListener("click", () => { panel.hidden = true; });
-document.getElementById("install-extension").addEventListener("click", async () => {
-  try {
-    setStatus("در حال بررسی پوشه افزونه...");
-    const result = await window.ahmBrowser.extensions.install();
-    if (result.cancelled) { setStatus("نصب لغو شد."); return; }
-    setStatus("افزونه " + result.extension.name + " نصب شد."); await refreshExtensions();
-  } catch (error) { setStatus(error.message, true); }
+document.getElementById("extensions-button").addEventListener("click",async()=>{panel.hidden=!panel.hidden;if(!panel.hidden)await refreshExtensions();});
+document.getElementById("close-extensions").addEventListener("click",()=>{panel.hidden=true;});
+document.getElementById("install-extension").addEventListener("click",async()=>{
+  try{setStatus(t("checking"));const result=await window.ahmBrowser.extensions.install();if(result.cancelled){setStatus(t("cancelled"));return;}setStatus(t("installed"));await refreshExtensions();}
+  catch(error){setStatus(error.message,true);}
 });
+function addCustomEngine(){
+  const name=prompt(t("enginePrompt"));if(!name||!name.trim())return;
+  const template=prompt(t("urlPrompt"));if(!template)return;
+  try{
+    if(!template.includes("%s")&&!template.includes("{searchTerms}"))throw new Error();
+    const sample=template.replaceAll("%s","test").replaceAll("{searchTerms}","test");
+    const u=new URL(sample);
+    if(u.protocol!=="https:"||u.username||u.password||!u.hostname)throw new Error();
+    const id="custom-"+crypto.randomUUID();
+    if(engines.some(e=>e.name.toLowerCase()===name.trim().toLowerCase())){setStatus(t("engineExists"),true);return;}
+    const item={id,name:name.trim(),template};
+    engines.push(item);
+    const customs=engines.filter(e=>e.id.startsWith("custom-"));
+    localStorage.setItem("ahm-custom-engines",JSON.stringify(customs));
+    selectedEngine=id;localStorage.setItem("ahm-search-engine",id);renderEngines();setStatus(t("engineAdded"));
+  }catch{setStatus(t("engineError"),true);}
+}
+searchSelect.addEventListener("change",()=>{selectedEngine=searchSelect.value;localStorage.setItem("ahm-search-engine",selectedEngine);});
+document.getElementById("add-engine").addEventListener("click",addCustomEngine);
+languageSelect.value=language;
+languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);applyLanguage();renderEngines();});
+applyLanguage();renderEngines();

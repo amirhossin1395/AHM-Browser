@@ -67,3 +67,7 @@ AHM Engine is the planned browser runtime for AHM Browser. The goal is a secure,
 ## 7. Honest status / وضعیت شفاف
 
 The current engine directory is a C++20 foundation and test suite, not a browser renderer. It does not render HTML, execute website JavaScript, or implement a network stack. These capabilities must come from a real Chromium-based backend and be integrated and tested before the engine can be called operational.
+
+
+## Desktop platform parity / Linux
+The Electron desktop shell is shared between Windows and Linux. Linux packaging targets AppImage, DEB and RPM. Both desktop platforms share the extension-folder workflow, TLS certificate rejection handling, custom search engine configuration and six UI languages. Linux is a distribution target for the current Chromium/Electron runtime, not a separate AHM rendering engine.

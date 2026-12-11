@@ -19,6 +19,19 @@ Electron فقط زیرمجموعه‌ای از Chrome Extensions API را پشت
 
 فایل CRX را تغییر نام نده و ZIP فرض نکن؛ قالب CRX ساختار و امضای مخصوص دارد. پشتیبانی مستقیم CRX به میزبان Chromium/CEF با اعتبارسنجی بسته و امضا نیاز دارد.
 
+## Linux
+Linux uses the same Electron desktop shell and therefore shares the Windows desktop UI, extension-folder workflow, search engine settings and language selector. Linux release targets are AppImage, DEB and RPM. The host distribution's security updates, certificate store and sandbox/runtime environment remain relevant; package format alone does not provide a sandbox.
+
+## TLS / HTTPS
+- Chromium performs TLS certificate verification using its network stack and the platform trust configuration. AHM does not install its own root CA and does not provide a certificate bypass.
+- The desktop app explicitly rejects Electron `certificate-error` events with `callback(false)` and reports the host/error to the UI. Never add a user-facing 'ignore certificate error' button.
+- Manually entered `http://` addresses are upgraded to `https://` first. There is no automatic HTTP downgrade fallback; if the site does not support HTTPS, the user must consciously choose another route outside this strict-first navigation flow.
+- HTTP pages are labelled as insecure. HTTPS in the address bar alone is not presented as proof that a website is trustworthy or malware-free.
+- Chromium handles certificate chain, expiry, hostname and trust validation; additional QA must cover expired, self-signed, hostname-mismatch and revoked/unknown-issuer cases on supported OSes.
+
+## Interface languages and search
+The desktop UI includes Persian, English, Arabic, Simplified Chinese, French and Russian. Persian and Arabic use RTL layout. Search engines include Google, Bing, Yahoo, DuckDuckGo, Wikipedia and GitHub; custom providers must use HTTPS and a `%s` or `{searchTerms}` placeholder.
+
 ## Android
 Android System WebView فعلی میزبان افزونه‌های Chrome نیست. پشتیبانی اندروید به ادغام Chromium و طراحی جداگانه مدیریت افزونه نیاز دارد و فعلاً فعال نیست.
 
