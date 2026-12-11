@@ -1,0 +1,15 @@
+node_modules/
+desktop/node_modules/
+desktop/dist/
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.jks
+*.keystore
+.env
+.env.*
