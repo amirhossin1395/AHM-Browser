@@ -1,3 +1,4 @@
+// © 2026 AHM Browser
 #include "ahm_engine/engine.hpp"
 
 #include <algorithm>
