@@ -578,7 +578,7 @@ function registerDownloadInspection(targetSession = browserSession, privateMode 
       filePath: "", bytes: 0, receivedBytes: 0, totalBytes: item.getTotalBytes(),
       sha256: "", status: "in-progress", note: "دانلود در حال انجام است."
     };
-    activeDownloads.set(id, { item, record });
+    activeDownloads.set(id, { item, record, privateMode });
     publishDownload(record);
     item.on("updated", (_downloadEvent, state) => {
       record.receivedBytes = item.getReceivedBytes();
@@ -647,6 +647,9 @@ ipcMain.handle("ahm:private:clear", async event => {
   assertTrustedUi(event);
   privateSessionGeneration++;
   privateDownloadRecords.length = 0;
+  for (const [id, entry] of activeDownloads) {
+    if (entry.privateMode) { try { entry.item.cancel(); } catch {} activeDownloads.delete(id); }
+  }
   const privateSession = session.fromPartition("ahm-private-session");
   await privateSession.clearStorageData();
   await privateSession.clearCache();
