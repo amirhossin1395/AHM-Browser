@@ -522,7 +522,7 @@ function registerDownloadInspection() {
         const highRisk = HIGH_RISK_DOWNLOAD_EXTENSIONS.has(extension);
         const sourceProtocol = (() => { try { return new URL(sourceUrl).protocol; } catch { return "unknown:"; } })();
         const report = {
-          time: new Date().toISOString(), filename, sourceUrl, sourceProtocol,
+          time: new Date().toISOString(), filename, sourceUrl, sourceProtocol, filePath,
           bytes: result.bytes, sha256: result.sha256, magic: result.magic,
           status: highRisk ? "manual-review-required" : "integrity-hash-recorded",
           note: highRisk
@@ -555,6 +555,25 @@ function registerDownloadInspection() {
     });
   });
 }
+
+
+ipcMain.handle("ahm:downloads:list", async event => {
+  assertTrustedUi(event);
+  const logPath = path.join(app.getPath("userData"), "download-security-audit.json");
+  try {
+    const data = JSON.parse(await fs.readFile(logPath, "utf8"));
+    return Array.isArray(data) ? data.slice(0, 100).map(({ time, filename, sourceUrl, sourceProtocol, filePath, bytes, sha256, status, note }) =>
+      ({ time, filename, sourceUrl, sourceProtocol, filePath, bytes, sha256, status, note })) : [];
+  } catch (error) { if (error.code === "ENOENT") return []; throw error; }
+});
+ipcMain.handle("ahm:downloads:reveal", async (event, filePath) => {
+  assertTrustedUi(event);
+  if (typeof filePath !== "string" || !path.isAbsolute(filePath)) throw new Error("مسیر فایل معتبر نیست.");
+  const stat = await fs.lstat(filePath);
+  if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("فایل عادی پیدا نشد.");
+  shell.showItemInFolder(filePath);
+  return { revealed: true };
+});
 
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
