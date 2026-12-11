@@ -58,7 +58,8 @@ async function inspectExtensionFolder(folder) {
     ...(Array.isArray(m.host_permissions) ? m.host_permissions : []),
     ...(Array.isArray(m.content_scripts) ? m.content_scripts.flatMap(x => Array.isArray(x.matches) ? x.matches : []) : [])
   ].filter(x => typeof x === "string");
-  const highRisk = perms.filter(x => ["debugger", "nativeMessaging", "proxy", "management", "webRequestBlocking"].includes(x));
+  const allPermissions = [...new Set([...perms, ...optional])];
+  const highRisk = allPermissions.filter(x => ["debugger", "nativeMessaging", "proxy", "management", "webRequestBlocking"].includes(x));
   const broad = hosts.some(x => ["<all_urls>", "*://*/*", "http://*/*", "https://*/*"].includes(x));
   return { root, name: m.name, version: m.version, permissions: [...new Set([...perms, ...optional])], hosts: [...new Set(hosts)], highRisk, broad };
 }
