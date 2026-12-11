@@ -28,6 +28,15 @@ function assertTrustedUi(event) {
   if (!event.senderFrame || event.senderFrame.url !== appPageUrl) throw new Error("درخواست از رابط اصلی AHM Browser ارسال نشده است.");
 }
 function configureSecurity() {
+  const hardenedSessions = new WeakSet();
+  const hardenSession = targetSession => {
+    if (hardenedSessions.has(targetSession)) return;
+    hardenedSessions.add(targetSession);
+    targetSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    targetSession.setPermissionCheckHandler(() => false);
+  };
+  hardenSession(browserSession);
+  app.on("session-created", (_event, createdSession) => hardenSession(createdSession));
   app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
     // Never bypass certificate verification. Invalid, expired, self-signed,
     // or hostname-mismatched certificates are rejected.
@@ -40,8 +49,7 @@ function configureSecurity() {
     }
   });
 
-  browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  browserSession.setPermissionCheckHandler(() => false);
+  // Permission handlers are attached to every session, including isolated profiles.
   app.on("web-contents-created", (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event, url) => {
@@ -556,6 +564,14 @@ function registerDownloadInspection() {
   });
 }
 
+
+ipcMain.handle("ahm:private:clear", async event => {
+  assertTrustedUi(event);
+  const privateSession = session.fromPartition("ahm-private-session");
+  await privateSession.clearStorageData();
+  await privateSession.clearCache();
+  return { cleared: true };
+});
 
 ipcMain.handle("ahm:downloads:list", async event => {
   assertTrustedUi(event);
