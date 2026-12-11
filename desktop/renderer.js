@@ -408,15 +408,15 @@ async function openDataPanel(kind) {
   currentDataPanelKind = kind;
   panel.hidden = true;
   dataPanel.hidden = false;
-  dataTitle.textContent = kind === "bookmarks" ? t("bookmarks") : kind === "history" ? t("history") : "مدیریت دانلودها";
+  dataTitle.textContent = kind === "bookmarks" ? t("bookmarks") : kind === "history" ? t("history") : kind === "pwas" ? "مدیریت وب‌اپ‌ها" : "مدیریت دانلودها";
   clearHistoryButton.hidden = kind !== "history";
   dataList.replaceChildren();
   dataStatus.textContent = "";
   try {
-    const items = kind === "downloads" ? await window.ahmBrowser.downloads.list() : await window.ahmBrowser.core.request(kind + ".list", {});
+    const items = kind === "downloads" ? await window.ahmBrowser.downloads.list() : kind === "pwas" ? await window.ahmBrowser.pwa.list() : await window.ahmBrowser.core.request(kind + ".list", {});
     if (!items.length) {
       const li = document.createElement("li");
-      li.textContent = kind === "downloads" ? "هنوز دانلود تکمیل‌شده‌ای ثبت نشده است." : t(kind === "bookmarks" ? "noBookmarks" : "noHistory");
+      li.textContent = kind === "downloads" ? "هنوز دانلودی ثبت نشده است." : kind === "pwas" ? "وب‌اپ نصب‌شده‌ای وجود ندارد." : t(kind === "bookmarks" ? "noBookmarks" : "noHistory");
       dataList.append(li);
       return;
     }
@@ -438,6 +438,13 @@ async function openDataPanel(kind) {
           reveal.addEventListener("click", async () => { try { await window.ahmBrowser.downloads.reveal(item.filePath); } catch (error) { dataStatus.textContent = error.message; } });
           details.append(name, info, source, reveal);
         }
+      } else if (kind === "pwas") {
+        const openPwa = document.createElement("button"); openPwa.type = "button"; openPwa.textContent = "اجرای " + (item.name || "وب‌اپ");
+        openPwa.addEventListener("click", async () => { try { await window.ahmBrowser.pwa.open(item.startUrl); } catch (error) { dataStatus.textContent = error.message; } });
+        const removePwa = document.createElement("button"); removePwa.type = "button"; removePwa.textContent = "حذف از فهرست";
+        removePwa.addEventListener("click", async () => { try { await window.ahmBrowser.pwa.remove(item.startUrl); await openDataPanel("pwas"); } catch (error) { dataStatus.textContent = error.message; } });
+        const scope = document.createElement("small"); scope.textContent = item.scope || "";
+        details.append(openPwa, scope); li.append(details, removePwa); dataList.append(li); continue;
       } else {
         const open = document.createElement("button");
         open.type = "button";
@@ -465,6 +472,7 @@ async function openDataPanel(kind) {
 document.getElementById("bookmarks-button").addEventListener("click", () => openDataPanel("bookmarks"));
 document.getElementById("history-button").addEventListener("click", () => openDataPanel("history"));
 document.getElementById("downloads-button").addEventListener("click", () => openDataPanel("downloads"));
+document.getElementById("pwa-manager-button").addEventListener("click", () => openDataPanel("pwas"));
 window.ahmBrowser.downloads.onUpdated(() => { if (!dataPanel.hidden && currentDataPanelKind === "downloads") openDataPanel("downloads"); });
 document.getElementById("close-data-panel").addEventListener("click", () => { dataPanel.hidden = true; });
 clearHistoryButton.addEventListener("click", async () => {
