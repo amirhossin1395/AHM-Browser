@@ -17,6 +17,7 @@ let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
 const activeDownloads = new Map();
+const inspectedDownloadSessions = new WeakSet();
 const TRACKER_HOSTS = new Set(["google-analytics.com","googletagmanager.com","doubleclick.net","adservice.google.com","connect.facebook.net","facebook.com/tr","analytics.tiktok.com","analytics.twitter.com","bat.bing.com","clarity.ms","hotjar.com","static.hotjar.com","segment.io","api.segment.io","mixpanel.com","amplitude.com","scorecardresearch.com","quantserve.com","newrelic.com","nr-data.net","branch.io","appsflyer.com","adjust.com","criteo.com","taboola.com","outbrain.com"]);
 function isBlockedTrackerRequest(rawUrl) {
   try { const host = new URL(rawUrl).hostname.toLowerCase(); return [...TRACKER_HOSTS].some(domain => host === domain || host.endsWith("." + domain)); }
@@ -40,6 +41,7 @@ function configureSecurity() {
     hardenedSessions.add(targetSession);
     targetSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     targetSession.setPermissionCheckHandler(() => false);
+    registerDownloadInspection(targetSession, targetSession.getStoragePath() === null);
     targetSession.webRequest.onBeforeRequest({ urls: ["*://*/*"] }, (details, callback) => {
       callback(isBlockedTrackerRequest(details.url) ? { cancel: true } : {});
     });
@@ -559,8 +561,10 @@ function publishDownload(record) {
     mainWindow.webContents.send("ahm:downloads:updated", { ...record });
   }
 }
-function registerDownloadInspection() {
-  browserSession.on("will-download", (_event, item) => {
+function registerDownloadInspection(targetSession = browserSession, privateMode = false) {
+  if (!targetSession || inspectedDownloadSessions.has(targetSession)) return;
+  inspectedDownloadSessions.add(targetSession);
+  targetSession.on("will-download", (_event, item) => {
     const id = crypto.randomUUID();
     const sourceUrl = item.getURL();
     const filename = path.basename(item.getFilename() || "download");
@@ -601,6 +605,11 @@ function registerDownloadInspection() {
             ? "فایل اجرایی/نصب‌شونده است. فقط هش محاسبه شده؛ اسکن ضدبدافزار یا اعتبار امضای ناشر انجام نشده است."
             : "SHA-256 محاسبه شد؛ این نتیجه اسکن ضدبدافزار نیست."
         });
+        if (privateMode) {
+          record.note += " دانلود در نشست خصوصی انجام شد؛ گزارش دائمی ذخیره نشد.";
+          publishDownload(record);
+          return;
+        }
         const logPath = path.join(app.getPath("userData"), "download-security-audit.json");
         let records = [];
         try { records = JSON.parse(await fs.readFile(logPath, "utf8")); if (!Array.isArray(records)) records = []; } catch {}
@@ -653,7 +662,6 @@ ipcMain.handle("ahm:downloads:reveal", async (event, filePath) => {
 
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
-  registerDownloadInspection();
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
   pwaRegistryPath = path.join(app.getPath("userData"), "installed-pwas.json");
