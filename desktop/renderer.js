@@ -1,4 +1,4 @@
-const view = document.getElementById("view");
+let view = document.getElementById("view");
 const home = document.getElementById("home");
 const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
@@ -83,35 +83,114 @@ function recordHistory(url, title = "") {
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
-function navigate(value) {
-  let target=resolveTarget(value);
-  if (!target) return;
-  // HTTPS-first for manually entered HTTP addresses. No silent downgrade fallback.
-  if (/^http:\/\//i.test(target)) target=target.replace(/^http:/i,"https:");
-  address.value=target; home.hidden=true; view.style.display="block"; setSecurity(target); view.loadURL(target);
+const tabstrip = document.querySelector(".tabstrip");
+const tabs = [];
+let activeTabId = 0;
+let nextTabId = 1;
+function renderTabButtons() {
+  tabstrip.replaceChildren();
+  for (const tab of tabs) {
+    const wrap = document.createElement("span");
+    wrap.className = "tab" + (tab.id === activeTabId ? " active" : "");
+    const select = document.createElement("button");
+    select.type = "button";
+    select.className = "tab-select";
+    select.textContent = tab.title || "زبانه جدید";
+    select.addEventListener("click", () => activateTab(tab.id));
+    const close = document.createElement("button");
+    close.type = "button"; close.className = "tab-close"; close.textContent = "×"; close.title = "بستن زبانه";
+    close.addEventListener("click", () => closeTab(tab.id));
+    wrap.append(select, close); tabstrip.append(wrap);
+  }
+  const add = document.createElement("button");
+  add.type = "button"; add.className = "tab-add"; add.textContent = "+";
+  add.title = "زبانه جدید"; add.addEventListener("click", () => createTab());
+  tabstrip.append(add);
 }
-document.getElementById("address-form").addEventListener("submit",e=>{e.preventDefault();navigate(address.value);});
-document.getElementById("home-form").addEventListener("submit",e=>{e.preventDefault();navigate(document.getElementById("home-query").value);});
-document.getElementById("back").addEventListener("click",()=>{if(view.canGoBack())view.goBack();});
-document.getElementById("forward").addEventListener("click",()=>{if(view.canGoForward())view.goForward();});
-document.getElementById("reload").addEventListener("click",()=>{if(view.getURL()&&view.getURL()!=="about:blank")view.reload();});
-document.getElementById("new-tab").addEventListener("click",()=>{view.loadURL("about:blank");view.style.display="none";home.hidden=false;address.value="";securityStatus.textContent=t("secureNote");});
-document.querySelectorAll("[data-url]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.url)));
-view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);});
-view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
-view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
-document.getElementById("save-bookmark").addEventListener("click",async()=>{
+function attachTabEvents(tab) {
+  const web = tab.webview;
+  web.addEventListener("did-navigate", e => {
+    if (tab.id !== activeTabId) return;
+    address.value = e.url; setSecurity(e.url);
+  });
+  web.addEventListener("did-navigate-in-page", e => {
+    if (tab.id !== activeTabId) return;
+    address.value = e.url; setSecurity(e.url); recordHistory(e.url);
+  });
+  web.addEventListener("page-title-updated", e => {
+    tab.title = e.title || "زبانه جدید";
+    renderTabButtons();
+    if (tab.id === activeTabId) {
+      document.title = (e.title || t("title")) + " — " + t("title");
+      recordHistory(web.getURL(), e.title || "");
+    }
+  });
+  web.addEventListener("did-fail-load", e => {
+    if (tab.id === activeTabId && e.errorCode === -200) securityStatus.textContent = t("certError");
+  });
+}
+function activateTab(id) {
+  const target = tabs.find(x => x.id === id);
+  if (!target) return;
+  for (const tab of tabs) tab.webview.style.display = tab.id === id ? "block" : "none";
+  activeTabId = id; view = target.webview;
+  const url = view.getURL();
+  const isHome = !url || url === "about:blank";
+  home.hidden = !isHome;
+  if (isHome) { address.value = ""; securityStatus.textContent = t("secureNote"); }
+  else { address.value = url; setSecurity(url); }
+  renderTabButtons();
+}
+function createTab(url = "about:blank") {
+  const web = document.createElement("webview");
+  web.setAttribute("src", "about:blank");
+  web.setAttribute("partition", window.ahmBrowser?.isPrivate ? "ahm-private-window" : "persist:ahm-default");
+  web.style.display = "none";
+  document.querySelector("main").append(web);
+  const tab = { id: nextTabId++, webview: web, title: "زبانه جدید" };
+  tabs.push(tab); attachTabEvents(tab); activateTab(tab.id);
+  if (url !== "about:blank") web.loadURL(url);
+  return tab;
+}
+function closeTab(id) {
+  const index = tabs.findIndex(x => x.id === id);
+  if (index < 0) return;
+  const [tab] = tabs.splice(index, 1);
+  try { tab.webview.stop(); tab.webview.loadURL("about:blank"); } catch {}
+  tab.webview.remove();
+  if (!tabs.length) { createTab(); return; }
+  const next = tabs[Math.max(0, index - 1)];
+  activateTab(next.id);
+}
+function navigate(value) {
+  let target = resolveTarget(value);
+  if (!target) return;
+  if (/^http:\/\//i.test(target)) target = target.replace(/^http:/i, "https:");
+  address.value = target; home.hidden = true; view.style.display = "block";
+  setSecurity(target); view.loadURL(target);
+}
+const firstTab = { id: nextTabId++, webview: view, title: "زبانه جدید" };
+tabs.push(firstTab); attachTabEvents(firstTab); activateTab(firstTab.id);
+document.getElementById("address-form").addEventListener("submit", e => { e.preventDefault(); navigate(address.value); });
+document.getElementById("home-form").addEventListener("submit", e => { e.preventDefault(); navigate(document.getElementById("home-query").value); });
+document.getElementById("back").addEventListener("click", () => { if (view.canGoBack()) view.goBack(); });
+document.getElementById("forward").addEventListener("click", () => { if (view.canGoForward()) view.goForward(); });
+document.getElementById("reload").addEventListener("click", () => { if (view.getURL() && view.getURL() !== "about:blank") view.reload(); });
+document.getElementById("new-tab").addEventListener("click", () => createTab());
+document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
+document.getElementById("save-bookmark").addEventListener("click", async () => {
   if (window.ahmBrowser?.isPrivate) { securityStatus.textContent = "نشانک در حالت خصوصی ذخیره نمی‌شود."; return; }
-  const url=view.getURL();
-  if(!(url.startsWith("https://")||url.startsWith("http://"))){securityStatus.textContent=t("secureNote");return;}
-  try{await window.ahmBrowser.core.request("bookmarks.add",{title:document.title.split(" — ")[0]||new URL(url).hostname,url});securityStatus.textContent="★ "+t("saveBookmark");}
-  catch(error){securityStatus.textContent=error.message;}
+  const url = view.getURL();
+  if (!(url.startsWith("https://") || url.startsWith("http://"))) { securityStatus.textContent = t("secureNote"); return; }
+  try {
+    await window.ahmBrowser.core.request("bookmarks.add", { title: document.title.split(" — ")[0] || new URL(url).hostname, url });
+    securityStatus.textContent = "★ " + t("saveBookmark");
+  } catch (error) { securityStatus.textContent = error.message; }
 });
-view.addEventListener("did-fail-load",e=>{if(e.errorCode===-200)securityStatus.textContent=t("certError");});
 if (window.ahmBrowser?.security?.onCertificateError) {
-  window.ahmBrowser.security.onCertificateError(({host,error})=>{
-    securityStatus.textContent=t("certError")+" ("+host+" / "+error+")";
-    securityStatus.dataset.state="error";
+  window.ahmBrowser.security.onCertificateError(({host,error}) => {
+    securityStatus.textContent = t("certError") + " (" + host + " / " + error + ")";
+    securityStatus.dataset.state = "error";
   });
 }
 function setStatus(message,error=false){status.textContent=message;status.dataset.error=error?"true":"false";}
