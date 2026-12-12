@@ -83,6 +83,15 @@ function configureSecurity() {
   });
 
   browserSession.setPermissionCheckHandler(() => false);
+  const trackerPatterns = [
+    "*://doubleclick.net/*", "*://*.doubleclick.net/*",
+    "*://*.googlesyndication.com/*", "*://*.googleadservices.com/*",
+    "*://*.googletagmanager.com/*", "*://*.google-analytics.com/*",
+    "*://connect.facebook.net/*", "*://*.scorecardresearch.com/*",
+    "*://*.quantserve.com/*", "*://*.hotjar.com/*", "*://*.clarity.ms/*",
+    "*://*.amazon-adsystem.com/*", "*://*.ads-twitter.com/*", "*://*.analytics.twitter.com/*"
+  ];
+  browserSession.webRequest.onBeforeRequest({ urls: trackerPatterns }, (_details, callback) => callback({ cancel: true }));
   app.on("web-contents-created", (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event, url) => {
@@ -231,6 +240,13 @@ function requestGoCore(method, params = {}) {
 }
 
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:privacy:clear", async event => {
+    assertTrustedUi(event);
+    await browserSession.clearStorageData({ storages: ["cookies", "localstorage", "indexdb", "serviceworkers", "cachestorage", "filesystem", "websql"] });
+    await browserSession.clearCache();
+    try { await requestGoCore("history.clear", {}); } catch (error) { console.warn("History clear:", error.message); }
+    return { success: true };
+  });
   ipcMain.handle("ahm:private:open", event => {
     assertTrustedUi(event);
     createWindow(true);
