@@ -23,9 +23,19 @@ jobs:
     name: Linux C++20 build and tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: feature/ahm-completion-foundation
+      # This repository uses the SHA-256 Git object format. GitHub's archive
+      # endpoint avoids checkout's SHA-1/SHA-256 negotiation incompatibility.
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/amirhossin1395/AHM-Browser/tarball/feature/ahm-completion-foundation" \
+            -o "${RUNNER_TEMP}/ahm-source.tar.gz"
+          mkdir -p "${GITHUB_WORKSPACE}"
+          tar -xzf "${RUNNER_TEMP}/ahm-source.tar.gz" --strip-components=1 -C "${GITHUB_WORKSPACE}"
       - name: Configure
         run: cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
       - name: Compile
@@ -37,9 +47,18 @@ jobs:
     name: Windows MSVC build and tests
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: feature/ahm-completion-foundation
+      - name: Download source archive
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $headers = @{
+            Authorization = "Bearer $env:GH_TOKEN"
+            Accept = "application/vnd.github+json"
+          }
+          $archive = Join-Path $env:RUNNER_TEMP "ahm-source.tar.gz"
+          Invoke-WebRequest -Headers $headers -Uri "https://api.github.com/repos/amirhossin1395/AHM-Browser/tarball/feature/ahm-completion-foundation" -OutFile $archive
+          tar -xzf $archive --strip-components=1 -C $env:GITHUB_WORKSPACE
       - name: Configure
         run: cmake -S engine -B build/engine -A x64
       - name: Compile
