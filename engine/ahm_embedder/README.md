@@ -4,7 +4,9 @@
 
 ## وضعیت فعلی
 
-- این پوشه در این commit نقطهٔ شروع معماری و قرارداد توسعه است.
+- این پوشه نقطهٔ شروع معماری و قرارداد توسعه است.
+- parser بومی C++ برای scheme محلی `ahmprotocol://` در `engine/include/ahm/protocol.h` و `engine/src/protocol.cpp` اضافه شده و تست‌های مستقل آن در `engine/tests/protocol_tests.cpp` قرار دارند.
+- parser فقط routeهای allowlist شده را می‌پذیرد و مسیرهای مبهم، query/fragment، percent-encoding، traversal، پورت و userinfo را رد می‌کند؛ هنوز به Chromium URL handler ثبت نشده است.
 - دریافت سورس Chromium و pin نسخه در `../chromium/` قرار دارد.
 - ساخت Content Shell در سه هدف، فقط مرحلهٔ bootstrap است و به‌معنی تکمیل Embedder محصول نیست.
 - برنامهٔ دسکتاپ فعلی همچنان Electron و Chromium همراه آن را استفاده می‌کند.
@@ -31,6 +33,8 @@
 - [ ] اجرای build کامل روی ماشین‌های هدف و ثبت log و artifact
 
 ### E1: Native host
+- [x] parser بومی C++ برای routeهای داخلی AHM و تست‌های رد ورودی ناامن
+- [ ] ثبت امن `ahmprotocol://` به‌عنوان handler بومی در Chromium Content
 - [ ] ساخت executable میزبان با ContentMain
 - [ ] پیاده‌سازی ContentMainDelegate و ContentBrowserClient
 - [ ] ثبت lifecycle و shutdown صحیح
