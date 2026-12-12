@@ -170,7 +170,6 @@ function createTab(profileId = activeProfileId, groupId = selectedGroupId) {
   const webview = document.createElement("webview");
   webview.setAttribute("partition", profilePartition(profile.id));
   webview.setAttribute("src", "about:blank");
-  webview.setAttribute("allowpopups", "false");
   webview.style.width = "100%";
   webview.style.height = "100%";
   webview.style.display = "none";
