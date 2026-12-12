@@ -21,6 +21,8 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
 
 class BrowserActivity : Activity() {
     private lateinit var browser: WebView
@@ -107,6 +109,13 @@ class BrowserActivity : Activity() {
         CookieManager.getInstance().setAcceptThirdPartyCookies(browser, false)
 
         browser.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (TrackerBlocker.shouldBlock(request.url)) {
+                    return WebResourceResponse("text/plain", "utf-8", ByteArrayInputStream(ByteArray(0)))
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 !isAllowedHttps(request.url.toString())
 
