@@ -77,6 +77,7 @@ function configureSecurity() {
         publish();
       });
       publish();
+      item.resume();
     } catch (error) {
       console.error("Download handling failed:", error);
       try { item.cancel(); } catch {}
