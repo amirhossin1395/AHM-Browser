@@ -145,13 +145,19 @@ class BrowserActivity : Activity() {
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(0, dp(10), 0, dp(8))
         }
+        content.addView(TextView(this).apply {
+            text = "ساخت حساب کاملاً اختیاری است. بدون حساب می‌توانی از مرورگر و داده‌های محلی استفاده کنی. حساب AHM فقط برای همگام‌سازی بین دستگاه‌هاست؛ همگام‌سازی ابری هنوز در حال تکمیل است."
+            setTextColor(0xFFB8C7DC.toInt())
+            setPadding(0, 0, 0, dp(12))
+        })
         content.addView(username)
         content.addView(password)
         content.addView(status)
+        val scroll = ScrollView(this).apply { isFillViewport = true; addView(content) }
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("حساب AHM")
-            .setView(content)
+            .setTitle("حساب AHM · همگام‌سازی اختیاری")
+            .setView(scroll)
             .setPositiveButton("بستن", null)
             .create()
 
