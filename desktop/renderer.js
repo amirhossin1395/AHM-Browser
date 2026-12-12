@@ -624,7 +624,7 @@ document.getElementById("pip-button").addEventListener("click", async () => {
         return { ok:false, reason:"این صفحه یا مرورگر از تصویر در تصویر پشتیبانی نمی‌کند." };
       await video.requestPictureInPicture();
       return { ok:true };
-    })()`);
+    })()`, true);
     securityStatus.textContent = result.ok ? "حالت تصویر در تصویر فعال شد." : result.reason;
   } catch (error) {
     securityStatus.textContent = "فعال‌سازی تصویر در تصویر ناموفق بود: " + error.message;
