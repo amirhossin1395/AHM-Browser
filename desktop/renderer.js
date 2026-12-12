@@ -82,11 +82,32 @@ function recordHistory(url, title = "") {
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
-function navigate(value) {
+async function navigate(value) {
   let target=resolveTarget(value);
   if (!target) return;
   // HTTPS-first for manually entered HTTP addresses. No silent downgrade fallback.
   if (/^http:\/\//i.test(target)) target=target.replace(/^http:/i,"https:");
+  try {
+    const inspection = await window.ahmBrowser.linkGuard.inspect(target);
+    if (!inspection.safeToOpen) {
+      securityStatus.textContent = "AHM LinkGuard: " + inspection.findings.join(" ");
+      securityStatus.dataset.state = "error";
+      return;
+    }
+    if (inspection.findings.length) {
+      const details = inspection.findings.map(item => "• " + item).join("\\n");
+      const warning = inspection.risk === "high" ? "هشدار جدی AHM LinkGuard" : "هشدار AHM LinkGuard";
+      if (!confirm(warning + "\\n\\n" + inspection.hostname + "\\n\\n" + details + "\\n\\nفقط در صورتی ادامه بده که به نشانی اعتماد داری.")) {
+        securityStatus.textContent = "AHM LinkGuard: بازکردن نشانی لغو شد.";
+        securityStatus.dataset.state = "error";
+        return;
+      }
+    }
+  } catch (error) {
+    securityStatus.textContent = "AHM LinkGuard در دسترس نیست: " + error.message;
+    securityStatus.dataset.state = "error";
+    return;
+  }
   address.value=target; home.hidden=true; view.style.display="block"; setSecurity(target); view.loadURL(target);
 }
 document.getElementById("address-form").addEventListener("submit",e=>{e.preventDefault();navigate(address.value);});
