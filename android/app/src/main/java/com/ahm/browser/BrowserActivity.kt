@@ -1,6 +1,7 @@
 // Copyright © 2026 AHM
 package com.ahm.browser
 
+import org.json.JSONObject
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.PictureInPictureParams
