@@ -88,6 +88,8 @@ let tabs = [];
 let activeProfileId = "";
 let activeTabId = "";
 let selectedGroupId = "default";
+let restoringTabs = false;
+let savedTabState = null;
 try {
   const savedProfiles = JSON.parse(localStorage.getItem("ahm-profiles") || "[]");
   if (Array.isArray(savedProfiles)) profiles = savedProfiles.filter(p => p && /^[a-z0-9-]{8,64}$/.test(p.id) && typeof p.name === "string").slice(0, 20);
@@ -99,6 +101,31 @@ try {
 } catch {}
 function persistProfiles() { localStorage.setItem("ahm-profiles", JSON.stringify(profiles)); }
 function persistGroups() { localStorage.setItem("ahm-tab-groups", JSON.stringify(groups)); }
+function persistTabs() {
+  if (restoringTabs) return;
+  try {
+    localStorage.setItem("ahm-tabs", JSON.stringify({
+      activeIndex: Math.max(0, tabs.findIndex(tab => tab.id === activeTabId)),
+      tabs: tabs.slice(0, 50).map(tab => ({
+        profileId: tab.profileId, groupId: tab.groupId || "default",
+        url: tab.url || "about:blank", title: String(tab.title || "زبانه جدید").slice(0, 160)
+      }))
+    }));
+  } catch {}
+}
+try {
+  const saved = JSON.parse(localStorage.getItem("ahm-tabs") || "null");
+  if (saved && Array.isArray(saved.tabs)) {
+    savedTabState = {
+      activeIndex: Number.isInteger(saved.activeIndex) ? saved.activeIndex : 0,
+      tabs: saved.tabs.filter(tab => tab && typeof tab.profileId === "string" &&
+        typeof tab.url === "string" && (tab.url === "about:blank" || (() => {
+          try { const u = new URL(tab.url); return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password; }
+          catch { return false; }
+        })()).slice(0, 50)
+    };
+  }
+} catch {}
 function currentProfile() { return profiles.find(p => p.id === activeProfileId) || profiles[0]; }
 function currentTab() { return tabs.find(t => t.id === activeTabId) || null; }
 function profilePartition(id) { return "persist:ahm-profile-" + id; }
@@ -167,8 +194,10 @@ function activateTab(id) {
   renderProfiles();
   renderGroups();
   renderTabs();
+  persistTabs();
 }
 function createTab(profileId = activeProfileId, groupId = selectedGroupId) {
+  if (tabs.length >= 50) { securityStatus.textContent = "حداکثر ۵۰ زبانه قابل نگهداری است."; return null; }
   const profile = profiles.find(p => p.id === profileId);
   if (!profile) throw new Error("پروفایل انتخاب‌شده وجود ندارد.");
   const webview = document.createElement("webview");
@@ -185,17 +214,20 @@ function createTab(profileId = activeProfileId, groupId = selectedGroupId) {
     tab.url = event.url;
     if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
     renderTabs();
+    persistTabs();
   });
   webview.addEventListener("did-navigate-in-page", event => {
     tab.url = event.url;
     if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
     recordHistory(event.url, tab.title);
     renderTabs();
+    persistTabs();
   });
   webview.addEventListener("page-title-updated", event => {
     tab.title = event.title || tab.title;
     recordHistory(tab.url, tab.title);
     renderTabs();
+    persistTabs();
     if (tab.id === activeTabId) document.title = tab.title + " — AHM Browser";
   });
   webview.addEventListener("did-fail-load", event => {
@@ -217,6 +249,7 @@ function closeTab(id) {
     if (next) activateTab(next.id);
     else createTab(activeProfileId, selectedGroupId);
   } else renderTabs();
+  persistTabs();
 }
 function recordHistory(url, title = "") {
   if (!(url.startsWith("https://") || url.startsWith("http://"))) return;
@@ -254,6 +287,7 @@ async function navigate(value) {
   home.hidden = true;
   browserHost.style.display = "block";
   setSecurity(target);
+  persistTabs();
   tab.webview.loadURL(target);
 }
 document.getElementById("address-form").addEventListener("submit", event => { event.preventDefault(); navigate(address.value); });
@@ -292,6 +326,7 @@ document.getElementById("new-tab-group").addEventListener("click", () => {
   const tab = currentTab();
   if (tab) tab.groupId = group.id;
   renderGroups();
+  persistTabs();
   renderTabs();
 });
 groupSelect.addEventListener("change", () => {
@@ -299,6 +334,7 @@ groupSelect.addEventListener("change", () => {
   const tab = currentTab();
   if (tab) tab.groupId = selectedGroupId;
   renderTabs();
+  persistTabs();
 });
 document.getElementById("save-bookmark").addEventListener("click", async () => {
   const url = view && view.getURL();
@@ -312,9 +348,29 @@ if (window.ahmBrowser?.security?.onCertificateError) {
     securityStatus.dataset.state = "error";
   });
 }
-createTab("default00000000", "default");
-renderProfiles();
-renderGroups();
+async function restoreTabs() {
+  restoringTabs = true;
+  const saved = savedTabState?.tabs || [];
+  if (!saved.length) {
+    createTab("default00000000", "default");
+  } else {
+    for (const item of saved) {
+      const profileId = profiles.some(profile => profile.id === item.profileId) ? item.profileId : "default00000000";
+      const groupId = groups.some(group => group.id === item.groupId) ? item.groupId : "default";
+      const tab = createTab(profileId, groupId);
+      if (!tab) continue;
+      tab.title = typeof item.title === "string" ? item.title.slice(0, 160) : "زبانه جدید";
+      if (item.url && item.url !== "about:blank") await navigate(item.url);
+    }
+    const active = tabs[Math.min(Math.max(0, savedTabState.activeIndex), tabs.length - 1)];
+    if (active) activateTab(active.id);
+  }
+  restoringTabs = false;
+  persistTabs();
+  renderProfiles();
+  renderGroups();
+}
+restoreTabs().catch(error => { restoringTabs = false; securityStatus.textContent = "بازیابی زبانه‌ها ناموفق بود: " + error.message; createTab("default00000000", "default"); });
 
 function setStatus(message,error=false){status.textContent=message;status.dataset.error=error?"true":"false";}
 async function refreshExtensions(){
