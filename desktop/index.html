@@ -38,7 +38,9 @@
   </section>
   <section id="vault-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2>AHM Vault</h2><button id="close-vault" type="button">بستن</button></div>
-    <p id="vault-security-note">خزانه با گذرواژهٔ اصلی و رمزنگاری AES-256-GCM محافظت می‌شود. گذرواژهٔ اصلی را فراموش نکن؛ بازیابی آن ممکن نیست.</p>\n    <form id="vault-unlock-form" class="vault-form"><label for="vault-master-password">گذرواژهٔ اصلی خزانه</label><input id="vault-master-password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" placeholder="حداقل ۱۲ نویسه" required><button id="vault-unlock-button" type="submit">ساخت یا بازکردن خزانه</button></form>\n    <button id="vault-lock-button" type="button" hidden>قفل‌کردن خزانه</button>
+    <p id="vault-security-note">خزانه با گذرواژهٔ اصلی و رمزنگاری AES-256-GCM محافظت می‌شود. گذرواژهٔ اصلی را فراموش نکن؛ بازیابی آن ممکن نیست.</p>
+    <form id="vault-unlock-form" class="vault-form"><label for="vault-master-password">گذرواژهٔ اصلی خزانه</label><input id="vault-master-password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" placeholder="حداقل ۱۲ نویسه" required><button id="vault-unlock-button" type="submit">ساخت یا بازکردن خزانه</button></form>
+    <button id="vault-lock-button" type="button" hidden>قفل‌کردن خزانه</button>
     <form id="vault-form" class="vault-form">
       <label for="vault-origin">نشانی سایت (HTTPS)</label><input id="vault-origin" type="url" placeholder="https://example.com" required>
       <label for="vault-username">نام کاربری</label><input id="vault-username" type="text" autocomplete="off" maxlength="256" required>
@@ -47,6 +49,12 @@
     </form>
     <ul id="vault-list"></ul>
     <p id="vault-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="reader-panel" class="extensions-panel reader-panel" hidden>
+    <div class="extensions-heading"><h2 id="reader-title">حالت مطالعه</h2><div class="reader-actions"><button id="reader-font-down" type="button" aria-label="کوچک‌کردن متن">A−</button><button id="reader-font-up" type="button" aria-label="بزرگ‌کردن متن">A+</button><button id="close-reader" type="button">بستن</button></div></div>
+    <p id="reader-source" class="reader-source"></p>
+    <article id="reader-content" class="reader-content"><p>برای فعال‌کردن حالت مطالعه، یک صفحهٔ وب را باز کن.</p></article>
+    <p id="reader-status" role="status" aria-live="polite"></p>
   </section>
   <main>
     <section id="home">
