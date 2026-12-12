@@ -468,6 +468,7 @@ async function refreshVault() {
 document.getElementById("vault-button").addEventListener("click", async () => {
   panel.hidden = true;
   dataPanel.hidden = true;
+  shieldPanel.hidden = true;
   vaultPanel.hidden = !vaultPanel.hidden;
   if (!vaultPanel.hidden) {
     try { await refreshVault(); }
