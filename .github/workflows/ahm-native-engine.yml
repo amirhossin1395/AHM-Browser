@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: feature/ahm-completion-foundation
       - name: Configure
         run: cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
       - name: Compile
@@ -36,6 +38,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: feature/ahm-completion-foundation
       - name: Configure
         run: cmake -S engine -B build/engine -A x64
       - name: Compile
