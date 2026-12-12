@@ -87,6 +87,36 @@ const tabstrip = document.querySelector(".tabstrip");
 const tabs = [];
 let activeTabId = 0;
 let nextTabId = 1;
+let restoringTabs = false;
+const TAB_SESSION_KEY = "ahm-open-tabs-v1";
+const CLOSED_TABS_KEY = "ahm-closed-tabs-v1";
+function persistTabs() {
+  if (restoringTabs || window.ahmBrowser?.isPrivate) return;
+  try {
+    const saved = tabs.map(tab => ({ url: tab.webview.getURL(), title: tab.title })).filter(x => x.url === "about:blank" || x.url.startsWith("https://"));
+    localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ tabs: saved, active: Math.max(0, tabs.findIndex(x => x.id === activeTabId)) }));
+  } catch {}
+}
+function rememberClosedTab(tab) {
+  if (window.ahmBrowser?.isPrivate) return;
+  try {
+    const url = tab.webview.getURL();
+    if (!url.startsWith("https://")) return;
+    const closed = JSON.parse(localStorage.getItem(CLOSED_TABS_KEY) || "[]");
+    const next = [{ url, title: tab.title }, ...(Array.isArray(closed) ? closed : [])].slice(0, 10);
+    localStorage.setItem(CLOSED_TABS_KEY, JSON.stringify(next));
+  } catch {}
+}
+function restoreClosedTab() {
+  if (window.ahmBrowser?.isPrivate) return;
+  try {
+    const closed = JSON.parse(localStorage.getItem(CLOSED_TABS_KEY) || "[]");
+    if (!Array.isArray(closed) || !closed.length) return;
+    const [item, ...rest] = closed;
+    localStorage.setItem(CLOSED_TABS_KEY, JSON.stringify(rest));
+    if (typeof item.url === "string" && item.url.startsWith("https://")) createTab(item.url);
+  } catch {}
+}
 function renderTabButtons() {
   tabstrip.replaceChildren();
   for (const tab of tabs) {
@@ -111,11 +141,11 @@ function attachTabEvents(tab) {
   const web = tab.webview;
   web.addEventListener("did-navigate", e => {
     if (tab.id !== activeTabId) return;
-    address.value = e.url; setSecurity(e.url);
+    address.value = e.url; setSecurity(e.url); persistTabs();
   });
   web.addEventListener("did-navigate-in-page", e => {
     if (tab.id !== activeTabId) return;
-    address.value = e.url; setSecurity(e.url); recordHistory(e.url);
+    address.value = e.url; setSecurity(e.url); recordHistory(e.url); persistTabs();
   });
   web.addEventListener("page-title-updated", e => {
     tab.title = e.title || "زبانه جدید";
@@ -123,6 +153,7 @@ function attachTabEvents(tab) {
     if (tab.id === activeTabId) {
       document.title = (e.title || t("title")) + " — " + t("title");
       recordHistory(web.getURL(), e.title || "");
+      persistTabs();
     }
   });
   web.addEventListener("did-fail-load", e => {
@@ -162,16 +193,45 @@ function closeTab(id) {
   if (!tabs.length) { createTab(); return; }
   const next = tabs[Math.max(0, index - 1)];
   activateTab(next.id);
+  persistTabs();
 }
 function navigate(value) {
   let target = resolveTarget(value);
   if (!target) return;
   if (/^http:\/\//i.test(target)) target = target.replace(/^http:/i, "https:");
   address.value = target; home.hidden = true; view.style.display = "block";
-  setSecurity(target); view.loadURL(target);
+  setSecurity(target); view.loadURL(target); persistTabs();
 }
 const firstTab = { id: nextTabId++, webview: view, title: "زبانه جدید" };
 tabs.push(firstTab); attachTabEvents(firstTab); activateTab(firstTab.id);
+function restoreTabSession() {
+  if (window.ahmBrowser?.isPrivate) return;
+  let saved;
+  try { saved = JSON.parse(localStorage.getItem(TAB_SESSION_KEY) || "null"); } catch { return; }
+  if (!saved || !Array.isArray(saved.tabs)) return;
+  const urls = saved.tabs.slice(0, 12).map(x => x && typeof x.url === "string" ? x.url : "about:blank")
+    .filter(url => url === "about:blank" || url.startsWith("https://"));
+  if (!urls.length) return;
+  restoringTabs = true;
+  try {
+    firstTab.webview.loadURL(urls[0]);
+    for (const url of urls.slice(1)) createTab(url);
+    const target = tabs[Math.min(Number(saved.active) || 0, tabs.length - 1)];
+    if (target) activateTab(target.id);
+  } finally { restoringTabs = false; persistTabs(); }
+}
+restoreTabSession();
+window.addEventListener("keydown", event => {
+  if (!event.ctrlKey && !event.metaKey) return;
+  const key = event.key.toLowerCase();
+  if (key === "l") { event.preventDefault(); address.focus(); address.select(); }
+  else if (key === "t") { event.preventDefault(); createTab(); }
+  else if (key === "w") { event.preventDefault(); closeTab(activeTabId); }
+  else if (key === "r") { event.preventDefault(); if (view.getURL() !== "about:blank") view.reload(); }
+  else if (key === "tab") { event.preventDefault(); const index = tabs.findIndex(x => x.id === activeTabId); activateTab(tabs[(index + 1) % tabs.length].id); }
+  else if (key === "shift" || key === "control") return;
+  if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
+});
 document.getElementById("address-form").addEventListener("submit", e => { e.preventDefault(); navigate(address.value); });
 document.getElementById("home-form").addEventListener("submit", e => { e.preventDefault(); navigate(document.getElementById("home-query").value); });
 document.getElementById("back").addEventListener("click", () => { if (view.canGoBack()) view.goBack(); });
