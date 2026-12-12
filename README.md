@@ -118,6 +118,7 @@ This is a development roadmap, not a claim that these features are already avail
 ## اسناد محصول و انتشار
 
 - [راهنمای حرفه‌ای فارسی](docs/USER_GUIDE_FA.md)
+- [پیش‌نویس سیاست حفظ حریم خصوصی](docs/PRIVACY_POLICY_FA.md)
 - [امنیت حساب و همگام‌سازی](docs/ACCOUNT_AND_SYNC_SECURITY.md)
 - [مدل امنیت پروتکل داخلی AHM](docs/AHMPROTOCOL_SECURITY.md)
 - [آمادگی انتشار اندروید در کافه‌بازار و مایکت](docs/ANDROID_STORE_RELEASE.md)
