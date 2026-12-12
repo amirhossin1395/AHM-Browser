@@ -36,8 +36,8 @@ function configureSecurity() {
   });
 
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  browserSession.on("will-download", async (event, item) => {
-    event.preventDefault();
+  browserSession.on("will-download", async (_event, item) => {
+    item.pause();
     const id = crypto.randomUUID();
     try {
       const choice = await dialog.showSaveDialog(mainWindow, {
