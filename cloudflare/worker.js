@@ -302,6 +302,38 @@ async function login(request, env, headers) {
   return json({ ok: true, account: { id: row[0], login: username, username, avatar: row[5], authMethods: ["password", ...(String((await query(env, "SELECT github_user_id FROM accounts WHERE id=?", [T(row[0])])).rows[0]?.[0] || "").startsWith("local:") ? [] : ["github"])] } }, 200, headers);
 }
 
+async function recentlyAuthenticated(request, env, accountId) {
+  const authorization = request.headers.get("authorization") || "";
+  const raw = authorization.startsWith("Bearer ")
+    ? authorization.slice(7)
+    : getCookie(request, SESSION);
+  if (!raw) return false;
+  const result = await query(env,
+    "SELECT created_at FROM sessions WHERE token_hash=? AND account_id=? AND revoked_at IS NULL AND expires_at>?",
+    [T(await hash(raw)), T(accountId), I(Date.now())]
+  );
+  return result.rows.length > 0 && Number(result.rows[0][0]) >= Date.now() - 10 * 60 * 1000;
+}
+
+async function deleteAccount(request, env, headers, account) {
+  await ensureSchema(env);
+  const body = await readJSON(request);
+  if (typeof body.confirmUsername !== "string" ||
+      body.confirmUsername.trim().toLowerCase() !== String(account.login).toLowerCase()) {
+    return json({ ok: false, error: "confirmation_mismatch" }, 400, headers);
+  }
+  if (!(await recentlyAuthenticated(request, env, account.id))) {
+    return json({ ok: false, error: "reauthentication_required", message: "برای حذف حساب، ابتدا دوباره وارد حساب شوید." }, 403, headers);
+  }
+  const now = I(Date.now());
+  await query(env, "DELETE FROM sync_records_v2 WHERE account_id=?", [T(account.id)]);
+  await query(env, "DELETE FROM sync_records WHERE account_id=?", [T(account.id)]);
+  await query(env, "DELETE FROM sessions WHERE account_id=?", [T(account.id)]);
+  await query(env, "DELETE FROM accounts WHERE id=?", [T(account.id)]);
+  headers.append("set-cookie", clearCookie(SESSION));
+  return json({ ok: true, deleted: true }, 200, headers);
+}
+
 async function changePassword(request, env, headers, account) {
   await ensureSchema(env);
   const body = await readJSON(request);
@@ -660,6 +692,17 @@ async function handle(request, env) {
       headers.append("set-cookie", clearCookie(SESSION));
       return json({ ok: true }, 200, headers);
     } catch { return json({ ok: false, error: "logout_failed" }, 503, headers); }
+  }
+
+  if (path === "/v1/account/delete" && request.method === "POST") {
+    try {
+      const account = await currentAccount(request, env);
+      if (!account) return json({ ok: false, error: "unauthorized" }, 401, headers);
+      return await deleteAccount(request, env, headers, account);
+    } catch (error) {
+      const code = error.message === "request_too_large" ? 413 : 503;
+      return json({ ok: false, error: code === 413 ? "request_too_large" : "account_deletion_failed" }, code, headers);
+    }
   }
 
   if (path === "/v1/auth/password/change" && request.method === "POST") {
