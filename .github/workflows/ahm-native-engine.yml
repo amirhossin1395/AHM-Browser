@@ -1,0 +1,48 @@
+name: AHM Native Engine Core
+
+on:
+  push:
+    branches:
+      - feature/ahm-completion-foundation
+    paths:
+      - "engine/**"
+      - ".github/workflows/ahm-native-engine.yml"
+  pull_request:
+    branches:
+      - feature/ahm-native-embedder
+    paths:
+      - "engine/**"
+      - ".github/workflows/ahm-native-engine.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux C++20 build and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure
+        run: cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
+      - name: Compile
+        run: cmake --build build/engine --config Release --parallel 2
+      - name: Test
+        run: ctest --test-dir build/engine -C Release --output-on-failure
+
+  windows:
+    name: Windows MSVC build and tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure
+        run: cmake -S engine -B build/engine -A x64
+      - name: Compile
+        run: cmake --build build/engine --config Release --parallel 2
+      - name: Test
+        run: ctest --test-dir build/engine -C Release --output-on-failure
