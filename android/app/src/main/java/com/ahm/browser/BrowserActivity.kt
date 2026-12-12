@@ -66,7 +66,7 @@ class BrowserActivity : Activity() {
         val home = button("⌂") { browser.loadUrl(HOME_URL) }
         address = EditText(this).apply {
             setSingleLine(true)
-            hint = "Search Google or enter address"
+            hint = "جست‌وجو یا واردکردن نشانی وب"
             setTextColor(Color.WHITE)
             setHintTextColor(0xFF9EB2CE.toInt())
             setBackgroundColor(0xFF13243D.toInt())
@@ -74,7 +74,7 @@ class BrowserActivity : Activity() {
             setPadding(dp(10), 0, dp(10), 0)
             setOnEditorActionListener { _, _, _ -> navigateFromAddress(); true }
         }
-        val go = button("Go") { navigateFromAddress() }
+        val go = button("برو") { navigateFromAddress() }
 
         toolbar.addView(back, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(forward, LinearLayout.LayoutParams(dp(40), dp(48)))
@@ -420,14 +420,14 @@ class BrowserActivity : Activity() {
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 address.setText(url)
                 security.text = if (url.startsWith("https://", true))
-                    "HTTPS • certificate checked by Android System WebView"
-                else "Unsecured connection"
+                    "اتصال HTTPS • گواهی توسط WebView اندروید بررسی شده است"
+                else "اتصال امن نیست"
             }
 
             override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
                 handler.cancel()
-                security.text = "SSL certificate error • connection blocked"
-                Toast.makeText(this@BrowserActivity, "SSL certificate is invalid; connection blocked.", Toast.LENGTH_LONG).show()
+                security.text = "خطای گواهی SSL • اتصال مسدود شد"
+                Toast.makeText(this@BrowserActivity, "گواهی SSL معتبر نیست؛ اتصال مسدود شد.", Toast.LENGTH_LONG).show()
             }
         }
         browser.webChromeClient = object : WebChromeClient() {
