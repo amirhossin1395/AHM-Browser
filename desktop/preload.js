@@ -4,6 +4,9 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
+  linkGuard: {
+    inspect: url => ipcRenderer.invoke("ahm:linkguard:inspect", url)
+  },
   vault: {
     status: () => ipcRenderer.invoke("ahm:vault:status"),
     list: () => ipcRenderer.invoke("ahm:vault:list"),
