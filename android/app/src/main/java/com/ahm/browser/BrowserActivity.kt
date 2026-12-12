@@ -35,10 +35,12 @@ class BrowserActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var security: TextView
+    private lateinit var dataStore: BrowserDataStore
     private var awaitingGitHubCallback = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        dataStore = BrowserDataStore(this)
         window.statusBarColor = Color.rgb(8, 13, 24)
         window.navigationBarColor = Color.rgb(8, 13, 24)
 
@@ -92,6 +94,15 @@ class BrowserActivity : Activity() {
         tools.addView(button("ناشناس") { startActivity(android.content.Intent(this, PrivateBrowserActivity::class.java)) }, LinearLayout.LayoutParams(0, dp(42), 1f))
         tools.addView(button("حساب AHM · همگام‌سازی") { showAccountDialog() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         root.addView(tools)
+
+        val dataTools = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+        }
+        dataTools.addView(button("نشانک فعلی") { saveCurrentBookmark() }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        dataTools.addView(button("نشانک‌ها") { showBookmarks() }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        dataTools.addView(button("تاریخچه") { showHistory() }, LinearLayout.LayoutParams(0, dp(40), 1f))
+        root.addView(dataTools)
 
         security = TextView(this).apply {
             text = "AHM Browser 1.0.1 • 2026 AHM ©"
@@ -389,6 +400,9 @@ class BrowserActivity : Activity() {
                 !isAllowedHttps(url)
 
             override fun onPageFinished(view: WebView, url: String) {
+                if (isAllowedHttps(url) && !url.startsWith(API_ORIGIN)) {
+                    dataStore.addHistory(view.title.orEmpty(), url)
+                }
                 if (awaitingGitHubCallback && url == API_ORIGIN + "/v1/me") {
                     CookieManager.getInstance().flush()
                     val cookie = CookieManager.getInstance().getCookie(API_ORIGIN)
@@ -419,6 +433,59 @@ class BrowserActivity : Activity() {
         browser.webChromeClient = object : WebChromeClient() {
             override fun onPermissionRequest(request: PermissionRequest) { request.deny() }
         }
+    }
+
+    private fun saveCurrentBookmark() {
+        val url = browser.url ?: return
+        if (!isAllowedHttps(url) || url.startsWith(API_ORIGIN)) {
+            Toast.makeText(this, "این صفحه را نمی‌توان نشانک کرد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val saved = dataStore.addBookmark(browser.title.orEmpty(), url)
+        Toast.makeText(
+            this,
+            if (saved) "نشانک روی همین دستگاه ذخیره شد." else "ذخیرهٔ نشانک ناموفق بود.",
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun showBookmarks() {
+        val entries = dataStore.listBookmarks()
+        if (entries.isEmpty()) {
+            Toast.makeText(this, "هنوز نشانکی ذخیره نشده است.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("نشانک‌های محلی")
+            .setItems(entries.map { "${it.title}\\n${it.url}" }.toTypedArray()) { _, index ->
+                browser.loadUrl(entries[index].url)
+            }
+            .setPositiveButton("بستن", null)
+            .show()
+    }
+
+    private fun showHistory() {
+        val entries = dataStore.listHistory()
+        val builder = AlertDialog.Builder(this).setTitle("تاریخچهٔ محلی")
+        if (entries.isEmpty()) {
+            builder.setMessage("تاریخچه خالی است.")
+        } else {
+            builder.setItems(entries.map { "${it.title}\\n${it.url}" }.toTypedArray()) { _, index ->
+                browser.loadUrl(entries[index].url)
+            }
+            builder.setNegativeButton("پاک‌کردن تاریخچه") { _, _ ->
+                AlertDialog.Builder(this)
+                    .setTitle("پاک‌کردن تاریخچه")
+                    .setMessage("تاریخچهٔ محلی این دستگاه پاک شود؟")
+                    .setNegativeButton("انصراف", null)
+                    .setPositiveButton("پاک‌کردن") { _, _ ->
+                        dataStore.clearHistory()
+                        Toast.makeText(this, "تاریخچه پاک شد.", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+        }
+        builder.setPositiveButton("بستن", null).show()
     }
 
     private fun isAllowedHttps(raw: String): Boolean = try {
