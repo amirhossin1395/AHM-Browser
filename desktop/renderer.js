@@ -534,3 +534,99 @@ shieldUpdateButton.addEventListener("click", async () => {
   } catch (error) { shieldStatus.textContent = "به‌روزرسانی انجام نشد: " + error.message; }
   finally { shieldUpdateButton.disabled = false; }
 });
+
+const readerPanel = document.getElementById("reader-panel");
+const readerTitle = document.getElementById("reader-title");
+const readerSource = document.getElementById("reader-source");
+const readerContent = document.getElementById("reader-content");
+const readerStatus = document.getElementById("reader-status");
+let readerFontSize = 18;
+
+function renderReaderArticle(data) {
+  readerTitle.textContent = data.title || "حالت مطالعه";
+  readerSource.textContent = data.url || "";
+  readerContent.replaceChildren();
+  const heading = document.createElement("h1");
+  heading.textContent = data.title || "بدون عنوان";
+  readerContent.append(heading);
+  for (const paragraph of data.paragraphs || []) {
+    if (!paragraph || !paragraph.trim()) continue;
+    const p = document.createElement("p");
+    p.textContent = paragraph;
+    readerContent.append(p);
+  }
+  readerContent.style.fontSize = readerFontSize + "px";
+  readerStatus.textContent = (data.paragraphs || []).length
+    ? "متن صفحه استخراج شد. محتوای اصلی سایت تغییر نکرده است."
+    : "متن قابل‌خواندن کافی در این صفحه پیدا نشد.";
+}
+
+document.getElementById("reader-button").addEventListener("click", async () => {
+  const tab = currentTab();
+  if (!tab || !tab.webview || !tab.url || !/^https?:/i.test(tab.url)) {
+    readerPanel.hidden = false;
+    readerStatus.textContent = "ابتدا یک صفحهٔ وب باز کن.";
+    return;
+  }
+  readerPanel.hidden = false;
+  readerStatus.textContent = "در حال استخراج متن قابل‌خواندن صفحه...";
+  try {
+    const data = await tab.webview.executeJavaScript(`(() => {
+      const selectors = ["article", "main", '[role="main"]'];
+      let root = null;
+      let best = 0;
+      for (const selector of selectors) {
+        for (const node of document.querySelectorAll(selector)) {
+          const score = (node.innerText || "").trim().length;
+          if (score > best) { best = score; root = node; }
+        }
+      }
+      root = root || document.body;
+      const title = (document.querySelector("meta[property='og:title']")?.content || document.title || "").slice(0, 300);
+      const raw = (root?.innerText || "").replace(/\\u00a0/g, " ");
+      const paragraphs = raw.split(/\\n{2,}/).map(x => x.trim()).filter(x => x.length > 35).slice(0, 500);
+      return { title, url: location.href, paragraphs };
+    })()`);
+    renderReaderArticle(data);
+  } catch (error) {
+    readerStatus.textContent = "استخراج متن ناموفق بود: " + error.message;
+  }
+});
+document.getElementById("close-reader").addEventListener("click", () => { readerPanel.hidden = true; });
+document.getElementById("reader-font-up").addEventListener("click", () => {
+  readerFontSize = Math.min(30, readerFontSize + 2);
+  readerContent.style.fontSize = readerFontSize + "px";
+});
+document.getElementById("reader-font-down").addEventListener("click", () => {
+  readerFontSize = Math.max(14, readerFontSize - 2);
+  readerContent.style.fontSize = readerFontSize + "px";
+});
+document.getElementById("translate-button").addEventListener("click", () => {
+  const tab = currentTab();
+  if (!tab || !/^https?:/i.test(tab.url || "")) {
+    securityStatus.textContent = "ابتدا یک صفحهٔ وب باز کن.";
+    return;
+  }
+  const translated = "https://translate.google.com/translate?sl=auto&tl=fa&u=" + encodeURIComponent(tab.url);
+  createTab(activeProfileId, selectedGroupId);
+  navigate(translated);
+});
+document.getElementById("pip-button").addEventListener("click", async () => {
+  const tab = currentTab();
+  if (!tab || !tab.webview) return;
+  try {
+    const result = await tab.webview.executeJavaScript(`(async () => {
+      const videos = [...document.querySelectorAll("video")];
+      const video = videos.filter(v => v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0)
+        .sort((a,b) => (b.videoWidth*b.videoHeight) - (a.videoWidth*a.videoHeight))[0];
+      if (!video) return { ok:false, reason:"این صفحه ویدیوی آماده‌ای برای تصویر در تصویر ندارد." };
+      if (!document.pictureInPictureEnabled || !video.requestPictureInPicture)
+        return { ok:false, reason:"این صفحه یا مرورگر از تصویر در تصویر پشتیبانی نمی‌کند." };
+      await video.requestPictureInPicture();
+      return { ok:true };
+    })()`);
+    securityStatus.textContent = result.ok ? "حالت تصویر در تصویر فعال شد." : result.reason;
+  } catch (error) {
+    securityStatus.textContent = "فعال‌سازی تصویر در تصویر ناموفق بود: " + error.message;
+  }
+});
