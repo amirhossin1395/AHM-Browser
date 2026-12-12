@@ -30,7 +30,8 @@
 ### E0: Chromium bootstrap
 - [x] ثبت revision دقیق upstream
 - [x] اسکریپت‌های sync و build برای Content Shell
-- [ ] اجرای build کامل روی ماشین‌های هدف و ثبت log و artifact
+- [ ] اجرای build کامل Chromium روی ماشین‌های هدف و ثبت log و artifact
+- [x] افزودن CI برای کامپایل و تست C++ core روی Linux و Windows (نتیجهٔ اجرای CI هنوز تأیید نشده است)
 
 ### E1: Native host
 - [x] parser بومی C++ برای routeهای داخلی AHM و تست‌های رد ورودی ناامن
@@ -39,6 +40,7 @@
 - [ ] پیاده‌سازی ContentMainDelegate و ContentBrowserClient
 - [ ] ثبت lifecycle و shutdown صحیح
 - [ ] تست راه‌اندازی و خروج روی Linux و Windows
+- [ ] سبزشدن CI برای parser و core C++ قبل از ادغام
 
 ### E2: Browser window و tabs
 - [ ] ساخت پنجرهٔ بومی و surface مناسب هر سیستم‌عامل
