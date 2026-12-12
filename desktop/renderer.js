@@ -41,7 +41,7 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => { const key = el.dataset.i18n; el.textContent = t(key); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
-  if (view && view.getURL() && view.getURL() !== "about:blank") setSecurity(view.getURL());
+  const active = currentTab();\n  if (active && active.url && active.url !== "about:blank") setSecurity(active.url);
   else securityStatus.textContent = t("secureNote");
 }
 function renderEngines() {
