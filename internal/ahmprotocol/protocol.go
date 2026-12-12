@@ -31,14 +31,14 @@ var routes = map[string]map[string]bool{
 	"about":       {"/": true},
 }
 
-// Parse accepts only allowlisted ahm:// pages. It rejects credentials, ports,
-// query strings, fragments, traversal, and all non-AHM schemes.
+// Parse accepts only allowlisted ahmprotocol:// pages. It rejects credentials,
+// ports, query strings, fragments, traversal, and all non-AHM schemes.
 func Parse(raw string) (Route, error) {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil {
 		return Route{}, fmt.Errorf("invalid AHM URI: %w", err)
 	}
-	if !strings.EqualFold(u.Scheme, "ahm") || u.Opaque != "" {
+	if !strings.EqualFold(u.Scheme, "ahmprotocol") || u.Opaque != "" {
 		return Route{}, fmt.Errorf("unsupported URI scheme")
 	}
 	if u.User != nil || u.Port() != "" || u.RawQuery != "" || u.Fragment != "" {
