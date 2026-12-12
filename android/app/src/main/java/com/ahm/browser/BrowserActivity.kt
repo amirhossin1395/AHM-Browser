@@ -488,24 +488,15 @@ class BrowserActivity : Activity() {
         builder.setPositiveButton("بستن", null).show()
     }
 
-    private fun isAllowedHttps(raw: String): Boolean = try {
-        val uri = Uri.parse(raw)
-        uri.scheme.equals("https", ignoreCase = true) && uri.userInfo == null
-    } catch (_: Exception) { false }
+    private fun isAllowedHttps(raw: String): Boolean = BrowserUrlPolicy.isAllowedHttps(raw)
 
     private fun navigateFromAddress() {
-        val value = address.text.toString().trim()
-        if (value.isEmpty()) return
-        val target = when {
-            value.startsWith("https://", true) -> value
-            value.startsWith("http://", true) -> "https://" + value.substringAfter("://")
-            DOMAIN_PATTERN.matches(value) -> "https://$value"
-            else -> "https://www.google.com/search?q=" + Uri.encode(value)
-        }
-        if (!isAllowedHttps(target)) {
-            Toast.makeText(this, "Only HTTPS addresses are allowed.", Toast.LENGTH_SHORT).show()
+        val target = BrowserUrlPolicy.normalizeInput(address.text.toString())
+        if (target == null) {
+            Toast.makeText(this, "نشانی واردشده معتبر نیست.", Toast.LENGTH_SHORT).show()
             return
         }
+        address.setText(target)
         browser.loadUrl(target)
     }
 
@@ -531,6 +522,5 @@ class BrowserActivity : Activity() {
     companion object {
         private const val HOME_URL = "https://www.google.com"
         private const val API_ORIGIN = "https://ahm-browser-api.ahmterra.workers.dev"
-        private val DOMAIN_PATTERN = Regex("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")
     }
 }
