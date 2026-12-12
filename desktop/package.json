@@ -28,6 +28,8 @@
       "preload.js",
       "index.html",
       "renderer.js",
+      "link-guard.js",
+      "tracker-shield.js",
       "styles.css",
       "assets/**/*"
     ],
