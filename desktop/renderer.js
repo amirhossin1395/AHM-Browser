@@ -231,9 +231,9 @@ async function navigate(value) {
       return;
     }
     if (inspection.findings.length) {
-      const details = inspection.findings.map(item => "• " + item).join("\\n");
+      const details = inspection.findings.map(item => "• " + item).join("\n");
       const warning = inspection.risk === "high" ? "هشدار جدی AHM LinkGuard" : "هشدار AHM LinkGuard";
-      if (!confirm(warning + "\\n\\n" + inspection.hostname + "\\n\\n" + details + "\\n\\nفقط در صورتی ادامه بده که به نشانی اعتماد داری.")) {
+      if (!confirm(warning + "\n\n" + inspection.hostname + "\n\n" + details + "\n\nفقط در صورتی ادامه بده که به نشانی اعتماد داری.")) {
         securityStatus.textContent = "AHM LinkGuard: بازکردن نشانی لغو شد.";
         securityStatus.dataset.state = "error";
         return;
