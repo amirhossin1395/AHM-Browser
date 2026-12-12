@@ -112,7 +112,7 @@ class BrowserActivity : Activity() {
             setPadding(dp(4), dp(4), dp(4), dp(4))
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(22)))
         setContentView(root)
-        browser.loadUrl(HOME_URL)
+        openIncomingIntent(intent)
     }
 
 
@@ -264,6 +264,30 @@ class BrowserActivity : Activity() {
         }.start()
     }
 
+    private fun openIncomingIntent(source: android.content.Intent?) {
+        val raw = source?.dataString
+        if (raw.isNullOrBlank()) {
+            browser.loadUrl(HOME_URL)
+            return
+        }
+        val target = if (raw.startsWith("http://", true)) {
+            "https://" + raw.substringAfter("://")
+        } else raw
+        if (isAllowedHttps(target)) {
+            address.setText(target)
+            browser.loadUrl(target)
+        } else {
+            Toast.makeText(this, "فقط نشانی‌های امن HTTPS پذیرفته می‌شوند.", Toast.LENGTH_LONG).show()
+            browser.loadUrl(HOME_URL)
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (::browser.isInitialized) openIncomingIntent(intent)
+    }
+
     private fun openReaderMode() {
         val script = """
             (() => {
@@ -358,6 +382,7 @@ class BrowserActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (awaitingGitHubCallback && url == API_ORIGIN + "/v1/me") {
+                    CookieManager.getInstance().flush()
                     val cookie = CookieManager.getInstance().getCookie(API_ORIGIN)
                     if (AccountRepository.acceptWebViewSession(this@BrowserActivity, cookie)) {
                         awaitingGitHubCallback = false
