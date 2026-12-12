@@ -1,6 +1,7 @@
 package com.ahm.browser
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -52,6 +53,9 @@ class BrowserActivity : Activity() {
         val forward = button("›") { if (browser.canGoForward()) browser.goForward() }
         val reload = button("↻") { browser.reload() }
         val home = button("⌂") { browser.loadUrl(HOME_URL) }
+        val privateMode = button("خصوصی") {
+            startActivity(Intent(this, PrivateBrowserActivity::class.java))
+        }
         address = EditText(this).apply {
             setSingleLine(true)
             hint = "Search Google or enter address"
@@ -70,6 +74,7 @@ class BrowserActivity : Activity() {
         toolbar.addView(home, LinearLayout.LayoutParams(dp(40), dp(48)))
         toolbar.addView(address, LinearLayout.LayoutParams(0, dp(48), 1f))
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
+        toolbar.addView(privateMode, LinearLayout.LayoutParams(dp(76), dp(48)))
         root.addView(toolbar)
 
         security = TextView(this).apply {
