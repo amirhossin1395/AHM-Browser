@@ -424,21 +424,30 @@ const vaultList = document.getElementById("vault-list");
 const vaultStatus = document.getElementById("vault-status");
 const vaultForm = document.getElementById("vault-form");
 
+const vaultUnlockForm = document.getElementById("vault-unlock-form");
+const vaultMasterPassword = document.getElementById("vault-master-password");
+const vaultLockButton = document.getElementById("vault-lock-button");
+const vaultUnlockButton = document.getElementById("vault-unlock-button");
+
 async function refreshVault() {
   vaultList.replaceChildren();
-  const status = await window.ahmBrowser.vault.status();
-  if (!status.available) {
-    vaultStatus.textContent = status.reason;
-    vaultForm.querySelector("button[type=submit]").disabled = true;
+  const state = await window.ahmBrowser.vault.status();
+  vaultUnlockForm.hidden = state.unlocked;
+  vaultForm.hidden = !state.unlocked;
+  vaultLockButton.hidden = !state.unlocked;
+  if (!state.unlocked) {
+    vaultUnlockButton.textContent = state.configured ? "بازکردن خزانه" : "ساخت خزانهٔ جدید";
+    vaultStatus.textContent = state.configured
+      ? "خزانه قفل است. برای دسترسی، گذرواژهٔ اصلی را وارد کن."
+      : "هنوز خزانه‌ای ساخته نشده است. یک گذرواژهٔ اصلی قوی انتخاب کن.";
     return;
   }
-  vaultForm.querySelector("button[type=submit]").disabled = false;
   const entries = await window.ahmBrowser.vault.list();
   if (!entries.length) {
     const empty = document.createElement("li");
     empty.textContent = "هنوز رمزی ذخیره نشده است.";
     vaultList.append(empty);
-    vaultStatus.textContent = "رمزگذاری سیستم‌عامل فعال است. گذرواژه‌ها در رابط نمایش داده نمی‌شوند.";
+    vaultStatus.textContent = "خزانه باز است و داده‌ها با AES-256-GCM رمزگذاری می‌شوند.";
     return;
   }
   for (const entry of entries) {
@@ -462,7 +471,7 @@ async function refreshVault() {
     li.append(details, remove);
     vaultList.append(li);
   }
-  vaultStatus.textContent = entries.length + " ورودی رمزگذاری‌شده";
+  vaultStatus.textContent = entries.length + " ورودی رمزگذاری‌شده در خزانه موجود است.";
 }
 
 document.getElementById("vault-button").addEventListener("click", async () => {
@@ -476,6 +485,24 @@ document.getElementById("vault-button").addEventListener("click", async () => {
   }
 });
 document.getElementById("close-vault").addEventListener("click", () => { vaultPanel.hidden = true; });
+vaultUnlockForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  vaultUnlockButton.disabled = true;
+  try {
+    await window.ahmBrowser.vault.unlock(vaultMasterPassword.value);
+    vaultMasterPassword.value = "";
+    await refreshVault();
+  } catch (error) {
+    vaultMasterPassword.value = "";
+    vaultStatus.textContent = error.message;
+  } finally { vaultUnlockButton.disabled = false; }
+});
+vaultLockButton.addEventListener("click", async () => {
+  try {
+    await window.ahmBrowser.vault.lock();
+    await refreshVault();
+  } catch (error) { vaultStatus.textContent = error.message; }
+});
 vaultForm.addEventListener("submit", async event => {
   event.preventDefault();
   const origin = document.getElementById("vault-origin").value.trim();
@@ -486,7 +513,7 @@ vaultForm.addEventListener("submit", async event => {
     await window.ahmBrowser.vault.add({ origin, username, password });
     vaultForm.reset();
     passwordInput.value = "";
-    vaultStatus.textContent = "ورودی با رمزنگاری سیستم‌عامل ذخیره شد.";
+    vaultStatus.textContent = "ورودی با رمزنگاری AES-256-GCM ذخیره شد.";
     await refreshVault();
   } catch (error) {
     passwordInput.value = "";
