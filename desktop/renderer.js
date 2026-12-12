@@ -233,6 +233,48 @@ function restoreTabSession() {
   } finally { restoringTabs = false; persistTabs(); }
 }
 restoreTabSession();
+const findBar = document.createElement("div");
+findBar.className = "find-bar";
+findBar.hidden = true;
+const findInput = document.createElement("input");
+findInput.type = "search";
+findInput.placeholder = "جست‌وجو در این صفحه";
+findInput.setAttribute("aria-label", "جست‌وجو در این صفحه");
+const findCount = document.createElement("small");
+findCount.textContent = "";
+function findOnPage(forward = true) {
+  const query = findInput.value;
+  if (!query) { try { view.stopFindInPage("clearSelection"); } catch {} findCount.textContent = ""; return; }
+  try { view.findInPage(query, { forward, findNext: true, matchCase: false }); }
+  catch (error) { findCount.textContent = error.message; }
+}
+const findPrevious = document.createElement("button");
+findPrevious.type = "button"; findPrevious.textContent = "قبلی"; findPrevious.title = "نتیجهٔ قبلی";
+findPrevious.addEventListener("click", () => findOnPage(false));
+const findNext = document.createElement("button");
+findNext.type = "button"; findNext.textContent = "بعدی"; findNext.title = "نتیجهٔ بعدی";
+findNext.addEventListener("click", () => findOnPage(true));
+const findClose = document.createElement("button");
+findClose.type = "button"; findClose.textContent = "×"; findClose.title = "بستن جست‌وجو";
+findClose.addEventListener("click", () => { try { view.stopFindInPage("clearSelection"); } catch {} findBar.hidden = true; });
+findInput.addEventListener("input", () => findOnPage(true));
+findInput.addEventListener("keydown", event => {
+  if (event.key === "Enter") { event.preventDefault(); findOnPage(!event.shiftKey); }
+  if (event.key === "Escape") { event.preventDefault(); findClose.click(); }
+});
+findBar.append(findInput, findCount, findPrevious, findNext, findClose);
+document.body.append(findBar);
+function openFindBar() {
+  findBar.hidden = false;
+  findInput.focus();
+  findInput.select();
+}
+view.addEventListener("found-in-page", event => {
+  const result = event.result || {};
+  findCount.textContent = result.matches
+    ? (result.activeMatchOrdinal || 0) + " / " + result.matches
+    : "نتیجه‌ای نیست";
+});
 const commandOverlay = document.createElement("div");
 commandOverlay.className = "command-overlay";
 commandOverlay.hidden = true;
@@ -257,7 +299,8 @@ function commandList() {
   const commands = [
     { label: "زبانهٔ جدید", hint: "Ctrl+T", run: () => createTab() },
     { label: "بستن زبانهٔ فعلی", hint: "Ctrl+W", run: () => closeTab(activeTabId) },
-    { label: "رفتن به نوار نشانی", hint: "Ctrl+L", run: () => { address.focus(); address.select(); } }
+    { label: "رفتن به نوار نشانی", hint: "Ctrl+L", run: () => { address.focus(); address.select(); } },
+    { label: "جست‌وجو در صفحه", hint: "Ctrl+F", run: openFindBar }
   ];
   if (!window.ahmBrowser?.isPrivate) {
     commands.push(
@@ -314,6 +357,7 @@ window.addEventListener("keydown", event => {
   if (!event.ctrlKey && !event.metaKey) return;
   const key = event.key.toLowerCase();
   if (key === "k") { event.preventDefault(); commandOverlay.hidden ? openCommandPalette() : closeCommandPalette(); }
+  else if (key === "f") { event.preventDefault(); openFindBar(); }
   else if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
   else if (key === "l") { event.preventDefault(); address.focus(); address.select(); }
   else if (key === "t") { event.preventDefault(); createTab(); }
