@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("ahmBrowser", {
   version: "1.0.0",
+  isPrivate: process.argv.includes("--ahm-private"),
+  privateMode: { open: () => ipcRenderer.invoke("ahm:private:open") },
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
