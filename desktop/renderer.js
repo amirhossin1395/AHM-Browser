@@ -211,5 +211,65 @@ function addCustomEngine(){
 searchSelect.addEventListener("change",()=>{selectedEngine=searchSelect.value;localStorage.setItem("ahm-search-engine",selectedEngine);});
 document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
-languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);applyLanguage();renderEngines();});
+languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);
+const downloadsPanel = document.getElementById("downloads-panel");
+const downloadsList = document.getElementById("downloads-list");
+const downloadsStatus = document.getElementById("downloads-status");
+function renderDownload(item) {
+  let li = document.getElementById("download-" + item.id);
+  if (!li) {
+    li = document.createElement("li");
+    li.id = "download-" + item.id;
+    downloadsList.prepend(li);
+  }
+  li.replaceChildren();
+  const details = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = item.filename || "فایل";
+  const progress = document.createElement("small");
+  const state = item.state === "completed" ? "تکمیل شد" : item.state === "cancelled" ? "لغو شد" : item.state === "interrupted" ? "متوقف شد" : "در حال دریافت";
+  const pct = item.total > 0 ? Math.floor((item.received || 0) * 100 / item.total) : 0;
+  progress.textContent = state + (item.total > 0 ? " • " + pct + "%" : "");
+  details.append(name, progress);
+  li.append(details);
+  if (item.state === "progressing") {
+    const cancel = document.createElement("button");
+    cancel.type = "button";
+    cancel.textContent = "لغو";
+    cancel.addEventListener("click", async () => {
+      try { await window.ahmBrowser.downloads.cancel(item.id); }
+      catch (error) { downloadsStatus.textContent = error.message; }
+    });
+    li.append(cancel);
+  }
+  if (item.state === "completed" && item.path) {
+    const show = document.createElement("button");
+    show.type = "button";
+    show.textContent = "نمایش فایل";
+    show.addEventListener("click", () => window.ahmBrowser.downloads.show(item.id).catch(error => { downloadsStatus.textContent = error.message; }));
+    li.append(show);
+  }
+}
+async function refreshDownloads() {
+  downloadsList.replaceChildren();
+  try {
+    const items = await window.ahmBrowser.downloads.list();
+    items.sort((a,b) => (b.received || 0) - (a.received || 0));
+    if (!items.length) { downloadsStatus.textContent = "هنوز دانلودی ثبت نشده است."; return; }
+    downloadsStatus.textContent = "";
+    items.forEach(renderDownload);
+  } catch (error) { downloadsStatus.textContent = error.message; }
+}
+document.getElementById("downloads-button").addEventListener("click", async () => {
+  dataPanel.hidden = true;
+  panel.hidden = true;
+  downloadsPanel.hidden = !downloadsPanel.hidden;
+  if (!downloadsPanel.hidden) await refreshDownloads();
+});
+document.getElementById("close-downloads").addEventListener("click", () => { downloadsPanel.hidden = true; });
+window.ahmBrowser.downloads.onUpdated(item => {
+  if (!downloadsPanel.hidden) renderDownload(item);
+});
+
+applyLanguage();renderEngines();});
 applyLanguage();renderEngines();
