@@ -233,6 +233,11 @@ function requestGoCore(method, params = {}) {
 }
 
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:private:open", event => {
+    assertTrustedUi(event);
+    createWindow(true);
+    return { success: true };
+  });
   ipcMain.handle("ahm:downloads:list", event => {
     assertTrustedUi(event);
     return [...activeDownloads.values()].map(({ item, ...row }) => ({ ...row, received: item.getReceivedBytes(), total: item.getTotalBytes() }));
@@ -309,19 +314,23 @@ function registerExtensionIpc() {
     return { success: true };
   });
 }
-function createWindow() {
-  mainWindow = new BrowserWindow({
+function createWindow(privateMode = false) {
+  const privatePartition = privateMode ? "ahm-private-" + crypto.randomUUID() : null;
+  const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
-    backgroundColor: "#080d18", title: "AHM Browser",
+    backgroundColor: "#080d18", title: privateMode ? "AHM Browser — حالت خصوصی" : "AHM Browser",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true,
       nodeIntegration: false, sandbox: true, webviewTag: true, webSecurity: true,
-      allowRunningInsecureContent: false, experimentalFeatures: false
+      allowRunningInsecureContent: false, experimentalFeatures: false,
+      additionalArguments: privateMode ? ["--ahm-private"] : []
     }
   });
-  mainWindow.webContents.on("will-attach-webview", (event, prefs, params) => {
+  if (!privateMode) mainWindow = win;
+  win.webContents.on("will-attach-webview", (event, prefs, params) => {
     if (!isWebUrl(params.src || "about:blank")) { event.preventDefault(); return; }
     delete prefs.preload;
+    if (privateMode) params.partition = privatePartition;
     prefs.nodeIntegration = false;
     prefs.nodeIntegrationInSubFrames = false;
     prefs.contextIsolation = true;
@@ -330,7 +339,16 @@ function createWindow() {
     prefs.allowRunningInsecureContent = false;
     prefs.experimentalFeatures = false;
   });
-  mainWindow.loadFile("index.html");
+  win.loadFile("index.html");
+  if (privateMode) {
+    const privateSession = session.fromPartition(privatePartition);
+    privateSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    privateSession.setPermissionCheckHandler(() => false);
+    win.on("closed", async () => {
+      try { await privateSession.clearStorageData(); await privateSession.clearCache(); } catch (error) { console.warn("Private session cleanup:", error.message); }
+    });
+  }
+  return win;
 }
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
