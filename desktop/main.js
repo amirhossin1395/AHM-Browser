@@ -344,6 +344,7 @@ function createWindow(privateMode = false) {
     const privateSession = session.fromPartition(privatePartition);
     privateSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
     privateSession.setPermissionCheckHandler(() => false);
+    privateSession.on("will-download", event => event.preventDefault());
     win.on("closed", async () => {
       try { await privateSession.clearStorageData(); await privateSession.clearCache(); } catch (error) { console.warn("Private session cleanup:", error.message); }
     });
