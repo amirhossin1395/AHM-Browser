@@ -22,7 +22,7 @@
     <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
-  <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <section class="tab-management"><div class="profile-controls"><label for="profile-select">پروفایل</label><select id="profile-select" aria-label="پروفایل"></select><button id="new-profile" type="button">پروفایل جدید</button><button id="new-tab-group" type="button">گروه جدید</button><select id="tab-group-select" aria-label="گروه تب‌ها"><option value="default">بدون گروه</option></select></div><nav id="tabstrip" class="tabstrip" aria-label="تب‌ها"></nav></section>
   <section id="extensions-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
     <p data-i18n="extensionDesc">نصب دستی پوشهٔ استخراج‌شدهٔ افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
@@ -56,7 +56,7 @@
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
       <small data-i18n="secureNote">AHM Browser 1.0.0</small>
     </section>
-    <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
+    <div id="browser-host" aria-label="محتوای وب"></div>
   </main>
   <script src="renderer.js"></script>
 </body>
