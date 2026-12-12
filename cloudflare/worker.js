@@ -59,11 +59,14 @@ function responseHeaders(origin, extra = {}) {
   return headers;
 }
 
+function allowedOrigins(env) {
+  return new Set([API_ORIGIN, ...(env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean)]);
+}
+
 function corsHeaders(request, env) {
   const origin = request.headers.get("origin");
   if (!origin) return responseHeaders(null);
-  const allowed = new Set([API_ORIGIN, ...(env.ALLOWED_ORIGINS || "").split(",").map(x => x.trim()).filter(Boolean)]);
-  return responseHeaders(allowed.has(origin) ? origin : null);
+  return responseHeaders(allowedOrigins(env).has(origin) ? origin : null);
 }
 
 const T = value => ({ type: "text", value: String(value) });
@@ -325,7 +328,6 @@ async function deleteAccount(request, env, headers, account) {
   if (!(await recentlyAuthenticated(request, env, account.id))) {
     return json({ ok: false, error: "reauthentication_required", message: "برای حذف حساب، ابتدا دوباره وارد حساب شوید." }, 403, headers);
   }
-  const now = I(Date.now());
   await query(env, "DELETE FROM sync_records_v2 WHERE account_id=?", [T(account.id)]);
   await query(env, "DELETE FROM sync_records WHERE account_id=?", [T(account.id)]);
   await query(env, "DELETE FROM sessions WHERE account_id=?", [T(account.id)]);
@@ -623,6 +625,16 @@ async function handle(request, env) {
     headers.set("access-control-allow-headers", "content-type, authorization");
     headers.set("access-control-max-age", "86400");
     return new Response(null, { status: 204, headers });
+  }
+
+  if (request.method === "POST") {
+    const origin = request.headers.get("origin");
+    if (origin && !allowedOrigins(env).has(origin)) {
+      return json({ ok: false, error: "origin_not_allowed" }, 403, headers);
+    }
+    if (!(request.headers.get("content-type") || "").toLowerCase().startsWith("application/json")) {
+      return json({ ok: false, error: "json_required" }, 415, headers);
+    }
   }
 
   if (path === "/" || path === "/health" || path === "/v1/health") {
