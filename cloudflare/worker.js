@@ -552,7 +552,7 @@ async function encryptedSync(request, env, headers, account, isPush) {
   const tail = rows[rows.length - 1];
   const nextCursor = tail
     ? encodeCursor({ t: tail[7], c: tail[0], id: tail[1] })
-    : body.cursor || null;
+    : null;
   return json({
     ok: true,
     encrypted: true,
