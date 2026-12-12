@@ -19,10 +19,10 @@
     </select>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
-    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="shield-button" type="button">AHM Shield</button><button id="reader-button" type="button">حالت مطالعه</button><button id="translate-button" type="button">ترجمه</button><button id="pip-button" type="button">تصویر در تصویر</button><button id="downloads-button" type="button">دریافت‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
-  <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
+  <section class="tab-management"><div class="profile-controls"><label for="profile-select">پروفایل</label><select id="profile-select" aria-label="پروفایل"></select><button id="new-profile" type="button">پروفایل جدید</button><button id="new-tab-group" type="button">گروه جدید</button><select id="tab-group-select" aria-label="گروه تب‌ها"><option value="default">بدون گروه</option></select></div><nav id="tabstrip" class="tabstrip" aria-label="تب‌ها"></nav></section>
   <section id="extensions-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2 data-i18n="extensionTitle">مدیریت افزونه‌ها</h2><button id="close-extensions" type="button" aria-label="Close" data-i18n="close">بستن</button></div>
     <p data-i18n="extensionDesc">نصب دستی پوشهٔ استخراج‌شدهٔ افزونه‌های Manifest V3؛ بدون فروشگاه.</p>
@@ -36,6 +36,31 @@
     <ul id="data-list"></ul>
     <p id="data-status" role="status" aria-live="polite"></p>
   </section>
+  <section id="vault-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>AHM Vault</h2><button id="close-vault" type="button">بستن</button></div>
+    <p id="vault-security-note">خزانه با گذرواژهٔ اصلی و رمزنگاری AES-256-GCM محافظت می‌شود. گذرواژهٔ اصلی را فراموش نکن؛ بازیابی آن ممکن نیست.</p>
+    <form id="vault-unlock-form" class="vault-form"><label for="vault-master-password">گذرواژهٔ اصلی خزانه</label><input id="vault-master-password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" placeholder="حداقل ۱۲ نویسه" required><button id="vault-unlock-button" type="submit">ساخت یا بازکردن خزانه</button></form>
+    <button id="vault-lock-button" type="button" hidden>قفل‌کردن خزانه</button>
+    <form id="vault-form" class="vault-form">
+      <label for="vault-origin">نشانی سایت (HTTPS)</label><input id="vault-origin" type="url" placeholder="https://example.com" required>
+      <label for="vault-username">نام کاربری</label><input id="vault-username" type="text" autocomplete="off" maxlength="256" required>
+      <label for="vault-password">گذرواژه</label><input id="vault-password" type="password" autocomplete="new-password" maxlength="4096" required>
+      <button type="submit">ذخیرهٔ رمزگذاری‌شده</button>
+    </form>
+    <ul id="vault-list"></ul>
+    <p id="vault-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="reader-panel" class="extensions-panel reader-panel" hidden>
+    <div class="extensions-heading"><h2 id="reader-title">حالت مطالعه</h2><div class="reader-actions"><button id="reader-font-down" type="button" aria-label="کوچک‌کردن متن">A−</button><button id="reader-font-up" type="button" aria-label="بزرگ‌کردن متن">A+</button><button id="close-reader" type="button">بستن</button></div></div>
+    <p id="reader-source" class="reader-source"></p>
+    <article id="reader-content" class="reader-content"><p>برای فعال‌کردن حالت مطالعه، یک صفحهٔ وب را باز کن.</p></article>
+    <p id="reader-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="downloads-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>مدیریت دریافت‌ها</h2><button id="close-downloads" type="button">بستن</button></div>
+    <ul id="downloads-list"></ul>
+    <p id="downloads-status" role="status" aria-live="polite">فایل‌های دریافت‌شده در این نشست نمایش داده می‌شوند.</p>
+  </section>
   <main>
     <section id="home">
       <img class="home-logo" src="assets/ahm-browser-logo.jpg" alt="لوگوی AHM Browser">
@@ -44,7 +69,7 @@
       <div class="shortcuts"><button data-url="https://chatgpt.com">ChatGPT</button><button data-url="https://gemini.google.com">Gemini</button><button data-url="https://claude.ai">Claude</button><button data-url="https://copilot.microsoft.com">Copilot</button></div>
       <small data-i18n="secureNote">AHM Browser 1.0.0</small>
     </section>
-    <webview id="view" partition="persist:ahm-default" src="about:blank"></webview>
+    <div id="browser-host" aria-label="محتوای وب"></div>
   </main>
   <script src="renderer.js"></script>
 </body>

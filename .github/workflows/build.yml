@@ -9,6 +9,8 @@ on:
 
 permissions:
   contents: read
+  id-token: write
+  attestations: write
 
 jobs:
   windows:
@@ -44,14 +46,30 @@ jobs:
       - name: Install dependencies
         working-directory: source/desktop
         run: npm install
+      - name: Run desktop unit and syntax checks
+        working-directory: source/desktop
+        run: npm run check
       - name: Build installer
         working-directory: source/desktop
         run: npm run dist:win
+      - name: Generate Windows checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem source/desktop/dist/*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object {
+            "$($_.Hash.ToLower())  $([System.IO.Path]::GetFileName($_.Path))"
+          } | Set-Content source/desktop/dist/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Windows
-          path: source/desktop/dist/*.exe
+          path: |
+            source/desktop/dist/*.exe
+            source/desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Attest Windows build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: source/desktop/dist/*.exe
 
   linux:
     name: Linux AppImage, DEB and RPM
@@ -85,9 +103,16 @@ jobs:
       - name: Install dependencies
         working-directory: source/desktop
         run: npm install
+      - name: Run desktop unit and syntax checks
+        working-directory: source/desktop
+        run: npm run check
       - name: Build Linux packages
         working-directory: source/desktop
         run: npm run dist:linux
+      - name: Generate Linux checksums
+        run: |
+          cd source/desktop/dist
+          sha256sum *.AppImage *.deb *.rpm > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Linux
@@ -95,7 +120,16 @@ jobs:
             source/desktop/dist/*.AppImage
             source/desktop/dist/*.deb
             source/desktop/dist/*.rpm
+            source/desktop/dist/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Attest Linux build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            source/desktop/dist/*.AppImage
+            source/desktop/dist/*.deb
+            source/desktop/dist/*.rpm
 
   android:
     name: Android APK
@@ -127,11 +161,22 @@ jobs:
       - name: Build debug APK
         working-directory: source/android
         run: gradle :app:assembleDebug
+      - name: Generate Android checksum
+        run: |
+          cd source/android/app/build/outputs/apk/debug
+          sha256sum app-debug.apk > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: AHM-Browser-1.0.0-Android-APK
-          path: source/android/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            source/android/app/build/outputs/apk/debug/app-debug.apk
+            source/android/app/build/outputs/apk/debug/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Attest Android build provenance
+        if: github.event_name != 'pull_request'
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: source/android/app/build/outputs/apk/debug/app-debug.apk
 
   engine:
     name: C and C++ engine tests

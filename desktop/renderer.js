@@ -1,4 +1,8 @@
-const view = document.getElementById("view");
+let view = null;
+const browserHost = document.getElementById("browser-host");
+const tabStrip = document.getElementById("tabstrip");
+const profileSelect = document.getElementById("profile-select");
+const groupSelect = document.getElementById("tab-group-select");
 const home = document.getElementById("home");
 const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
@@ -41,7 +45,8 @@ function applyLanguage() {
   document.querySelectorAll("[data-i18n]").forEach(el => { const key = el.dataset.i18n; el.textContent = t(key); });
   document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.querySelectorAll("[data-i18n-title]").forEach(el => { el.title = t(el.dataset.i18nTitle); });
-  if (view.getURL() && view.getURL() !== "about:blank") setSecurity(view.getURL());
+  const active = currentTab();
+  if (active && active.url && active.url !== "about:blank") setSecurity(active.url);
   else securityStatus.textContent = t("secureNote");
 }
 function renderEngines() {
@@ -77,41 +82,296 @@ function setSecurity(url) {
   } catch { securityStatus.textContent=t("secureNote"); securityStatus.dataset.state="unknown"; }
 }
 let lastHistoryURL = "";
+let profiles = [];
+let groups = [];
+let tabs = [];
+let activeProfileId = "";
+let activeTabId = "";
+let selectedGroupId = "default";
+let restoringTabs = false;
+let savedTabState = null;
+try {
+  const savedProfiles = JSON.parse(localStorage.getItem("ahm-profiles") || "[]");
+  if (Array.isArray(savedProfiles)) profiles = savedProfiles.filter(p => p && /^[a-z0-9-]{8,64}$/.test(p.id) && typeof p.name === "string").slice(0, 20);
+} catch {}
+if (!profiles.some(p => p.id === "default00000000")) profiles.unshift({ id: "default00000000", name: "شخصی" });
+try {
+  const savedGroups = JSON.parse(localStorage.getItem("ahm-tab-groups") || "[]");
+  if (Array.isArray(savedGroups)) groups = savedGroups.filter(g => g && /^[a-z0-9-]{8,64}$/.test(g.id) && typeof g.name === "string").slice(0, 50);
+} catch {}
+function persistProfiles() { localStorage.setItem("ahm-profiles", JSON.stringify(profiles)); }
+function persistGroups() { localStorage.setItem("ahm-tab-groups", JSON.stringify(groups)); }
+function persistTabs() {
+  if (restoringTabs) return;
+  try {
+    localStorage.setItem("ahm-tabs", JSON.stringify({
+      activeIndex: Math.max(0, tabs.findIndex(tab => tab.id === activeTabId)),
+      tabs: tabs.slice(0, 50).map(tab => ({
+        profileId: tab.profileId, groupId: tab.groupId || "default",
+        url: tab.url || "about:blank", title: String(tab.title || "زبانه جدید").slice(0, 160)
+      }))
+    }));
+  } catch {}
+}
+try {
+  const saved = JSON.parse(localStorage.getItem("ahm-tabs") || "null");
+  if (saved && Array.isArray(saved.tabs)) {
+    savedTabState = {
+      activeIndex: Number.isInteger(saved.activeIndex) ? saved.activeIndex : 0,
+      tabs: saved.tabs.filter(tab => tab && typeof tab.profileId === "string" &&
+        typeof tab.url === "string" && (tab.url === "about:blank" || (() => {
+          try { const u = new URL(tab.url); return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password; }
+          catch { return false; }
+        })())).slice(0, 50)
+    };
+  }
+} catch {}
+function currentProfile() { return profiles.find(p => p.id === activeProfileId) || profiles[0]; }
+function currentTab() { return tabs.find(t => t.id === activeTabId) || null; }
+function profilePartition(id) { return "persist:ahm-profile-" + id; }
+
+function renderProfiles() {
+  profileSelect.replaceChildren();
+  for (const profile of profiles) {
+    const option = document.createElement("option");
+    option.value = profile.id;
+    option.textContent = profile.name;
+    profileSelect.append(option);
+  }
+  profileSelect.value = activeProfileId;
+}
+function renderGroups() {
+  groupSelect.replaceChildren();
+  const defaultOption = document.createElement("option");
+  defaultOption.value = "default";
+  defaultOption.textContent = "بدون گروه";
+  groupSelect.append(defaultOption);
+  for (const group of groups) {
+    const option = document.createElement("option");
+    option.value = group.id;
+    option.textContent = group.name;
+    groupSelect.append(option);
+  }
+  groupSelect.value = selectedGroupId;
+}
+function renderTabs() {
+  tabStrip.replaceChildren();
+  const visibleTabs = tabs.filter(tab => tab.profileId === activeProfileId);
+  for (const tab of visibleTabs) {
+    const item = document.createElement("div");
+    item.className = "tab-item" + (tab.id === activeTabId ? " active" : "");
+    const activate = document.createElement("button");
+    activate.type = "button";
+    activate.className = "tab";
+    const group = groups.find(g => g.id === tab.groupId);
+    activate.textContent = (tab.title || "زبانه جدید") + (group ? " · " + group.name : "");
+    activate.title = tab.url || "about:blank";
+    activate.addEventListener("click", () => activateTab(tab.id));
+    const close = document.createElement("button");
+    close.type = "button";
+    close.className = "tab-close";
+    close.textContent = "×";
+    close.title = "بستن تب";
+    close.addEventListener("click", () => closeTab(tab.id));
+    item.append(activate, close);
+    tabStrip.append(item);
+  }
+}
+function activateTab(id) {
+  const tab = tabs.find(item => item.id === id);
+  if (!tab) return;
+  activeTabId = id;
+  activeProfileId = tab.profileId;
+  selectedGroupId = tab.groupId || "default";
+  view = tab.webview;
+  for (const item of tabs) item.webview.style.display = item.id === id ? "flex" : "none";
+  home.hidden = !!(tab.url && tab.url !== "about:blank");
+  if (home.hidden) browserHost.style.display = "flex";
+  else browserHost.style.display = "none";
+  address.value = tab.url && tab.url !== "about:blank" ? tab.url : "";
+  securityStatus.textContent = tab.url && tab.url.startsWith("https:") ? t("https") : t("secureNote");
+  securityStatus.dataset.state = tab.url && tab.url.startsWith("https:") ? "secure" : "unknown";
+  renderProfiles();
+  renderGroups();
+  renderTabs();
+  persistTabs();
+}
+function createTab(profileId = activeProfileId, groupId = selectedGroupId) {
+  if (tabs.length >= 50) { securityStatus.textContent = "حداکثر ۵۰ زبانه قابل نگهداری است."; return null; }
+  const profile = profiles.find(p => p.id === profileId);
+  if (!profile) throw new Error("پروفایل انتخاب‌شده وجود ندارد.");
+  const webview = document.createElement("webview");
+  webview.setAttribute("partition", profilePartition(profile.id));
+  webview.setAttribute("src", "about:blank");
+  webview.style.width = "100%";
+  webview.style.height = "100%";
+  webview.style.display = "none";
+  webview.style.flex = "1";
+  browserHost.append(webview);
+  const tab = { id: crypto.randomUUID(), profileId: profile.id, groupId: groupId || "default", title: "زبانه جدید", url: "about:blank", webview };
+  tabs.push(tab);
+  webview.addEventListener("did-navigate", event => {
+    tab.url = event.url;
+    if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
+    renderTabs();
+    persistTabs();
+  });
+  webview.addEventListener("did-navigate-in-page", event => {
+    tab.url = event.url;
+    if (tab.id === activeTabId) { address.value = event.url; setSecurity(event.url); }
+    recordHistory(event.url, tab.title);
+    renderTabs();
+    persistTabs();
+  });
+  webview.addEventListener("page-title-updated", event => {
+    tab.title = event.title || tab.title;
+    recordHistory(tab.url, tab.title);
+    renderTabs();
+    persistTabs();
+    if (tab.id === activeTabId) document.title = tab.title + " — AHM Browser";
+  });
+  webview.addEventListener("did-fail-load", event => {
+    if (tab.id === activeTabId && event.errorCode === -200) {
+      securityStatus.textContent = t("certError");
+      securityStatus.dataset.state = "error";
+    }
+  });
+  activateTab(tab.id);
+  return tab;
+}
+function closeTab(id) {
+  const index = tabs.findIndex(tab => tab.id === id);
+  if (index < 0) return;
+  const [tab] = tabs.splice(index, 1);
+  try { tab.webview.remove(); } catch {}
+  if (activeTabId === id) {
+    const next = tabs.find(item => item.profileId === activeProfileId) || tabs.find(item => item.profileId === profiles[0].id);
+    if (next) activateTab(next.id);
+    else createTab(activeProfileId, selectedGroupId);
+  } else renderTabs();
+  persistTabs();
+}
 function recordHistory(url, title = "") {
-  if (!(url.startsWith("https://") || url.startsWith("http://")) || url === lastHistoryURL) return;
-  lastHistoryURL = url;
+  if (!(url.startsWith("https://") || url.startsWith("http://"))) return;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
 }
-function navigate(value) {
-  let target=resolveTarget(value);
+async function navigate(value) {
+  let target = resolveTarget(value);
   if (!target) return;
-  // HTTPS-first for manually entered HTTP addresses. No silent downgrade fallback.
-  if (/^http:\/\//i.test(target)) target=target.replace(/^http:/i,"https:");
-  address.value=target; home.hidden=true; view.style.display="block"; setSecurity(target); view.loadURL(target);
+  if (/^http:\/\//i.test(target)) target = target.replace(/^http:/i, "https:");
+  try {
+    const inspection = await window.ahmBrowser.linkGuard.inspect(target);
+    if (!inspection.safeToOpen) {
+      securityStatus.textContent = "AHM LinkGuard: " + inspection.findings.join(" ");
+      securityStatus.dataset.state = "error";
+      return;
+    }
+    if (inspection.findings.length) {
+      const details = inspection.findings.map(item => "• " + item).join("\n");
+      const warning = inspection.risk === "high" ? "هشدار جدی AHM LinkGuard" : "هشدار AHM LinkGuard";
+      if (!confirm(warning + "\n\n" + inspection.hostname + "\n\n" + details + "\n\nفقط در صورتی ادامه بده که به نشانی اعتماد داری.")) {
+        securityStatus.textContent = "AHM LinkGuard: بازکردن نشانی لغو شد.";
+        securityStatus.dataset.state = "error";
+        return;
+      }
+    }
+  } catch (error) {
+    securityStatus.textContent = "AHM LinkGuard در دسترس نیست: " + error.message;
+    securityStatus.dataset.state = "error";
+    return;
+  }
+  const tab = currentTab();
+  if (!tab) return;
+  tab.url = target;
+  address.value = target;
+  home.hidden = true;
+  browserHost.style.display = "block";
+  setSecurity(target);
+  persistTabs();
+  tab.webview.loadURL(target);
 }
-document.getElementById("address-form").addEventListener("submit",e=>{e.preventDefault();navigate(address.value);});
-document.getElementById("home-form").addEventListener("submit",e=>{e.preventDefault();navigate(document.getElementById("home-query").value);});
-document.getElementById("back").addEventListener("click",()=>{if(view.canGoBack())view.goBack();});
-document.getElementById("forward").addEventListener("click",()=>{if(view.canGoForward())view.goForward();});
-document.getElementById("reload").addEventListener("click",()=>{if(view.getURL()&&view.getURL()!=="about:blank")view.reload();});
-document.getElementById("new-tab").addEventListener("click",()=>{view.loadURL("about:blank");view.style.display="none";home.hidden=false;address.value="";securityStatus.textContent=t("secureNote");});
-document.querySelectorAll("[data-url]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.url)));
-view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);});
-view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
-view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
-document.getElementById("save-bookmark").addEventListener("click",async()=>{
-  const url=view.getURL();
-  if(!(url.startsWith("https://")||url.startsWith("http://"))){securityStatus.textContent=t("secureNote");return;}
-  try{await window.ahmBrowser.core.request("bookmarks.add",{title:document.title.split(" — ")[0]||new URL(url).hostname,url});securityStatus.textContent="★ "+t("saveBookmark");}
-  catch(error){securityStatus.textContent=error.message;}
+document.getElementById("address-form").addEventListener("submit", event => { event.preventDefault(); navigate(address.value); });
+document.getElementById("home-form").addEventListener("submit", event => { event.preventDefault(); navigate(document.getElementById("home-query").value); });
+document.getElementById("back").addEventListener("click", () => { if (view && view.canGoBack()) view.goBack(); });
+document.getElementById("forward").addEventListener("click", () => { if (view && view.canGoForward()) view.goForward(); });
+document.getElementById("reload").addEventListener("click", () => { if (view && view.getURL() && view.getURL() !== "about:blank") view.reload(); });
+document.getElementById("new-tab").addEventListener("click", () => createTab(activeProfileId, selectedGroupId));
+document.querySelectorAll("[data-url]").forEach(button => button.addEventListener("click", () => navigate(button.dataset.url)));
+document.getElementById("new-profile").addEventListener("click", () => {
+  if (profiles.length >= 20) { securityStatus.textContent = "حداکثر ۲۰ پروفایل قابل ساخت است."; return; }
+  const name = prompt("نام پروفایل جدید:");
+  if (!name || !name.trim()) return;
+  const profile = { id: crypto.randomUUID(), name: name.trim().slice(0, 32) };
+  profiles.push(profile);
+  persistProfiles();
+  activeProfileId = profile.id;
+  selectedGroupId = "default";
+  renderProfiles();
+  createTab(profile.id, "default");
 });
-view.addEventListener("did-fail-load",e=>{if(e.errorCode===-200)securityStatus.textContent=t("certError");});
+profileSelect.addEventListener("change", () => {
+  activeProfileId = profileSelect.value;
+  const tab = tabs.find(item => item.profileId === activeProfileId);
+  if (tab) activateTab(tab.id);
+  else createTab(activeProfileId, "default");
+});
+document.getElementById("new-tab-group").addEventListener("click", () => {
+  if (groups.length >= 50) { securityStatus.textContent = "حداکثر ۵۰ گروه تب قابل ساخت است."; return; }
+  const name = prompt("نام گروه تب‌ها:");
+  if (!name || !name.trim()) return;
+  const group = { id: crypto.randomUUID(), name: name.trim().slice(0, 32) };
+  groups.push(group);
+  persistGroups();
+  selectedGroupId = group.id;
+  const tab = currentTab();
+  if (tab) tab.groupId = group.id;
+  renderGroups();
+  persistTabs();
+  renderTabs();
+});
+groupSelect.addEventListener("change", () => {
+  selectedGroupId = groupSelect.value;
+  const tab = currentTab();
+  if (tab) tab.groupId = selectedGroupId;
+  renderTabs();
+  persistTabs();
+});
+document.getElementById("save-bookmark").addEventListener("click", async () => {
+  const url = view && view.getURL();
+  if (!url || !(url.startsWith("https://") || url.startsWith("http://"))) { securityStatus.textContent = t("secureNote"); return; }
+  try { await window.ahmBrowser.core.request("bookmarks.add", { title: currentTab()?.title || new URL(url).hostname, url }); securityStatus.textContent = "★ " + t("saveBookmark"); }
+  catch (error) { securityStatus.textContent = error.message; }
+});
 if (window.ahmBrowser?.security?.onCertificateError) {
-  window.ahmBrowser.security.onCertificateError(({host,error})=>{
-    securityStatus.textContent=t("certError")+" ("+host+" / "+error+")";
-    securityStatus.dataset.state="error";
+  window.ahmBrowser.security.onCertificateError(({host,error}) => {
+    securityStatus.textContent = t("certError") + " (" + host + " / " + error + ")";
+    securityStatus.dataset.state = "error";
   });
 }
+async function restoreTabs() {
+  restoringTabs = true;
+  const saved = savedTabState?.tabs || [];
+  if (!saved.length) {
+    createTab("default00000000", "default");
+  } else {
+    for (const item of saved) {
+      const profileId = profiles.some(profile => profile.id === item.profileId) ? item.profileId : "default00000000";
+      const groupId = groups.some(group => group.id === item.groupId) ? item.groupId : "default";
+      const tab = createTab(profileId, groupId);
+      if (!tab) continue;
+      tab.title = typeof item.title === "string" ? item.title.slice(0, 160) : "زبانه جدید";
+      if (item.url && item.url !== "about:blank") await navigate(item.url);
+    }
+    const active = tabs[Math.min(Math.max(0, savedTabState.activeIndex), tabs.length - 1)];
+    if (active) activateTab(active.id);
+  }
+  restoringTabs = false;
+  persistTabs();
+  renderProfiles();
+  renderGroups();
+}
+restoreTabs().catch(error => { restoringTabs = false; securityStatus.textContent = "بازیابی زبانه‌ها ناموفق بود: " + error.message; createTab("default00000000", "default"); });
+
 function setStatus(message,error=false){status.textContent=message;status.dataset.error=error?"true":"false";}
 async function refreshExtensions(){
   try{
@@ -213,3 +473,295 @@ document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
 languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);applyLanguage();renderEngines();});
 applyLanguage();renderEngines();
+
+
+const vaultPanel = document.getElementById("vault-panel");
+const vaultList = document.getElementById("vault-list");
+const vaultStatus = document.getElementById("vault-status");
+const vaultForm = document.getElementById("vault-form");
+
+const vaultUnlockForm = document.getElementById("vault-unlock-form");
+const vaultMasterPassword = document.getElementById("vault-master-password");
+const vaultLockButton = document.getElementById("vault-lock-button");
+const vaultUnlockButton = document.getElementById("vault-unlock-button");
+
+async function refreshVault() {
+  vaultList.replaceChildren();
+  const state = await window.ahmBrowser.vault.status();
+  vaultUnlockForm.hidden = state.unlocked;
+  vaultForm.hidden = !state.unlocked;
+  vaultLockButton.hidden = !state.unlocked;
+  if (!state.unlocked) {
+    vaultUnlockButton.textContent = state.configured ? "بازکردن خزانه" : "ساخت خزانهٔ جدید";
+    vaultStatus.textContent = state.configured
+      ? "خزانه قفل است. برای دسترسی، گذرواژهٔ اصلی را وارد کن."
+      : "هنوز خزانه‌ای ساخته نشده است. یک گذرواژهٔ اصلی قوی انتخاب کن.";
+    return;
+  }
+  const entries = await window.ahmBrowser.vault.list();
+  if (!entries.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "هنوز رمزی ذخیره نشده است.";
+    vaultList.append(empty);
+    vaultStatus.textContent = "خزانه باز است و داده‌ها با AES-256-GCM رمزگذاری می‌شوند.";
+    return;
+  }
+  for (const entry of entries) {
+    const li = document.createElement("li");
+    const details = document.createElement("div");
+    const site = document.createElement("strong");
+    site.textContent = entry.origin;
+    const user = document.createElement("small");
+    user.textContent = entry.username;
+    details.append(site, user);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "حذف";
+    remove.addEventListener("click", async () => {
+      if (!confirm("این ورودی از AHM Vault حذف شود؟")) return;
+      try {
+        await window.ahmBrowser.vault.remove(entry.id);
+        await refreshVault();
+      } catch (error) { vaultStatus.textContent = error.message; }
+    });
+    li.append(details, remove);
+    vaultList.append(li);
+  }
+  vaultStatus.textContent = entries.length + " ورودی رمزگذاری‌شده در خزانه موجود است.";
+}
+
+document.getElementById("vault-button").addEventListener("click", async () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  shieldPanel.hidden = true;
+  vaultPanel.hidden = !vaultPanel.hidden;
+  if (!vaultPanel.hidden) {
+    try { await refreshVault(); }
+    catch (error) { vaultStatus.textContent = error.message; }
+  }
+});
+document.getElementById("close-vault").addEventListener("click", () => { vaultPanel.hidden = true; });
+vaultUnlockForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  vaultUnlockButton.disabled = true;
+  try {
+    await window.ahmBrowser.vault.unlock(vaultMasterPassword.value);
+    vaultMasterPassword.value = "";
+    await refreshVault();
+  } catch (error) {
+    vaultMasterPassword.value = "";
+    vaultStatus.textContent = error.message;
+  } finally { vaultUnlockButton.disabled = false; }
+});
+vaultLockButton.addEventListener("click", async () => {
+  try {
+    await window.ahmBrowser.vault.lock();
+    await refreshVault();
+  } catch (error) { vaultStatus.textContent = error.message; }
+});
+vaultForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const origin = document.getElementById("vault-origin").value.trim();
+  const username = document.getElementById("vault-username").value.trim();
+  const passwordInput = document.getElementById("vault-password");
+  const password = passwordInput.value;
+  try {
+    await window.ahmBrowser.vault.add({ origin, username, password });
+    vaultForm.reset();
+    passwordInput.value = "";
+    vaultStatus.textContent = "ورودی با رمزنگاری AES-256-GCM ذخیره شد.";
+    await refreshVault();
+  } catch (error) {
+    passwordInput.value = "";
+    vaultStatus.textContent = error.message;
+  }
+});
+
+const shieldPanel = document.getElementById("shield-panel");
+const shieldEnabled = document.getElementById("shield-enabled");
+const shieldStatus = document.getElementById("shield-status");
+const shieldUpdateButton = document.getElementById("update-shield");
+
+async function refreshShield() {
+  const state = await window.ahmBrowser.shield.status();
+  shieldEnabled.checked = state.enabled;
+  const updated = state.updatedAt ? new Date(state.updatedAt).toLocaleString() : "فهرست داخلی";
+  shieldStatus.textContent = (state.enabled ? "فعال" : "غیرفعال") +
+    " • " + state.domainCount + " دامنه • " + state.source + " • " + updated;
+}
+
+document.getElementById("shield-button").addEventListener("click", async () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = true;
+  shieldPanel.hidden = !shieldPanel.hidden;
+  if (!shieldPanel.hidden) {
+    try { await refreshShield(); }
+    catch (error) { shieldStatus.textContent = error.message; }
+  }
+});
+document.getElementById("close-shield").addEventListener("click", () => { shieldPanel.hidden = true; });
+shieldEnabled.addEventListener("change", async () => {
+  shieldEnabled.disabled = true;
+  try { await window.ahmBrowser.shield.setEnabled(shieldEnabled.checked); await refreshShield(); }
+  catch (error) { shieldStatus.textContent = error.message; shieldEnabled.checked = !shieldEnabled.checked; }
+  finally { shieldEnabled.disabled = false; }
+});
+shieldUpdateButton.addEventListener("click", async () => {
+  shieldUpdateButton.disabled = true;
+  shieldStatus.textContent = "در حال دریافت و بررسی فهرست EasyPrivacy...";
+  try {
+    const state = await window.ahmBrowser.shield.update();
+    await refreshShield();
+    shieldStatus.textContent += " • فهرست با موفقیت به‌روزرسانی شد.";
+  } catch (error) { shieldStatus.textContent = "به‌روزرسانی انجام نشد: " + error.message; }
+  finally { shieldUpdateButton.disabled = false; }
+});
+
+const readerPanel = document.getElementById("reader-panel");
+const readerTitle = document.getElementById("reader-title");
+const readerSource = document.getElementById("reader-source");
+const readerContent = document.getElementById("reader-content");
+const readerStatus = document.getElementById("reader-status");
+let readerFontSize = 18;
+
+function renderReaderArticle(data) {
+  readerTitle.textContent = data.title || "حالت مطالعه";
+  readerSource.textContent = data.url || "";
+  readerContent.replaceChildren();
+  const heading = document.createElement("h1");
+  heading.textContent = data.title || "بدون عنوان";
+  readerContent.append(heading);
+  for (const paragraph of data.paragraphs || []) {
+    if (!paragraph || !paragraph.trim()) continue;
+    const p = document.createElement("p");
+    p.textContent = paragraph;
+    readerContent.append(p);
+  }
+  readerContent.style.fontSize = readerFontSize + "px";
+  readerStatus.textContent = (data.paragraphs || []).length
+    ? "متن صفحه استخراج شد. محتوای اصلی سایت تغییر نکرده است."
+    : "متن قابل‌خواندن کافی در این صفحه پیدا نشد.";
+}
+
+document.getElementById("reader-button").addEventListener("click", async () => {
+  const tab = currentTab();
+  if (!tab || !tab.webview || !tab.url || !/^https?:/i.test(tab.url)) {
+    readerPanel.hidden = false;
+    readerStatus.textContent = "ابتدا یک صفحهٔ وب باز کن.";
+    return;
+  }
+  readerPanel.hidden = false;
+  readerStatus.textContent = "در حال استخراج متن قابل‌خواندن صفحه...";
+  try {
+    const data = await tab.webview.executeJavaScript(`(() => {
+      const selectors = ["article", "main", '[role="main"]'];
+      let root = null;
+      let best = 0;
+      for (const selector of selectors) {
+        for (const node of document.querySelectorAll(selector)) {
+          const score = (node.innerText || "").trim().length;
+          if (score > best) { best = score; root = node; }
+        }
+      }
+      root = root || document.body;
+      const title = (document.querySelector("meta[property='og:title']")?.content || document.title || "").slice(0, 300);
+      const raw = (root?.innerText || "").replace(/\\u00a0/g, " ");
+      const paragraphs = raw.split(/\\n{2,}/).map(x => x.trim()).filter(x => x.length > 35).slice(0, 500);
+      return { title, url: location.href, paragraphs };
+    })()`);
+    renderReaderArticle(data);
+  } catch (error) {
+    readerStatus.textContent = "استخراج متن ناموفق بود: " + error.message;
+  }
+});
+document.getElementById("close-reader").addEventListener("click", () => { readerPanel.hidden = true; });
+document.getElementById("reader-font-up").addEventListener("click", () => {
+  readerFontSize = Math.min(30, readerFontSize + 2);
+  readerContent.style.fontSize = readerFontSize + "px";
+});
+document.getElementById("reader-font-down").addEventListener("click", () => {
+  readerFontSize = Math.max(14, readerFontSize - 2);
+  readerContent.style.fontSize = readerFontSize + "px";
+});
+document.getElementById("translate-button").addEventListener("click", () => {
+  const tab = currentTab();
+  if (!tab || !/^https?:/i.test(tab.url || "")) {
+    securityStatus.textContent = "ابتدا یک صفحهٔ وب باز کن.";
+    return;
+  }
+  const translated = "https://translate.google.com/translate?sl=auto&tl=fa&u=" + encodeURIComponent(tab.url);
+  createTab(activeProfileId, selectedGroupId);
+  navigate(translated);
+});
+document.getElementById("pip-button").addEventListener("click", async () => {
+  const tab = currentTab();
+  if (!tab || !tab.webview) return;
+  try {
+    const result = await tab.webview.executeJavaScript(`(async () => {
+      const videos = [...document.querySelectorAll("video")];
+      const video = videos.filter(v => v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0)
+        .sort((a,b) => (b.videoWidth*b.videoHeight) - (a.videoWidth*a.videoHeight))[0];
+      if (!video) return { ok:false, reason:"این صفحه ویدیوی آماده‌ای برای تصویر در تصویر ندارد." };
+      if (!document.pictureInPictureEnabled || !video.requestPictureInPicture)
+        return { ok:false, reason:"این صفحه یا مرورگر از تصویر در تصویر پشتیبانی نمی‌کند." };
+      await video.requestPictureInPicture();
+      return { ok:true };
+    })()`, true);
+    securityStatus.textContent = result.ok ? "حالت تصویر در تصویر فعال شد." : result.reason;
+  } catch (error) {
+    securityStatus.textContent = "فعال‌سازی تصویر در تصویر ناموفق بود: " + error.message;
+  }
+});
+
+const downloadsPanel = document.getElementById("downloads-panel");
+const downloadsList = document.getElementById("downloads-list");
+const downloadsStatus = document.getElementById("downloads-status");
+const downloadRecords = new Map();
+
+function renderDownloadRecord(data) {
+  downloadRecords.set(data.id, data);
+  const existing = document.getElementById("download-" + data.id);
+  const item = existing || document.createElement("li");
+  item.id = "download-" + data.id;
+  item.replaceChildren();
+  const details = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = data.filename || "فایل";
+  const state = document.createElement("small");
+  const labels = {
+    "awaiting-destination": "در انتظار انتخاب محل ذخیره",
+    progress: "در حال دریافت",
+    completed: "تکمیل شد",
+    interrupted: "دریافت متوقف شد",
+    cancelled: "لغو شد"
+  };
+  state.textContent = labels[data.state] || "وضعیت نامشخص";
+  details.append(name, state);
+  const controls = document.createElement("div");
+  if (data.state === "progress" || data.state === "awaiting-destination") {
+    const progress = document.createElement("progress");
+    progress.max = 100;
+    progress.value = data.totalBytes > 0 ? Math.min(100, data.receivedBytes / data.totalBytes * 100) : 0;
+    progress.style.width = "110px";
+    controls.append(progress);
+  } else {
+    const amount = document.createElement("small");
+    amount.textContent = data.state === "completed" ? "✓" : "•";
+    controls.append(amount);
+  }
+  item.append(details, controls);
+  if (!existing) downloadsList.prepend(item);
+  while (downloadsList.children.length > 30) downloadsList.lastElementChild.remove();
+  downloadsStatus.textContent = downloadRecords.size + " دریافت در این نشست ثبت شده است.";
+}
+window.ahmBrowser.downloads.onUpdate(renderDownloadRecord);
+document.getElementById("downloads-button").addEventListener("click", () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = true;
+  shieldPanel.hidden = true;
+  readerPanel.hidden = true;
+  downloadsPanel.hidden = !downloadsPanel.hidden;
+});
+document.getElementById("close-downloads").addEventListener("click", () => { downloadsPanel.hidden = true; });

@@ -1,0 +1,63 @@
+name: AHM Chromium Bootstrap Validation
+
+on:
+  push:
+    branches: [main]
+    paths: ["engine/chromium/**", ".github/workflows/ahm-chromium-bootstrap.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["engine/chromium/**", ".github/workflows/ahm-chromium-bootstrap.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-linux-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download source archive
+        shell: bash
+        env:
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+      - name: Validate pinned revision
+        shell: bash
+        run: |
+          revision="$(tr -d '[:space:]' < source/engine/chromium/CHROMIUM_REVISION)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+      - name: Parse shell scripts
+        run: |
+          bash -n source/engine/chromium/sync.sh
+          bash -n source/engine/chromium/build-linux.sh
+          bash -n source/engine/chromium/build-android.sh
+
+  validate-windows-script:
+    runs-on: windows-latest
+    steps:
+      - name: Download source archive
+        shell: bash
+        env:
+          SOURCE_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SOURCE_REF: ${{ github.event.pull_request.head.ref || github.ref_name }}
+        run: |
+          curl -fL "https://github.com/$SOURCE_REPOSITORY/archive/refs/heads/$SOURCE_REF.tar.gz" -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+      - name: Parse PowerShell script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "source/engine/chromium/build-windows.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
