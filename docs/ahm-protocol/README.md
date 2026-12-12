@@ -4,25 +4,25 @@
 
 ## Purpose
 
-AHM Protocol is the browser's reserved internal URI scheme: `ahm://`. It provides stable, readable addresses for browser-owned pages and privileged UI surfaces. Ordinary websites continue to use `https://` and `http://`.
+AHM Protocol is the browser's reserved internal URI scheme: `ahmprotocol://`. It provides stable, readable addresses for browser-owned pages and privileged UI surfaces. Ordinary websites continue to use `https://` and `http://`.
 
 Examples:
 
-- `ahm://home`
-- `ahm://search`
-- `ahm://settings`
-- `ahm://settings/privacy`
-- `ahm://settings/security`
-- `ahm://history`
-- `ahm://downloads`
-- `ahm://bookmarks`
-- `ahm://extensions`
-- `ahm://passwords`
-- `ahm://vault`
-- `ahm://shield`
-- `ahm://linkguard`
-- `ahm://diagnostics`
-- `ahm://about`
+- `ahmprotocol://home`
+- `ahmprotocol://search`
+- `ahmprotocol://settings`
+- `ahmprotocol://settings/privacy`
+- `ahmprotocol://settings/security`
+- `ahmprotocol://history`
+- `ahmprotocol://downloads`
+- `ahmprotocol://bookmarks`
+- `ahmprotocol://extensions`
+- `ahmprotocol://passwords`
+- `ahmprotocol://vault`
+- `ahmprotocol://shield`
+- `ahmprotocol://linkguard`
+- `ahmprotocol://diagnostics`
+- `ahmprotocol://about`
 
 ## v1 security model
 
@@ -33,7 +33,11 @@ Examples:
 5. **No path traversal:** encoded or literal traversal and backslash paths are rejected.
 6. **Least privilege:** internal pages receive only the capabilities they need. The renderer must not receive general filesystem, process, or secret-store access.
 7. **Web isolation:** navigation from an internal page to a website is a normal navigation and must pass the browser's standard navigation, TLS, download, and permission policies.
-8. **External invocation:** operating-system registration of `ahm://` must show a confirmation for external launch requests and must never silently execute commands.
+8. **External invocation:** operating-system registration of `ahmprotocol://` must show a confirmation for external launch requests and must never silently execute commands.
+
+## Server boundary
+
+The `ahmprotocol://` scheme is local browser navigation only. It must not be used as an API endpoint or resolve to a hosted server. Online AHM services use ordinary HTTPS endpoints, for example `https://api.example.invalid/`. The real production hostname must be configured by the product owner; the example domain is intentionally non-routable.
 
 ## Implementation boundary
 
