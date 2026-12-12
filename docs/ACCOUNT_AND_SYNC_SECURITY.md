@@ -63,6 +63,8 @@ All endpoints are versioned under `/v1` and require TLS.
 |---|---|
 | POST /v1/auth/register | Create username/password account |
 | POST /v1/auth/login | Authenticate with username/password |
+| POST /v1/auth/password/change | Change password after reauthentication |
+| POST /v1/account/delete | Delete account and all cloud sync data after recent authentication |
 | POST /v1/auth/logout | Revoke current session |
 | POST /v1/auth/logout-all | Revoke all account sessions |
 | POST /v1/auth/password/reset/request | Begin password reset |
@@ -78,7 +80,7 @@ All endpoints are versioned under `/v1` and require TLS.
 | DELETE /v1/sync/records/{id} | Delete one encrypted record |
 | DELETE /v1/sync/account | Delete cloud sync data |
 
-The already deployed service's successful GitHub login and push/pull smoke tests are useful milestones, but they do not prove that username/password registration, durable storage, end-to-end encryption or cross-device conflict handling are complete.
+The version-controlled Worker source now defines username/password registration and login, GitHub OAuth with PKCE, account linking, password change, logout-all, account deletion and encrypted v2 sync endpoints. It is not yet deployed to the live Worker. The already deployed service's earlier GitHub login and v1 push/pull smoke tests do not prove that the new routes work, that v2 client encryption is implemented, or that durable storage and cross-device conflict handling are complete.
 
 ## Acceptance gates
 
