@@ -39,6 +39,37 @@ function configureSessionSecurity(targetSession) {
       callback({ cancel });
     }
   );
+  targetSession.on("will-download", (event, item) => {
+    const id = crypto.randomUUID();
+    const filename = path.basename(item.getFilename() || "download")
+      .replace(/[<>:"/\\\\|?*\\x00-\\x1F]/g, "_").slice(0, 160) || "download";
+    const notify = (state, extra = {}) => {
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+      mainWindow.webContents.send("ahm:download:update", {
+        id, filename, state,
+        receivedBytes: item.getReceivedBytes(),
+        totalBytes: item.getTotalBytes(),
+        ...extra
+      });
+    };
+    item.pause();
+    notify("awaiting-destination");
+    item.on("updated", (_event, state) => notify(state === "interrupted" ? "interrupted" : "progress"));
+    item.once("done", (_event, state) => notify(state, { savePath: item.getSavePath() }));
+    dialog.showSaveDialog(mainWindow, {
+      title: "ذخیرهٔ فایل دانلودشده",
+      defaultPath: filename
+    }).then(({ canceled, filePath }) => {
+      if (canceled || !filePath) {
+        item.cancel();
+        notify("cancelled");
+        return;
+      }
+      item.setSavePath(filePath);
+      notify("progress", { savePath: filePath });
+      item.resume();
+    }).catch(() => item.cancel());
+  });
 }
 
 function configureSecurity() {
