@@ -224,13 +224,13 @@ restoreTabSession();
 window.addEventListener("keydown", event => {
   if (!event.ctrlKey && !event.metaKey) return;
   const key = event.key.toLowerCase();
-  if (key === "l") { event.preventDefault(); address.focus(); address.select(); }
+  if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
+  else if (key === "l") { event.preventDefault(); address.focus(); address.select(); }
   else if (key === "t") { event.preventDefault(); createTab(); }
   else if (key === "w") { event.preventDefault(); closeTab(activeTabId); }
   else if (key === "r") { event.preventDefault(); if (view.getURL() !== "about:blank") view.reload(); }
   else if (key === "tab") { event.preventDefault(); const index = tabs.findIndex(x => x.id === activeTabId); activateTab(tabs[(index + 1) % tabs.length].id); }
   else if (key === "shift" || key === "control") return;
-  if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
 });
 document.getElementById("address-form").addEventListener("submit", e => { e.preventDefault(); navigate(address.value); });
 document.getElementById("home-form").addEventListener("submit", e => { e.preventDefault(); navigate(document.getElementById("home-query").value); });
