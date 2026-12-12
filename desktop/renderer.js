@@ -198,6 +198,7 @@ function createTab(url = "about:blank") {
 function closeTab(id) {
   const index = tabs.findIndex(x => x.id === id);
   if (index < 0) return;
+  rememberClosedTab(tabs[index]);
   const [tab] = tabs.splice(index, 1);
   try { tab.webview.stop(); tab.webview.loadURL("about:blank"); } catch {}
   tab.webview.remove();
@@ -232,10 +233,86 @@ function restoreTabSession() {
   } finally { restoringTabs = false; persistTabs(); }
 }
 restoreTabSession();
+const commandOverlay = document.createElement("div");
+commandOverlay.className = "command-overlay";
+commandOverlay.hidden = true;
+commandOverlay.setAttribute("role", "dialog");
+commandOverlay.setAttribute("aria-modal", "true");
+commandOverlay.setAttribute("aria-label", "فرمان سریع AHM");
+const commandBox = document.createElement("div");
+commandBox.className = "command-box";
+const commandInput = document.createElement("input");
+commandInput.type = "search";
+commandInput.placeholder = "فرمان را جست‌وجو کن…";
+commandInput.setAttribute("aria-label", "جست‌وجوی فرمان");
+const commandResults = document.createElement("div");
+commandResults.className = "command-results";
+commandBox.append(commandInput, commandResults);
+commandOverlay.append(commandBox);
+document.body.append(commandOverlay);
+let commandSelection = 0;
+let visibleCommands = [];
+function closeCommandPalette() { commandOverlay.hidden = true; commandResults.replaceChildren(); }
+function commandList() {
+  const commands = [
+    { label: "زبانهٔ جدید", hint: "Ctrl+T", run: () => createTab() },
+    { label: "بستن زبانهٔ فعلی", hint: "Ctrl+W", run: () => closeTab(activeTabId) },
+    { label: "بازیابی زبانهٔ بسته‌شده", hint: "Ctrl+Shift+T", run: restoreClosedTab },
+    { label: "رفتن به نوار نشانی", hint: "Ctrl+L", run: () => { address.focus(); address.select(); } },
+    { label: "دانلودها", run: () => document.getElementById("downloads-button").click() },
+    { label: "پاک‌سازی داده‌های مرور", run: () => document.getElementById("clear-data-button").click() },
+    { label: "پنجرهٔ خصوصی", run: () => window.ahmBrowser.privateMode.open() }
+  ];
+  if (!window.ahmBrowser?.isPrivate) {
+    commands.push(
+      { label: "نمایش نشانک‌ها", run: () => openDataPanel("bookmarks") },
+      { label: "نمایش تاریخچه", run: () => openDataPanel("history") },
+      { label: "مدیریت افزونه‌ها", run: () => { dataPanel.hidden = true; downloadsPanel.hidden = true; panel.hidden = false; refreshExtensions(); } }
+    );
+  }
+  return commands;
+}
+function renderCommandResults() {
+  const query = commandInput.value.trim().toLocaleLowerCase();
+  visibleCommands = commandList().filter(item => item.label.toLocaleLowerCase().includes(query));
+  commandResults.replaceChildren();
+  commandSelection = Math.min(commandSelection, Math.max(0, visibleCommands.length - 1));
+  visibleCommands.forEach((item, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "command-result" + (index === commandSelection ? " selected" : "");
+    const label = document.createElement("span"); label.textContent = item.label;
+    const hint = document.createElement("small"); hint.textContent = item.hint || "اجرا";
+    button.append(label, hint);
+    button.addEventListener("click", () => { closeCommandPalette(); Promise.resolve(item.run()).catch(error => { securityStatus.textContent = "اجرای فرمان ناموفق بود: " + error.message; }); });
+    commandResults.append(button);
+  });
+  if (!visibleCommands.length) {
+    const empty = document.createElement("p"); empty.textContent = "فرمانی پیدا نشد."; commandResults.append(empty);
+  }
+}
+function openCommandPalette() {
+  commandOverlay.hidden = false;
+  commandInput.value = "";
+  renderCommandResults();
+  commandInput.focus();
+}
+commandOverlay.addEventListener("click", event => { if (event.target === commandOverlay) closeCommandPalette(); });
+commandInput.addEventListener("input", () => { commandSelection = 0; renderCommandResults(); });
+commandInput.addEventListener("keydown", event => {
+  if (event.key === "Escape") { event.preventDefault(); closeCommandPalette(); }
+  else if (event.key === "ArrowDown") { event.preventDefault(); commandSelection = Math.min(commandSelection + 1, visibleCommands.length - 1); renderCommandResults(); }
+  else if (event.key === "ArrowUp") { event.preventDefault(); commandSelection = Math.max(0, commandSelection - 1); renderCommandResults(); }
+  else if (event.key === "Enter" && visibleCommands[commandSelection]) {
+    event.preventDefault(); const item = visibleCommands[commandSelection]; closeCommandPalette();
+    Promise.resolve(item.run()).catch(error => { securityStatus.textContent = "اجرای فرمان ناموفق بود: " + error.message; });
+  }
+});
 window.addEventListener("keydown", event => {
   if (!event.ctrlKey && !event.metaKey) return;
   const key = event.key.toLowerCase();
-  if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
+  if (key === "k") { event.preventDefault(); commandOverlay.hidden ? openCommandPalette() : closeCommandPalette(); }
+  else if (event.shiftKey && key === "t") { event.preventDefault(); restoreClosedTab(); }
   else if (key === "l") { event.preventDefault(); address.focus(); address.select(); }
   else if (key === "t") { event.preventDefault(); createTab(); }
   else if (key === "w") { event.preventDefault(); closeTab(activeTabId); }
