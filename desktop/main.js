@@ -9,6 +9,7 @@ const { inspectUrl } = require("./link-guard");
 const { DEFAULT_TRACKERS, EASYPRIVACY_URL, parseTrackerList, shouldBlockRequest } = require("./tracker-shield");
 
 let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, coreProcess;
+let vaultKey = null, vaultSalt = null;
 let shieldState = { enabled: true, domains: new Set(DEFAULT_TRACKERS), source: "built-in", updatedAt: null };
 const configuredSessions = new WeakSet();
 let coreSequence = 0;
@@ -200,40 +201,113 @@ function requestGoCore(method, params = {}) {
   });
 }
 
-function assertVaultAvailable() {
-  if (!safeStorage.isEncryptionAvailable()) {
-    throw new Error("رمزنگاری امن سیستم‌عامل در دسترس نیست؛ AHM Vault برای محافظت از داده‌ها غیرفعال شد.");
+function deriveVaultKey(passphrase, salt) {
+  if (typeof passphrase !== "string" || passphrase.length < 12 || passphrase.length > 1024) {
+    throw new Error("گذرواژهٔ اصلی باید دست‌کم ۱۲ نویسه داشته باشد.");
   }
-  if (process.platform === "linux") {
-    let backend = "unknown";
-    try { backend = safeStorage.getSelectedStorageBackend(); } catch {}
-    if (backend === "basic_text") {
-      throw new Error("مدیر رمز امن سیستم در دسترس نیست. لطفاً GNOME Keyring یا KDE Wallet را فعال کن.");
-    }
-  }
+  return crypto.scryptSync(passphrase, salt, 32, {
+    N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024
+  });
 }
 
-async function readVault() {
-  assertVaultAvailable();
-  let encoded;
-  try { encoded = await fs.readFile(vaultPath, "utf8"); }
-  catch (error) { if (error.code === "ENOENT") return []; throw error; }
-  let decoded;
-  try { decoded = safeStorage.decryptString(Buffer.from(encoded, "base64")); }
-  catch { throw new Error("فایل AHM Vault قابل رمزگشایی نیست؛ داده‌ها دست‌کاری شده یا کلید سیستم تغییر کرده است."); }
-  let entries;
-  try { entries = JSON.parse(decoded); } catch { throw new Error("ساختار فایل AHM Vault معتبر نیست."); }
-  if (!Array.isArray(entries) || entries.length > 500) throw new Error("ساختار AHM Vault معتبر نیست.");
+function encryptVaultPayload(entries, key, salt) {
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv("aes-256-gcm", key, iv);
+  const encrypted = Buffer.concat([cipher.update(JSON.stringify(entries), "utf8"), cipher.final()]);
+  return "AHMV1\\n" + JSON.stringify({
+    salt: salt.toString("base64"),
+    iv: iv.toString("base64"),
+    tag: cipher.getAuthTag().toString("base64"),
+    data: encrypted.toString("base64")
+  });
+}
+
+function decryptVaultPayload(raw, key) {
+  if (!raw.startsWith("AHMV1\\n")) throw new Error("قالب خزانه معتبر نیست.");
+  const envelope = JSON.parse(raw.slice(6));
+  const iv = Buffer.from(envelope.iv, "base64");
+  const tag = Buffer.from(envelope.tag, "base64");
+  const data = Buffer.from(envelope.data, "base64");
+  if (iv.length !== 12 || tag.length !== 16 || data.length > 8 * 1024 * 1024) {
+    throw new Error("ساختار رمزگذاری خزانه معتبر نیست.");
+  }
+  const decipher = crypto.createDecipheriv("aes-256-gcm", key, iv);
+  decipher.setAuthTag(tag);
+  const plaintext = Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+  const entries = JSON.parse(plaintext);
+  if (!Array.isArray(entries) || entries.length > 500) throw new Error("ساختار اطلاعات خزانه معتبر نیست.");
   return entries;
 }
 
 async function writeVault(entries) {
-  assertVaultAvailable();
-  const encrypted = safeStorage.encryptString(JSON.stringify(entries));
+  if (!vaultKey || !vaultSalt) throw new Error("ابتدا AHM Vault را با گذرواژهٔ اصلی باز کن.");
+  const encoded = encryptVaultPayload(entries, vaultKey, vaultSalt);
   const temporary = vaultPath + ".tmp";
-  await fs.writeFile(temporary, encrypted.toString("base64"), { encoding: "utf8", mode: 0o600 });
+  await fs.writeFile(temporary, encoded, { encoding: "utf8", mode: 0o600 });
   try { await fs.chmod(temporary, 0o600); } catch {}
   await fs.rename(temporary, vaultPath);
+}
+
+async function readVault() {
+  if (!vaultKey || !vaultSalt) throw new Error("AHM Vault قفل است. ابتدا آن را باز کن.");
+  const raw = await fs.readFile(vaultPath, "utf8");
+  return decryptVaultPayload(raw, vaultKey);
+}
+
+async function unlockVault(passphrase) {
+  let raw = null;
+  try { raw = await fs.readFile(vaultPath, "utf8"); }
+  catch (error) { if (error.code !== "ENOENT") throw error; }
+  if (raw === null) {
+    const salt = crypto.randomBytes(16);
+    const key = deriveVaultKey(passphrase, salt);
+    vaultSalt = salt;
+    vaultKey = key;
+    await writeVault([]);
+    return { configured: false, unlocked: true };
+  }
+
+  if (raw.startsWith("AHMV1\\n")) {
+    let envelope;
+    try { envelope = JSON.parse(raw.slice(6)); }
+    catch { throw new Error("ساختار فایل AHM Vault خراب است."); }
+    const salt = Buffer.from(envelope.salt || "", "base64");
+    if (salt.length !== 16) throw new Error("نمک رمزنگاری AHM Vault معتبر نیست.");
+    const key = deriveVaultKey(passphrase, salt);
+    let entries;
+    try { entries = decryptVaultPayload(raw, key); }
+    catch { key.fill(0); throw new Error("گذرواژهٔ اصلی نادرست است یا فایل خزانه آسیب دیده است."); }
+    vaultSalt = salt;
+    vaultKey = key;
+    return { configured: true, unlocked: true, entries: entries.length };
+  }
+
+  // One-time migration from the earlier Electron safeStorage prototype.
+  let legacyEntries;
+  try {
+    if (!safeStorage.isEncryptionAvailable()) throw new Error("Legacy key unavailable");
+    if (process.platform === "linux" && safeStorage.getSelectedStorageBackend() === "basic_text") {
+      throw new Error("Unsafe legacy backend");
+    }
+    legacyEntries = JSON.parse(safeStorage.decryptString(Buffer.from(raw.trim(), "base64")));
+    if (!Array.isArray(legacyEntries) || legacyEntries.length > 500) throw new Error("Invalid legacy vault");
+  } catch {
+    throw new Error("این فایل متعلق به قالب قدیمی خزانه است و با کلید امن سیستم قابل بازیابی نیست.");
+  }
+  const salt = crypto.randomBytes(16);
+  const key = deriveVaultKey(passphrase, salt);
+  vaultSalt = salt;
+  vaultKey = key;
+  await writeVault(legacyEntries);
+  return { configured: true, unlocked: true, migrated: true, entries: legacyEntries.length };
+}
+
+function lockVault() {
+  if (vaultKey) vaultKey.fill(0);
+  if (vaultSalt) vaultSalt.fill(0);
+  vaultKey = null;
+  vaultSalt = null;
+  return { unlocked: false };
 }
 
 function publicVaultEntry(entry) {
@@ -323,14 +397,21 @@ function registerLinkGuardIpc() {
 }
 
 function registerVaultIpc() {
-  ipcMain.handle("ahm:vault:status", event => {
+  ipcMain.handle("ahm:vault:status", async event => {
     assertTrustedUi(event);
-    try {
-      assertVaultAvailable();
-      return { available: true, backend: process.platform === "linux" ? safeStorage.getSelectedStorageBackend() : process.platform };
-    } catch (error) {
-      return { available: false, reason: error.message };
-    }
+    let configured = true;
+    try { await fs.access(vaultPath); }
+    catch (error) { if (error.code === "ENOENT") configured = false; else throw error; }
+    return { available: true, configured, unlocked: !!vaultKey };
+  });
+  ipcMain.handle("ahm:vault:unlock", async (event, passphrase) => {
+    assertTrustedUi(event);
+    if (vaultKey) return { configured: true, unlocked: true };
+    return unlockVault(passphrase);
+  });
+  ipcMain.handle("ahm:vault:lock", event => {
+    assertTrustedUi(event);
+    return lockVault();
   });
   ipcMain.handle("ahm:vault:list", async event => {
     assertTrustedUi(event);
