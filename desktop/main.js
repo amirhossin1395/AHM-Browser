@@ -33,7 +33,45 @@ function configureSecurity() {
     if (webContents && !webContents.isDestroyed()) webContents.send("ahm:security:certificate-error", { host, error });
   });
 
-  browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  const permissionGrants = new Set();
+  const supportedSitePermissions = new Set(["media", "geolocation", "notifications"]);
+  const permissionKey = (origin, permission) => origin + "|" + permission;
+
+  browserSession.setPermissionRequestHandler(async (contents, permission, callback, details) => {
+    let origin = "";
+    try { origin = new URL(details?.requestingUrl || contents.getURL()).origin; } catch {}
+    if (!origin.startsWith("https://") || !supportedSitePermissions.has(permission) ||
+        !mainWindow || mainWindow.isDestroyed()) {
+      callback(false);
+      return;
+    }
+    const key = permissionKey(origin, permission);
+    if (permissionGrants.has(key)) {
+      callback(true);
+      return;
+    }
+    const host = new URL(origin).hostname;
+    const mediaTypes = Array.isArray(details?.mediaTypes) ? details.mediaTypes.join("، ") : "";
+    try {
+      const choice = await dialog.showMessageBox(mainWindow, {
+        type: "question",
+        title: "مجوز دسترسی وب‌سایت",
+        message: "آیا به این وب‌سایت اجازه می‌دهی؟",
+        detail: "وب‌سایت: " + host + "\\nدرخواست: " + permission +
+          (mediaTypes ? "\\nرسانه: " + mediaTypes : "") +
+          "\\nاین اجازه فقط تا پایان اجرای مرورگر نگهداری می‌شود.",
+        buttons: ["اجازه دادن", "مسدود کردن"],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+      });
+      const allowed = choice.response === 0;
+      if (allowed) permissionGrants.add(key);
+      callback(allowed);
+    } catch {
+      callback(false);
+    }
+  });
   browserSession.on("will-download", async (_event, item) => {
     item.pause();
     const id = crypto.randomUUID();
@@ -82,7 +120,15 @@ function configureSecurity() {
     }
   });
 
-  browserSession.setPermissionCheckHandler(() => false);
+  browserSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) => {
+    try {
+      const origin = new URL(requestingOrigin).origin;
+      return supportedSitePermissions.has(permission) &&
+        permissionGrants.has(permissionKey(origin, permission));
+    } catch {
+      return false;
+    }
+  });
   const trackerPatterns = [
     "*://doubleclick.net/*", "*://*.doubleclick.net/*",
     "*://*.googlesyndication.com/*", "*://*.googleadservices.com/*",
