@@ -7,6 +7,11 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   linkGuard: {
     inspect: url => ipcRenderer.invoke("ahm:linkguard:inspect", url)
   },
+  shield: {
+    status: () => ipcRenderer.invoke("ahm:shield:status"),
+    setEnabled: enabled => ipcRenderer.invoke("ahm:shield:set-enabled", enabled),
+    update: () => ipcRenderer.invoke("ahm:shield:update")
+  },
   vault: {
     status: () => ipcRenderer.invoke("ahm:vault:status"),
     list: () => ipcRenderer.invoke("ahm:vault:list"),
