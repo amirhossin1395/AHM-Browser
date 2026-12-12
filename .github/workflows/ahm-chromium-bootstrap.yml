@@ -1,0 +1,47 @@
+name: AHM Chromium Bootstrap Validation
+
+on:
+  push:
+    branches: [main]
+    paths: ["engine/chromium/**", ".github/workflows/ahm-chromium-bootstrap.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["engine/chromium/**", ".github/workflows/ahm-chromium-bootstrap.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-linux-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate pinned revision
+        shell: bash
+        run: |
+          revision="$(tr -d '[:space:]' < engine/chromium/CHROMIUM_REVISION)"
+          [[ "$revision" =~ ^[0-9a-f]{40}$ ]]
+      - name: Parse shell scripts
+        run: |
+          bash -n engine/chromium/sync.sh
+          bash -n engine/chromium/build-linux.sh
+          bash -n engine/chromium/build-android.sh
+
+  validate-windows-script:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse PowerShell script
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Join-Path $PWD "engine/chromium/build-windows.ps1"),
+            [ref]$tokens,
+            [ref]$errors
+          ) | Out-Null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
