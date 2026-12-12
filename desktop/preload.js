@@ -4,6 +4,12 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
+  vault: {
+    status: () => ipcRenderer.invoke("ahm:vault:status"),
+    list: () => ipcRenderer.invoke("ahm:vault:list"),
+    add: entry => ipcRenderer.invoke("ahm:vault:add", entry),
+    remove: id => ipcRenderer.invoke("ahm:vault:remove", id)
+  },
   extensions: {
     list: () => ipcRenderer.invoke("ahm:extensions:list"),
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
