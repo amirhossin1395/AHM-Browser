@@ -257,13 +257,15 @@ function commandList() {
   const commands = [
     { label: "زبانهٔ جدید", hint: "Ctrl+T", run: () => createTab() },
     { label: "بستن زبانهٔ فعلی", hint: "Ctrl+W", run: () => closeTab(activeTabId) },
-    { label: "بازیابی زبانهٔ بسته‌شده", hint: "Ctrl+Shift+T", run: restoreClosedTab },
-    { label: "رفتن به نوار نشانی", hint: "Ctrl+L", run: () => { address.focus(); address.select(); } },
-    { label: "دانلودها", run: () => document.getElementById("downloads-button").click() },
-    { label: "پاک‌سازی داده‌های مرور", run: () => document.getElementById("clear-data-button").click() },
-    { label: "پنجرهٔ خصوصی", run: () => window.ahmBrowser.privateMode.open() }
+    { label: "رفتن به نوار نشانی", hint: "Ctrl+L", run: () => { address.focus(); address.select(); } }
   ];
   if (!window.ahmBrowser?.isPrivate) {
+    commands.push(
+      { label: "بازیابی زبانهٔ بسته‌شده", hint: "Ctrl+Shift+T", run: restoreClosedTab },
+      { label: "دانلودها", run: () => document.getElementById("downloads-button").click() },
+      { label: "پاک‌سازی داده‌های مرور", run: () => document.getElementById("clear-data-button").click() },
+      { label: "پنجرهٔ خصوصی", run: () => window.ahmBrowser.privateMode.open() }
+    );
     commands.push(
       { label: "نمایش نشانک‌ها", run: () => openDataPanel("bookmarks") },
       { label: "نمایش تاریخچه", run: () => openDataPanel("history") },
@@ -284,7 +286,7 @@ function renderCommandResults() {
     const label = document.createElement("span"); label.textContent = item.label;
     const hint = document.createElement("small"); hint.textContent = item.hint || "اجرا";
     button.append(label, hint);
-    button.addEventListener("click", () => { closeCommandPalette(); Promise.resolve(item.run()).catch(error => { securityStatus.textContent = "اجرای فرمان ناموفق بود: " + error.message; }); });
+    button.addEventListener("click", () => { closeCommandPalette(); Promise.resolve().then(item.run).catch(error => { securityStatus.textContent = "اجرای فرمان ناموفق بود: " + error.message; }); });
     commandResults.append(button);
   });
   if (!visibleCommands.length) {
