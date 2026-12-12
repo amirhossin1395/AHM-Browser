@@ -49,9 +49,11 @@ func Parse(raw string) (Route, error) {
 	if name == "" || strings.Contains(name, ".") {
 		return Route{}, fmt.Errorf("invalid AHM page")
 	}
-	cleanPath := path.Clean("/" + strings.TrimPrefix(u.EscapedPath(), "/"))
-	decodedPath, err := url.PathUnescape(cleanPath)
-	if err != nil || strings.Contains(decodedPath, "\\") {
+
+	// Check the decoded, original path before cleaning it. Cleaning first would
+	// erase dot segments such as /../ and could accidentally normalize traversal.
+	decodedPath := u.Path
+	if strings.Contains(decodedPath, "\\") {
 		return Route{}, fmt.Errorf("invalid AHM path")
 	}
 	for _, segment := range strings.Split(decodedPath, "/") {
@@ -59,9 +61,10 @@ func Parse(raw string) (Route, error) {
 			return Route{}, fmt.Errorf("path traversal is not allowed")
 		}
 	}
+	cleanPath := path.Clean("/" + strings.TrimPrefix(decodedPath, "/"))
 	allowedPaths, ok := routes[name]
-	if !ok || !allowedPaths[decodedPath] {
+	if !ok || !allowedPaths[cleanPath] {
 		return Route{}, fmt.Errorf("unknown AHM page")
 	}
-	return Route{Name: name, Path: decodedPath}, nil
+	return Route{Name: name, Path: cleanPath}, nil
 }
