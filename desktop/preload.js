@@ -25,6 +25,14 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
     remove: id => ipcRenderer.invoke("ahm:extensions:remove", id)
   },
+  downloads: {
+    onUpdate: callback => {
+      if (typeof callback !== "function") return () => {};
+      const listener = (_event, data) => callback(data);
+      ipcRenderer.on("ahm:download:update", listener);
+      return () => ipcRenderer.removeListener("ahm:download:update", listener);
+    }
+  },
   security: {
     onCertificateError: callback => {
       if (typeof callback !== "function") return () => {};
