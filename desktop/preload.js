@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   },
   vault: {
     status: () => ipcRenderer.invoke("ahm:vault:status"),
+    unlock: passphrase => ipcRenderer.invoke("ahm:vault:unlock", passphrase),
+    lock: () => ipcRenderer.invoke("ahm:vault:lock"),
     list: () => ipcRenderer.invoke("ahm:vault:list"),
     add: entry => ipcRenderer.invoke("ahm:vault:add", entry),
     remove: id => ipcRenderer.invoke("ahm:vault:remove", id)
