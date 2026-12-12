@@ -19,7 +19,7 @@
     </select>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
-    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="shield-button" type="button">AHM Shield</button><button id="reader-button" type="button">حالت مطالعه</button><button id="translate-button" type="button">ترجمه</button><button id="pip-button" type="button">تصویر در تصویر</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="shield-button" type="button">AHM Shield</button><button id="reader-button" type="button">حالت مطالعه</button><button id="translate-button" type="button">ترجمه</button><button id="pip-button" type="button">تصویر در تصویر</button><button id="downloads-button" type="button">دریافت‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
   <section class="tab-management"><div class="profile-controls"><label for="profile-select">پروفایل</label><select id="profile-select" aria-label="پروفایل"></select><button id="new-profile" type="button">پروفایل جدید</button><button id="new-tab-group" type="button">گروه جدید</button><select id="tab-group-select" aria-label="گروه تب‌ها"><option value="default">بدون گروه</option></select></div><nav id="tabstrip" class="tabstrip" aria-label="تب‌ها"></nav></section>
@@ -55,6 +55,11 @@
     <p id="reader-source" class="reader-source"></p>
     <article id="reader-content" class="reader-content"><p>برای فعال‌کردن حالت مطالعه، یک صفحهٔ وب را باز کن.</p></article>
     <p id="reader-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="downloads-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>مدیریت دریافت‌ها</h2><button id="close-downloads" type="button">بستن</button></div>
+    <ul id="downloads-list"></ul>
+    <p id="downloads-status" role="status" aria-live="polite">فایل‌های دریافت‌شده در این نشست نمایش داده می‌شوند.</p>
   </section>
   <main>
     <section id="home">
