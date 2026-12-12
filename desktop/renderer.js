@@ -213,3 +213,78 @@ document.getElementById("add-engine").addEventListener("click",addCustomEngine);
 languageSelect.value=language;
 languageSelect.addEventListener("change",()=>{language=languageSelect.value;localStorage.setItem("ahm-language",language);applyLanguage();renderEngines();});
 applyLanguage();renderEngines();
+
+
+const vaultPanel = document.getElementById("vault-panel");
+const vaultList = document.getElementById("vault-list");
+const vaultStatus = document.getElementById("vault-status");
+const vaultForm = document.getElementById("vault-form");
+
+async function refreshVault() {
+  vaultList.replaceChildren();
+  const status = await window.ahmBrowser.vault.status();
+  if (!status.available) {
+    vaultStatus.textContent = status.reason;
+    vaultForm.querySelector("button[type=submit]").disabled = true;
+    return;
+  }
+  vaultForm.querySelector("button[type=submit]").disabled = false;
+  const entries = await window.ahmBrowser.vault.list();
+  if (!entries.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "هنوز رمزی ذخیره نشده است.";
+    vaultList.append(empty);
+    vaultStatus.textContent = "رمزگذاری سیستم‌عامل فعال است. گذرواژه‌ها در رابط نمایش داده نمی‌شوند.";
+    return;
+  }
+  for (const entry of entries) {
+    const li = document.createElement("li");
+    const details = document.createElement("div");
+    const site = document.createElement("strong");
+    site.textContent = entry.origin;
+    const user = document.createElement("small");
+    user.textContent = entry.username;
+    details.append(site, user);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.textContent = "حذف";
+    remove.addEventListener("click", async () => {
+      if (!confirm("این ورودی از AHM Vault حذف شود؟")) return;
+      try {
+        await window.ahmBrowser.vault.remove(entry.id);
+        await refreshVault();
+      } catch (error) { vaultStatus.textContent = error.message; }
+    });
+    li.append(details, remove);
+    vaultList.append(li);
+  }
+  vaultStatus.textContent = entries.length + " ورودی رمزگذاری‌شده";
+}
+
+document.getElementById("vault-button").addEventListener("click", async () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = !vaultPanel.hidden;
+  if (!vaultPanel.hidden) {
+    try { await refreshVault(); }
+    catch (error) { vaultStatus.textContent = error.message; }
+  }
+});
+document.getElementById("close-vault").addEventListener("click", () => { vaultPanel.hidden = true; });
+vaultForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const origin = document.getElementById("vault-origin").value.trim();
+  const username = document.getElementById("vault-username").value.trim();
+  const passwordInput = document.getElementById("vault-password");
+  const password = passwordInput.value;
+  try {
+    await window.ahmBrowser.vault.add({ origin, username, password });
+    vaultForm.reset();
+    passwordInput.value = "";
+    vaultStatus.textContent = "ورودی با رمزنگاری سیستم‌عامل ذخیره شد.";
+    await refreshVault();
+  } catch (error) {
+    passwordInput.value = "";
+    vaultStatus.textContent = error.message;
+  }
+});
