@@ -8,11 +8,11 @@ func TestParseAllowedRoutes(t *testing.T) {
 		name  string
 		path  string
 	}{
-		{"ahm://home", "home", "/"},
-		{"AHM://settings/privacy", "settings", "/privacy"},
-		{"ahm://settings/security", "settings", "/security"},
-		{"ahm://vault", "vault", "/"},
-		{"ahm://diagnostics", "diagnostics", "/"},
+		{"ahmprotocol://home", "home", "/"},
+		{"AHMPROTOCOL://settings/privacy", "settings", "/privacy"},
+		{"ahmprotocol://settings/security", "settings", "/security"},
+		{"ahmprotocol://vault", "vault", "/"},
+		{"ahmprotocol://diagnostics", "diagnostics", "/"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -32,16 +32,17 @@ func TestParseRejectsUnsafeOrUnknownURIs(t *testing.T) {
 		"https://example.com",
 		"file:///etc/passwd",
 		"javascript:alert(1)",
-		"ahm://unknown",
-		"ahm://settings/unknown",
-		"ahm://settings/../../etc",
-		"ahm://settings/../",
-		"ahm://settings/%2e%2e/",
-		"ahm://user@home",
-		"ahm://home:8080",
-		"ahm://home/?next=https://example.com",
-		"ahm://home#fragment",
-		"ahm:home",
+		"ahm://home",
+		"ahmprotocol://unknown",
+		"ahmprotocol://settings/unknown",
+		"ahmprotocol://settings/../../etc",
+		"ahmprotocol://settings/../",
+		"ahmprotocol://settings/%2e%2e/",
+		"ahmprotocol://user@home",
+		"ahmprotocol://home:8080",
+		"ahmprotocol://home/?next=https://example.com",
+		"ahmprotocol://home#fragment",
+		"ahmprotocol:home",
 	}
 	for _, input := range tests {
 		t.Run(input, func(t *testing.T) {
