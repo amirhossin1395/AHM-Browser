@@ -57,12 +57,8 @@ func Parse(raw string) (Route, error) {
 	}
 
 	name := strings.ToLower(u.Hostname())
-	if name == "" || strings.Contains(name, ".") || u.Host != name && u.Host != strings.ToUpper(name) {
-		// Host case is accepted only as a pure ASCII case variant, not as an
-		// authority containing extra delimiters or normalization surprises.
-		if name == "" || strings.Contains(name, ".") || !strings.EqualFold(u.Host, name) {
-			return Route{}, fmt.Errorf("invalid AHM page host")
-		}
+	if name == "" || strings.Contains(name, ".") || !strings.EqualFold(u.Host, name) {
+		return Route{}, fmt.Errorf("invalid AHM page host")
 	}
 	if strings.Contains(u.Path, "//") {
 		return Route{}, fmt.Errorf("repeated path separators are not allowed")
