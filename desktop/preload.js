@@ -4,6 +4,17 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
+  downloads: {
+    list: () => ipcRenderer.invoke("ahm:downloads:list"),
+    cancel: id => ipcRenderer.invoke("ahm:downloads:cancel", id),
+    show: id => ipcRenderer.invoke("ahm:downloads:show", id),
+    onUpdated: callback => {
+      if (typeof callback !== "function") return () => {};
+      const listener = (_event, data) => callback(data);
+      ipcRenderer.on("ahm:downloads:updated", listener);
+      return () => ipcRenderer.removeListener("ahm:downloads:updated", listener);
+    }
+  },
   extensions: {
     list: () => ipcRenderer.invoke("ahm:extensions:list"),
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
