@@ -26,5 +26,11 @@
                 <data android:scheme="http" />
             </intent-filter>
         </activity>
+        <activity
+            android:name=".PrivateBrowserActivity"
+            android:exported="false"
+            android:process=":private"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>
