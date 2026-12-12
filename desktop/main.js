@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -10,6 +10,7 @@ let mainWindow, browserSession, extensionRoot, extensionRegistryPath, coreProces
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
+const activeDownloads = new Map();
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
 
 function isWebUrl(value) {
@@ -35,6 +36,53 @@ function configureSecurity() {
   });
 
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  browserSession.on("will-download", async (event, item) => {
+    event.preventDefault();
+    const id = crypto.randomUUID();
+    try {
+      const choice = await dialog.showSaveDialog(mainWindow, {
+        title: "ذخیرهٔ فایل دانلودشده",
+        defaultPath: path.join(app.getPath("downloads"), item.getFilename()),
+        buttonLabel: "ذخیره"
+      });
+      if (choice.canceled || !choice.filePath) {
+        item.cancel();
+        return;
+      }
+      item.setSavePath(choice.filePath);
+      activeDownloads.set(id, { id, item, filename: item.getFilename(), path: choice.filePath, state: "progressing", received: 0, total: item.getTotalBytes() });
+      const publish = () => {
+        const row = activeDownloads.get(id);
+        if (!row || !mainWindow || mainWindow.isDestroyed()) return;
+        mainWindow.webContents.send("ahm:downloads:updated", {
+          id, filename: row.filename, path: row.path, state: row.state,
+          received: row.received, total: row.total,
+          percent: row.total > 0 ? Math.floor(row.received * 100 / row.total) : 0
+        });
+      };
+      item.on("updated", (_event, state) => {
+        const row = activeDownloads.get(id);
+        if (!row) return;
+        row.state = state;
+        row.received = item.getReceivedBytes();
+        row.total = item.getTotalBytes();
+        publish();
+      });
+      item.once("done", (_event, state) => {
+        const row = activeDownloads.get(id);
+        if (!row) return;
+        row.state = state;
+        row.received = item.getReceivedBytes();
+        row.total = item.getTotalBytes();
+        publish();
+      });
+      publish();
+    } catch (error) {
+      console.error("Download handling failed:", error);
+      try { item.cancel(); } catch {}
+    }
+  });
+
   browserSession.setPermissionCheckHandler(() => false);
   app.on("web-contents-created", (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -184,6 +232,24 @@ function requestGoCore(method, params = {}) {
 }
 
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:downloads:list", event => {
+    assertTrustedUi(event);
+    return [...activeDownloads.values()].map(({ item, ...row }) => ({ ...row, received: item.getReceivedBytes(), total: item.getTotalBytes() }));
+  });
+  ipcMain.handle("ahm:downloads:cancel", (event, id) => {
+    assertTrustedUi(event);
+    const row = activeDownloads.get(id);
+    if (!row) throw new Error("دانلود پیدا نشد.");
+    row.item.cancel();
+    return { success: true };
+  });
+  ipcMain.handle("ahm:downloads:show", (event, id) => {
+    assertTrustedUi(event);
+    const row = activeDownloads.get(id);
+    if (!row || !row.path) throw new Error("مسیر فایل موجود نیست.");
+    shell.showItemInFolder(row.path);
+    return { success: true };
+  });
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
     if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear))$/.test(method)) {
