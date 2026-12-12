@@ -38,7 +38,7 @@
   </section>
   <section id="vault-panel" class="extensions-panel" hidden>
     <div class="extensions-heading"><h2>AHM Vault</h2><button id="close-vault" type="button">بستن</button></div>
-    <p id="vault-security-note">اطلاعات فقط با رمزنگاری سیستم‌عامل ذخیره می‌شوند. در Linux، مدیر رمز امن سیستم باید فعال باشد.</p>
+    <p id="vault-security-note">خزانه با گذرواژهٔ اصلی و رمزنگاری AES-256-GCM محافظت می‌شود. گذرواژهٔ اصلی را فراموش نکن؛ بازیابی آن ممکن نیست.</p>\n    <form id="vault-unlock-form" class="vault-form"><label for="vault-master-password">گذرواژهٔ اصلی خزانه</label><input id="vault-master-password" type="password" minlength="12" maxlength="1024" autocomplete="current-password" placeholder="حداقل ۱۲ نویسه" required><button id="vault-unlock-button" type="submit">ساخت یا بازکردن خزانه</button></form>\n    <button id="vault-lock-button" type="button" hidden>قفل‌کردن خزانه</button>
     <form id="vault-form" class="vault-form">
       <label for="vault-origin">نشانی سایت (HTTPS)</label><input id="vault-origin" type="url" placeholder="https://example.com" required>
       <label for="vault-username">نام کاربری</label><input id="vault-username" type="text" autocomplete="off" maxlength="256" required>
