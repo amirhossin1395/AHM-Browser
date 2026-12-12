@@ -1,9 +1,9 @@
 #include "ahm/protocol.h"
 
-#include <algorithm>
 #include <cctype>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ahm {
 namespace {
@@ -50,7 +50,7 @@ std::optional<InternalPage> ParseInternalPage(std::string_view input) {
     const auto slash = remainder.find('/');
     const auto authority = remainder.substr(0, slash);
     if (authority.empty() || authority.find_first_of(".:") != std::string_view::npos) {
-        return std::nullopt;  // no DNS names, ports, or IPv6 authorities
+        return std::nullopt;
     }
 
     std::string name;
