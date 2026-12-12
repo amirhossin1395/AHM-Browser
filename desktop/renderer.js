@@ -136,6 +136,7 @@ function activateTab(id) {
   activeTabId = id; view = target.webview;
   const url = view.getURL();
   const isHome = !url || url === "about:blank";
+  view.style.display = isHome ? "none" : "block";
   home.hidden = !isHome;
   if (isHome) { address.value = ""; securityStatus.textContent = t("secureNote"); }
   else { address.value = url; setSecurity(url); }
