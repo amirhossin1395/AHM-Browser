@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, safeStorage } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -6,7 +6,7 @@ const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
@@ -183,6 +183,100 @@ function requestGoCore(method, params = {}) {
   });
 }
 
+function assertVaultAvailable() {
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error("رمزنگاری امن سیستم‌عامل در دسترس نیست؛ AHM Vault برای محافظت از داده‌ها غیرفعال شد.");
+  }
+  if (process.platform === "linux") {
+    let backend = "unknown";
+    try { backend = safeStorage.getSelectedStorageBackend(); } catch {}
+    if (backend === "basic_text") {
+      throw new Error("مدیر رمز امن سیستم در دسترس نیست. لطفاً GNOME Keyring یا KDE Wallet را فعال کن.");
+    }
+  }
+}
+
+async function readVault() {
+  assertVaultAvailable();
+  let encoded;
+  try { encoded = await fs.readFile(vaultPath, "utf8"); }
+  catch (error) { if (error.code === "ENOENT") return []; throw error; }
+  let decoded;
+  try { decoded = safeStorage.decryptString(Buffer.from(encoded, "base64")); }
+  catch { throw new Error("فایل AHM Vault قابل رمزگشایی نیست؛ داده‌ها دست‌کاری شده یا کلید سیستم تغییر کرده است."); }
+  let entries;
+  try { entries = JSON.parse(decoded); } catch { throw new Error("ساختار فایل AHM Vault معتبر نیست."); }
+  if (!Array.isArray(entries) || entries.length > 500) throw new Error("ساختار AHM Vault معتبر نیست.");
+  return entries;
+}
+
+async function writeVault(entries) {
+  assertVaultAvailable();
+  const encrypted = safeStorage.encryptString(JSON.stringify(entries));
+  const temporary = vaultPath + ".tmp";
+  await fs.writeFile(temporary, encrypted.toString("base64"), { encoding: "utf8", mode: 0o600 });
+  try { await fs.chmod(temporary, 0o600); } catch {}
+  await fs.rename(temporary, vaultPath);
+}
+
+function publicVaultEntry(entry) {
+  return { id: entry.id, origin: entry.origin, username: entry.username, createdAt: entry.createdAt };
+}
+
+function registerVaultIpc() {
+  ipcMain.handle("ahm:vault:status", event => {
+    assertTrustedUi(event);
+    try {
+      assertVaultAvailable();
+      return { available: true, backend: process.platform === "linux" ? safeStorage.getSelectedStorageBackend() : process.platform };
+    } catch (error) {
+      return { available: false, reason: error.message };
+    }
+  });
+  ipcMain.handle("ahm:vault:list", async event => {
+    assertTrustedUi(event);
+    return (await readVault()).map(publicVaultEntry);
+  });
+  ipcMain.handle("ahm:vault:add", async (event, input) => {
+    assertTrustedUi(event);
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("اطلاعات ورودی معتبر نیست.");
+    if (typeof input.origin !== "string" || typeof input.username !== "string" || typeof input.password !== "string") {
+      throw new Error("نشانی سایت، نام کاربری و گذرواژه الزامی هستند.");
+    }
+    let parsed;
+    try { parsed = new URL(input.origin); } catch { throw new Error("نشانی سایت معتبر نیست."); }
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password || !parsed.hostname) {
+      throw new Error("فقط نشانی HTTPS معتبر پذیرفته می‌شود.");
+    }
+    const origin = parsed.origin;
+    const username = input.username.trim();
+    if (!username || username.length > 256 || input.password.length < 1 || input.password.length > 4096) {
+      throw new Error("طول نام کاربری یا گذرواژه معتبر نیست.");
+    }
+    const entries = await readVault();
+    if (entries.length >= 500) throw new Error("ظرفیت AHM Vault تکمیل شده است.");
+    if (entries.some(x => x.origin === origin && x.username === username)) {
+      throw new Error("برای این سایت و نام کاربری، ورودی وجود دارد.");
+    }
+    const entry = {
+      id: crypto.randomUUID(), origin, username, password: input.password,
+      createdAt: new Date().toISOString()
+    };
+    entries.push(entry);
+    await writeVault(entries);
+    return { success: true, entry: publicVaultEntry(entry) };
+  });
+  ipcMain.handle("ahm:vault:remove", async (event, id) => {
+    assertTrustedUi(event);
+    if (typeof id !== "string" || !/^[0-9a-f-]{36}$/i.test(id)) throw new Error("شناسه ورودی معتبر نیست.");
+    const entries = await readVault();
+    const next = entries.filter(x => x.id !== id);
+    if (next.length === entries.length) throw new Error("ورودی پیدا نشد.");
+    await writeVault(next);
+    return { success: true };
+  });
+}
+
 function registerExtensionIpc() {
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
@@ -269,9 +363,10 @@ app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
+  vaultPath = path.join(app.getPath("userData"), "vault.enc");
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); registerVaultIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
