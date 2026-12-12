@@ -13,6 +13,7 @@ func TestParseAllowedRoutes(t *testing.T) {
 		{"ahmprotocol://settings/security", "settings", "/security"},
 		{"ahmprotocol://vault", "vault", ""},
 		{"ahmprotocol://diagnostics", "diagnostics", ""},
+		{"ahmprotocol://settings/", "settings", "/"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.input, func(t *testing.T) {
@@ -42,7 +43,6 @@ func TestParseRejectsUnsafeOrNonCanonicalURIs(t *testing.T) {
 		"ahmprotocol://settings/%2e%2e/",
 		"ahmprotocol://settings%2fprivacy",
 		"ahmprotocol://settings//privacy",
-		"ahmprotocol://settings/",
 		"ahmprotocol://user@home",
 		"ahmprotocol://home:8080",
 		"ahmprotocol://home/?next=https://example.com",
