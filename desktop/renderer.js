@@ -148,6 +148,11 @@ function loadTabUrl(web, url) {
 }
 function attachTabEvents(tab) {
   const web = tab.webview;
+  web.addEventListener("found-in-page", event => {
+    if (tab.id !== activeTabId) return;
+    const result = event.result || {};
+    findCount.textContent = result.matches ? (result.activeMatchOrdinal || 0) + " / " + result.matches : "نتیجه‌ای نیست";
+  });
   web.addEventListener("dom-ready", () => { tab.ready = true; if (tab.pendingUrl) { const url = tab.pendingUrl; tab.pendingUrl = null; loadTabUrl(web, url); } });
   web.addEventListener("did-navigate", e => {
     if (tab.id !== activeTabId) return;
@@ -269,12 +274,6 @@ function openFindBar() {
   findInput.focus();
   findInput.select();
 }
-view.addEventListener("found-in-page", event => {
-  const result = event.result || {};
-  findCount.textContent = result.matches
-    ? (result.activeMatchOrdinal || 0) + " / " + result.matches
-    : "نتیجه‌ای نیست";
-});
 const commandOverlay = document.createElement("div");
 commandOverlay.className = "command-overlay";
 commandOverlay.hidden = true;
