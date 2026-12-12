@@ -36,3 +36,5 @@
 .reader-content{max-width:820px;margin:20px auto;padding:10px 24px;color:#e5edf8;line-height:2;font-size:18px;white-space:normal;overflow-wrap:anywhere}
 .reader-content h1{font-size:1.6em;line-height:1.5;margin:0 0 1.2em}
 .reader-content p{margin:0 0 1.25em}
+
+.vault-form[hidden]{display:none}
