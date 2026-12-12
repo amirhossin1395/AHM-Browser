@@ -9,7 +9,7 @@
     "dist": "npm run core:build && electron-builder --win nsis --publish never",
     "dist:win": "npm run core:build && electron-builder --win nsis --publish never",
     "dist:linux": "npm run core:build && electron-builder --linux AppImage deb rpm --publish never",
-    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node --check link-guard.js && node --check tracker-shield.js && node --test link-guard.test.js tracker-shield.test.js vault-crypto.test.js",
+    "check": "node --check main.js && node --check preload.js && node --check renderer.js && node --check link-guard.js && node --check tracker-shield.js && node --check vault-crypto.js && node --test link-guard.test.js tracker-shield.test.js vault-crypto.test.js",
     "core:build": "node ../tools/build-core.js",
     "prestart": "npm run core:build"
   },
@@ -30,6 +30,7 @@
       "renderer.js",
       "link-guard.js",
       "tracker-shield.js",
+      "vault-crypto.js",
       "styles.css",
       "assets/**/*"
     ],
