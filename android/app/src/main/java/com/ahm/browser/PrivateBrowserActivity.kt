@@ -128,7 +128,7 @@ class PrivateBrowserActivity : Activity() {
                 Toast.makeText(this@PrivateBrowserActivity, "خطای گواهی SSL؛ اتصال مسدود شد.", Toast.LENGTH_LONG).show()
             }
 
-            @androidx.annotation.RequiresApi(Build.VERSION_CODES.O_MR1)
+            @android.annotation.TargetApi(Build.VERSION_CODES.O_MR1)
             override fun onSafeBrowsingHit(view: WebView, request: WebResourceRequest, threatType: Int, callback: SafeBrowsingResponse) {
                 callback.backToSafety(true)
             }
