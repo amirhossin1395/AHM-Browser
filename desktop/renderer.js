@@ -1,4 +1,8 @@
-let view = null;\nconst browserHost = document.getElementById("browser-host");\nconst tabStrip = document.getElementById("tabstrip");\nconst profileSelect = document.getElementById("profile-select");\nconst groupSelect = document.getElementById("tab-group-select");
+let view = null;
+const browserHost = document.getElementById("browser-host");
+const tabStrip = document.getElementById("tabstrip");
+const profileSelect = document.getElementById("profile-select");
+const groupSelect = document.getElementById("tab-group-select");
 const home = document.getElementById("home");
 const address = document.getElementById("address");
 const panel = document.getElementById("extensions-panel");
