@@ -30,9 +30,7 @@ function configureSecurity() {
     callback(false);
     let host = "unknown";
     try { host = new URL(url).hostname; } catch {}
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ahm:security:certificate-error", { host, error });
-    }
+    if (webContents && !webContents.isDestroyed()) webContents.send("ahm:security:certificate-error", { host, error });
   });
 
   browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
@@ -330,7 +328,7 @@ function createWindow(privateMode = false) {
   win.webContents.on("will-attach-webview", (event, prefs, params) => {
     if (!isWebUrl(params.src || "about:blank")) { event.preventDefault(); return; }
     delete prefs.preload;
-    if (privateMode) params.partition = privatePartition;
+    params.partition = privateMode ? privatePartition : "persist:ahm-default";
     prefs.nodeIntegration = false;
     prefs.nodeIntegrationInSubFrames = false;
     prefs.contextIsolation = true;
