@@ -124,5 +124,6 @@ This is a development roadmap, not a claim that these features are already avail
 - [آمادگی انتشار اندروید در کافه‌بازار و مایکت](docs/ANDROID_STORE_RELEASE.md)
 - [برنامه کیفیت جهانی](docs/GLOBAL_QUALITY_PLAN.md)
 - [اعلامیه حقوق نشر](COPYRIGHT.md)
+- [منبع و راهنمای API حساب و همگام‌سازی Cloudflare](cloudflare/README.md)
 
 © 2026 AHM. All rights reserved for original AHM Browser materials; third-party licenses remain applicable.
