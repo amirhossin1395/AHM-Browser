@@ -122,6 +122,7 @@ This is a development roadmap, not a claim that these features are already avail
 - [امنیت حساب و همگام‌سازی](docs/ACCOUNT_AND_SYNC_SECURITY.md)
 - [مدل امنیت پروتکل داخلی AHM](docs/AHMPROTOCOL_SECURITY.md)
 - [آمادگی انتشار اندروید در کافه‌بازار و مایکت](docs/ANDROID_STORE_RELEASE.md)
+- [وضعیت واقعی پیاده‌سازی و موانع انتشار](docs/IMPLEMENTATION_STATUS.md)
 - [برنامه کیفیت جهانی](docs/GLOBAL_QUALITY_PLAN.md)
 - [اعلامیه حقوق نشر](COPYRIGHT.md)
 - [منبع و راهنمای API حساب و همگام‌سازی Cloudflare](cloudflare/README.md)
