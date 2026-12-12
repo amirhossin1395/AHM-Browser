@@ -274,10 +274,10 @@ window.ahmBrowser.downloads.onUpdated(item => {
 });
 
 document.getElementById("private-button").addEventListener("click", () => window.ahmBrowser.privateMode.open().catch(error => { securityStatus.textContent = error.message; }));
+applyLanguage();renderEngines();
 if (window.ahmBrowser?.isPrivate) {
   document.title = "AHM Browser — حالت خصوصی";
   securityStatus.textContent = "حالت خصوصی فعال است؛ تاریخچه و نشانک ذخیره نمی‌شود.";
   document.getElementById("save-bookmark").disabled = true;
-}
-applyLanguage();renderEngines();});
+}});
 applyLanguage();renderEngines();
