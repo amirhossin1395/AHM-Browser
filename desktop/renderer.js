@@ -122,7 +122,7 @@ try {
         typeof tab.url === "string" && (tab.url === "about:blank" || (() => {
           try { const u = new URL(tab.url); return (u.protocol === "https:" || u.protocol === "http:") && !u.username && !u.password; }
           catch { return false; }
-        })()).slice(0, 50)
+        })())).slice(0, 50)
     };
   }
 } catch {}
