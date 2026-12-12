@@ -52,6 +52,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 
 ## راهنما و پشتیبانی
 - [وضعیت قابلیت‌ها](docs/FEATURES.md)
+- [برنامهٔ کیفیت جهانی و معیارهای انتشار](docs/GLOBAL_QUALITY_PLAN.md)
 - [قابلیت‌های اختصاصی AHM](docs/EXCLUSIVE_FEATURES.md)
 - [مشخصات امنیت و قابلیت‌های AHM Engine](docs/ENGINE_SECURITY_AND_FEATURES.md)
 - [هستهٔ Go و سرویس‌های محلی](docs/GO_CORE.md)
