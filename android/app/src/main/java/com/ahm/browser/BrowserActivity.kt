@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Rational
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
+import android.text.InputType
 import android.webkit.CookieManager
 import android.webkit.PermissionRequest
 import android.webkit.SslErrorHandler
@@ -33,6 +34,7 @@ class BrowserActivity : Activity() {
     private lateinit var browser: WebView
     private lateinit var address: EditText
     private lateinit var security: TextView
+    private var awaitingGitHubCallback = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -86,6 +88,7 @@ class BrowserActivity : Activity() {
         tools.addView(button("خواندن") { openReaderMode() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         tools.addView(button("ترجمه") { translateCurrentPage() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         tools.addView(button("تصویر در تصویر") { enterVideoPip() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tools.addView(button("حساب AHM") { showAccountDialog() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         root.addView(tools)
 
         security = TextView(this).apply {
@@ -110,6 +113,155 @@ class BrowserActivity : Activity() {
         }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(22)))
         setContentView(root)
         browser.loadUrl(HOME_URL)
+    }
+
+
+    private fun showAccountDialog() {
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(12), dp(20), dp(8))
+        }
+        val username = EditText(this).apply {
+            hint = "نام کاربری"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_NORMAL
+            setTextColor(Color.WHITE)
+        }
+        val password = EditText(this).apply {
+            hint = "گذرواژه (حداقل ۱۲ نویسه)"
+            setSingleLine(true)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+            setTextColor(Color.WHITE)
+        }
+        val deleteName = EditText(this).apply {
+            hint = "برای حذف حساب، نام کاربری را وارد کن"
+            setSingleLine(true)
+            setTextColor(Color.WHITE)
+        }
+        val status = TextView(this).apply {
+            text = "در حال بررسی وضعیت حساب..."
+            setTextColor(0xFF9EB2CE.toInt())
+            setPadding(0, dp(10), 0, dp(8))
+        }
+        content.addView(username)
+        content.addView(password)
+        content.addView(status)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("حساب AHM")
+            .setView(content)
+            .setPositiveButton("بستن", null)
+            .create()
+
+        fun runAccountTask(action: () -> JSONObject, onSuccess: (JSONObject) -> Unit = {}) {
+            status.text = "در حال ارتباط امن با سرویس حساب..."
+            Thread {
+                try {
+                    val result = action()
+                    runOnUiThread { onSuccess(result) }
+                } catch (error: Exception) {
+                    runOnUiThread { status.text = error.message ?: "عملیات حساب ناموفق بود." }
+                }
+            }.start()
+        }
+
+        fun addAction(label: String, action: () -> Unit) {
+            content.addView(Button(this).apply {
+                text = label
+                isAllCaps = false
+                setOnClickListener { action() }
+            })
+        }
+
+        addAction("ورود با نام کاربری") {
+            val user = username.text.toString().trim()
+            val pass = password.text.toString()
+            if (user.isBlank() || pass.isBlank()) {
+                status.text = "نام کاربری و گذرواژه را وارد کن."
+            } else {
+                runAccountTask({ AccountRepository.login(this, user, pass) }) {
+                    status.text = "ورود موفق بود: " + it.optJSONObject("account")?.optString("login", user)
+                    password.text.clear()
+                }
+            }
+        }
+
+        addAction("ساخت حساب جدید") {
+            val user = username.text.toString().trim()
+            val pass = password.text.toString()
+            if (user.isBlank() || pass.length < 12) {
+                status.text = "نام کاربری را وارد کن و گذرواژه‌ای با حداقل ۱۲ نویسه انتخاب کن."
+            } else {
+                runAccountTask({ AccountRepository.register(this, user, pass) }) {
+                    status.text = "حساب AHM ساخته شد: " + it.optJSONObject("account")?.optString("login", user)
+                    password.text.clear()
+                }
+            }
+        }
+
+        addAction("ورود با GitHub") {
+            awaitingGitHubCallback = true
+            dialog.dismiss()
+            browser.loadUrl(API_ORIGIN + "/auth/github/start")
+        }
+
+        addAction("پیوند GitHub به حساب فعلی") {
+            if (AccountSessionStore.load(this) == null) {
+                status.text = "ابتدا وارد حساب AHM شو."
+            } else {
+                awaitingGitHubCallback = true
+                dialog.dismiss()
+                browser.loadUrl(API_ORIGIN + "/auth/github/start?mode=link")
+            }
+        }
+
+        addAction("خروج از حساب") {
+            runAccountTask({ AccountRepository.logout(this) }) {
+                status.text = "از حساب خارج شدی."
+            }
+        }
+
+        addAction("خروج از همهٔ دستگاه‌ها") {
+            runAccountTask({ AccountRepository.logoutAll(this) }) {
+                status.text = "همهٔ نشست‌های حساب باطل شدند."
+            }
+        }
+
+        content.addView(deleteName)
+        addAction("حذف حساب و داده‌های ابری") {
+            val confirm = deleteName.text.toString().trim()
+            if (confirm.isBlank()) {
+                status.text = "نام کاربری را برای تأیید حذف وارد کن."
+            } else {
+                AlertDialog.Builder(this)
+                    .setTitle("حذف دائمی حساب")
+                    .setMessage("حساب AHM و داده‌های همگام‌سازی ابری حذف شوند؟ این کار برگشت‌پذیر نیست.")
+                    .setNegativeButton("انصراف", null)
+                    .setPositiveButton("حذف حساب") { _, _ ->
+                        runAccountTask({ AccountRepository.delete(this, confirm) }) {
+                            status.text = "حساب و داده‌های ابری حذف شدند."
+                        }
+                    }
+                    .show()
+            }
+        }
+
+        dialog.show()
+        Thread {
+            try {
+                val state = AccountRepository.me(this)
+                val account = state.optJSONObject("account")
+                runOnUiThread {
+                    status.text = if (state.optBoolean("authenticated") && account != null) {
+                        "واردشده: " + account.optString("login", "حساب AHM")
+                    } else {
+                        "برای ساخت حساب یا ورود، نام کاربری و گذرواژه را وارد کن."
+                    }
+                }
+            } catch (error: Exception) {
+                runOnUiThread { status.text = error.message ?: "وضعیت حساب در دسترس نیست." }
+            }
+        }.start()
     }
 
     private fun openReaderMode() {
@@ -204,6 +356,20 @@ class BrowserActivity : Activity() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean =
                 !isAllowedHttps(url)
 
+            override fun onPageFinished(view: WebView, url: String) {
+                if (awaitingGitHubCallback && url == API_ORIGIN + "/v1/me") {
+                    val cookie = CookieManager.getInstance().getCookie(API_ORIGIN)
+                    if (AccountRepository.acceptWebViewSession(this@BrowserActivity, cookie)) {
+                        awaitingGitHubCallback = false
+                        Toast.makeText(this@BrowserActivity, "ورود با GitHub موفق بود.", Toast.LENGTH_LONG).show()
+                        view.post { view.loadUrl(HOME_URL) }
+                    } else {
+                        awaitingGitHubCallback = false
+                        Toast.makeText(this@BrowserActivity, "نشست ورود GitHub دریافت نشد؛ دوباره تلاش کن.", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+
             override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
                 address.setText(url)
                 security.text = if (url.startsWith("https://", true))
@@ -264,6 +430,7 @@ class BrowserActivity : Activity() {
 
     companion object {
         private const val HOME_URL = "https://www.google.com"
+        private const val API_ORIGIN = "https://ahm-browser-api.ahmterra.workers.dev"
         private val DOMAIN_PATTERN = Regex("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")
     }
 }
