@@ -19,7 +19,7 @@
     </select>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
-    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
   <nav class="tabstrip"><span class="tab active">New Tab</span></nav>
@@ -35,6 +35,18 @@
     <button id="clear-history" type="button" data-i18n="clearHistory" hidden>پاک‌کردن تاریخچه</button>
     <ul id="data-list"></ul>
     <p id="data-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="vault-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>AHM Vault</h2><button id="close-vault" type="button">بستن</button></div>
+    <p id="vault-security-note">اطلاعات فقط با رمزنگاری سیستم‌عامل ذخیره می‌شوند. در Linux، مدیر رمز امن سیستم باید فعال باشد.</p>
+    <form id="vault-form" class="vault-form">
+      <label for="vault-origin">نشانی سایت (HTTPS)</label><input id="vault-origin" type="url" placeholder="https://example.com" required>
+      <label for="vault-username">نام کاربری</label><input id="vault-username" type="text" autocomplete="off" maxlength="256" required>
+      <label for="vault-password">گذرواژه</label><input id="vault-password" type="password" autocomplete="new-password" maxlength="4096" required>
+      <button type="submit">ذخیرهٔ رمزگذاری‌شده</button>
+    </form>
+    <ul id="vault-list"></ul>
+    <p id="vault-status" role="status" aria-live="polite"></p>
   </section>
   <main>
     <section id="home">
