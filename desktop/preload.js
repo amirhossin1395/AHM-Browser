@@ -3,6 +3,7 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
   version: "1.0.0",
   isPrivate: process.argv.includes("--ahm-private"),
   privateMode: { open: () => ipcRenderer.invoke("ahm:private:open") },
+  privacy: { clearBrowsingData: () => ipcRenderer.invoke("ahm:privacy:clear") },
   core: {
     request: (method, params = {}) => ipcRenderer.invoke("ahm:core:request", method, params)
   },
