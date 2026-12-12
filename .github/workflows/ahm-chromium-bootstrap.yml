@@ -15,7 +15,7 @@ jobs:
   validate-linux-scripts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Validate pinned revision
         shell: bash
         run: |
@@ -30,7 +30,7 @@ jobs:
   validate-windows-script:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Parse PowerShell script
         shell: pwsh
         run: |
