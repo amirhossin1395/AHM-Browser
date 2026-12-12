@@ -348,6 +348,8 @@ if (window.ahmBrowser?.isPrivate) {
   document.title = "AHM Browser — حالت خصوصی";
   securityStatus.textContent = "حالت خصوصی فعال است؛ تاریخچه و نشانک ذخیره نمی‌شود.";
   document.getElementById("save-bookmark").disabled = true;
-  document.getElementById("downloads-button").disabled = true;
-  document.getElementById("private-button").hidden = true;
+  for (const id of ["downloads-button", "private-button", "clear-data-button", "bookmarks-button", "history-button", "extensions-button"]) {
+    const control = document.getElementById(id);
+    if (control) control.hidden = true;
+  }
 }
