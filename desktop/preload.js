@@ -25,6 +25,16 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     install: () => ipcRenderer.invoke("ahm:extensions:install"),
     remove: id => ipcRenderer.invoke("ahm:extensions:remove", id)
   },
+  account: {
+    me: () => ipcRenderer.invoke("ahm:account:me"),
+    register: input => ipcRenderer.invoke("ahm:account:register", input),
+    login: input => ipcRenderer.invoke("ahm:account:login", input),
+    github: mode => ipcRenderer.invoke("ahm:account:github", mode),
+    logout: () => ipcRenderer.invoke("ahm:account:logout"),
+    logoutAll: () => ipcRenderer.invoke("ahm:account:logout-all"),
+    changePassword: input => ipcRenderer.invoke("ahm:account:password-change", input),
+    delete: username => ipcRenderer.invoke("ahm:account:delete", username)
+  },
   downloads: {
     onUpdate: callback => {
       if (typeof callback !== "function") return () => {};

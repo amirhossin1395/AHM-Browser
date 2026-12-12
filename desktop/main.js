@@ -9,8 +9,11 @@ const { inspectUrl } = require("./link-guard");
 const { DEFAULT_TRACKERS, EASYPRIVACY_URL, parseTrackerList, shouldBlockRequest } = require("./tracker-shield");
 const { deriveVaultKey, encryptVaultPayload, decryptVaultPayload } = require("./vault-crypto");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, coreProcess;
-let vaultKey = null, vaultSalt = null;
+const API_ORIGIN = "https://ahm-browser-api.ahmterra.workers.dev";
+const ACCOUNT_SESSION_COOKIE = "ahm_session";
+
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, accountSessionPath, coreProcess;
+let vaultKey = null, vaultSalt = null, accountSessionToken = null;
 let shieldState = { enabled: true, domains: new Set(DEFAULT_TRACKERS), source: "built-in", updatedAt: null };
 const configuredSessions = new WeakSet();
 let coreSequence = 0;
@@ -451,6 +454,207 @@ function registerVaultIpc() {
   });
 }
 
+
+async function saveAccountSession(tokenValue) {
+  if (typeof tokenValue !== "string" || tokenValue.length < 32 || tokenValue.length > 256) {
+    throw new Error("نشست حساب معتبر نیست.");
+  }
+  if (!safeStorage.isEncryptionAvailable()) {
+    throw new Error("ذخیره‌سازی امن نشست در این سیستم‌عامل در دسترس نیست.");
+  }
+  const encrypted = safeStorage.encryptString(tokenValue);
+  await fs.writeFile(accountSessionPath, encrypted, { mode: 0o600 });
+  accountSessionToken = tokenValue;
+}
+
+async function clearAccountSession() {
+  accountSessionToken = null;
+  try { await fs.rm(accountSessionPath, { force: true }); } catch {}
+}
+
+async function loadAccountSession() {
+  try {
+    if (!safeStorage.isEncryptionAvailable()) return;
+    const encrypted = await fs.readFile(accountSessionPath);
+    accountSessionToken = safeStorage.decryptString(encrypted);
+  } catch (error) {
+    if (error.code !== "ENOENT") console.warn("AHM account session could not be loaded.");
+    accountSessionToken = null;
+  }
+}
+
+async function accountRequest(pathname, options = {}) {
+  const headers = { accept: "application/json" };
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.authenticated !== false && accountSessionToken) {
+    headers.authorization = "Bearer " + accountSessionToken;
+  }
+  const response = await fetch(API_ORIGIN + pathname, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    redirect: "error",
+    signal: AbortSignal.timeout(15000)
+  });
+  const data = await response.json().catch(() => ({}));
+  const setCookies = typeof response.headers.getSetCookie === "function"
+    ? response.headers.getSetCookie()
+    : [response.headers.get("set-cookie") || ""];
+  const rotated = setCookies.map(value => value.match(/(?:^|[,;]\\s*)ahm_session=([^;,\\s]+)/)).find(match => match && match[1]);
+  if (rotated && rotated[1]) await saveAccountSession(rotated[1]);
+  if (!response.ok) {
+    if (response.status === 401 && options.authenticated !== false) await clearAccountSession();
+    throw new Error(data.message || data.error || "ارتباط با حساب AHM ناموفق بود.");
+  }
+  return data;
+}
+
+async function accountAuthenticate(pathname, credentials) {
+  const response = await fetch(API_ORIGIN + pathname, {
+    method: "POST",
+    headers: { accept: "application/json", "content-type": "application/json" },
+    body: JSON.stringify(credentials),
+    redirect: "error",
+    signal: AbortSignal.timeout(20000)
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || data.error || "ورود به حساب ناموفق بود.");
+  const cookies = typeof response.headers.getSetCookie === "function"
+    ? response.headers.getSetCookie()
+    : [response.headers.get("set-cookie") || ""];
+  const sessionCookie = cookies.map(value => value.match(/(?:^|[,;]\\s*)ahm_session=([^;,\\s]+)/)).find(Boolean);
+  if (!sessionCookie) throw new Error("سرور نشست امن حساب را صادر نکرد.");
+  await saveAccountSession(sessionCookie[1]);
+  return data.account;
+}
+
+async function getAccountProfile() {
+  if (!accountSessionToken) return { authenticated: false };
+  try {
+    const data = await accountRequest("/v1/me");
+    return { authenticated: true, account: data.account };
+  } catch (error) {
+    if (!accountSessionToken) return { authenticated: false };
+    throw error;
+  }
+}
+
+async function startGitHubAccountFlow(mode = "login") {
+  return new Promise((resolve, reject) => {
+    let finished = false;
+    const oauthWindow = new BrowserWindow({
+      parent: mainWindow,
+      modal: true,
+      width: 760,
+      height: 820,
+      minWidth: 560,
+      minHeight: 640,
+      title: "ورود امن با GitHub · AHM Browser",
+      webPreferences: {
+        session: browserSession,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        webSecurity: true
+      }
+    });
+    oauthWindow.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+
+    const complete = async url => {
+      if (finished || url !== API_ORIGIN + "/v1/me") return;
+      finished = true;
+      try {
+        const cookies = await browserSession.cookies.get({ url: API_ORIGIN });
+        const sessionCookie = cookies.find(item => item.name === ACCOUNT_SESSION_COOKIE);
+        if (!sessionCookie?.value) throw new Error("نشست GitHub دریافت نشد.");
+        await saveAccountSession(sessionCookie.value);
+        for (const name of [ACCOUNT_SESSION_COOKIE, "ahm_oauth_state", "ahm_oauth_verifier", "ahm_oauth_link_account"]) {
+          try { await browserSession.cookies.remove(API_ORIGIN, name); } catch {}
+        }
+        const data = await accountRequest("/v1/me");
+        resolve(data.account);
+      } catch (error) {
+        reject(error);
+      } finally {
+        if (!oauthWindow.isDestroyed()) oauthWindow.close();
+      }
+    };
+
+    oauthWindow.webContents.on("did-navigate", (_event, url) => { void complete(url); });
+    oauthWindow.on("closed", () => {
+      if (!finished) {
+        finished = true;
+        reject(new Error("فرایند ورود با GitHub بسته شد."));
+      }
+    });
+    const suffix = mode === "link" ? "?mode=link" : "";
+    oauthWindow.loadURL(API_ORIGIN + "/auth/github/start" + suffix).catch(error => {
+      if (!finished) {
+        finished = true;
+        reject(error);
+        if (!oauthWindow.isDestroyed()) oauthWindow.close();
+      }
+    });
+  });
+}
+
+function registerAccountIpc() {
+  ipcMain.handle("ahm:account:me", event => {
+    assertTrustedUi(event);
+    return getAccountProfile();
+  });
+  ipcMain.handle("ahm:account:register", async (event, input) => {
+    assertTrustedUi(event);
+    if (!input || typeof input.username !== "string" || typeof input.password !== "string") {
+      throw new Error("نام کاربری و گذرواژه الزامی هستند.");
+    }
+    const account = await accountAuthenticate("/v1/auth/register", input);
+    return { authenticated: true, account };
+  });
+  ipcMain.handle("ahm:account:login", async (event, input) => {
+    assertTrustedUi(event);
+    if (!input || typeof input.username !== "string" || typeof input.password !== "string") {
+      throw new Error("نام کاربری و گذرواژه الزامی هستند.");
+    }
+    const account = await accountAuthenticate("/v1/auth/login", input);
+    return { authenticated: true, account };
+  });
+  ipcMain.handle("ahm:account:github", async (event, mode) => {
+    assertTrustedUi(event);
+    return { authenticated: true, account: await startGitHubAccountFlow(mode === "link" ? "link" : "login") };
+  });
+  ipcMain.handle("ahm:account:logout", async event => {
+    assertTrustedUi(event);
+    try { if (accountSessionToken) await accountRequest("/v1/auth/logout", { method: "POST", body: {} }); }
+    finally { await clearAccountSession(); }
+    return { authenticated: false };
+  });
+  ipcMain.handle("ahm:account:logout-all", async event => {
+    assertTrustedUi(event);
+    try { await accountRequest("/v1/auth/logout-all", { method: "POST", body: {} }); }
+    finally { await clearAccountSession(); }
+    return { authenticated: false };
+  });
+  ipcMain.handle("ahm:account:password-change", async (event, input) => {
+    assertTrustedUi(event);
+    if (!input || typeof input.currentPassword !== "string" || typeof input.newPassword !== "string") {
+      throw new Error("گذرواژهٔ فعلی و جدید الزامی هستند.");
+    }
+    return accountRequest("/v1/auth/password/change", { method: "POST", body: input });
+  });
+  ipcMain.handle("ahm:account:delete", async (event, confirmUsername) => {
+    assertTrustedUi(event);
+    if (typeof confirmUsername !== "string" || !confirmUsername.trim()) throw new Error("برای حذف حساب، نام کاربری را وارد کنید.");
+    try {
+      const result = await accountRequest("/v1/account/delete", { method: "POST", body: { confirmUsername } });
+      await clearAccountSession();
+      return result;
+    } catch (error) {
+      throw error;
+    }
+  });
+}
+
 function registerExtensionIpc() {
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
@@ -544,10 +748,12 @@ app.whenReady().then(async () => {
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
   vaultPath = path.join(app.getPath("userData"), "vault.enc");
   shieldPath = path.join(app.getPath("userData"), "shield.json");
+  accountSessionPath = path.join(app.getPath("userData"), "account-session.enc");
+  await loadAccountSession();
   await loadShieldState();
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); registerShieldIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); registerShieldIpc(); registerAccountIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

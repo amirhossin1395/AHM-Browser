@@ -41,6 +41,31 @@ int main() {
         {"https://user:pass@example.com", false});
     expect(!credentials.accepted, "reject credentials embedded in URL");
 
+    const auto bad_port = NavigationPolicy::validate({"https://example.com:abc/", false});
+    expect(!bad_port.accepted, "reject non-numeric port");
+    expect(bad_port.error == NavigationError::malformed_url, "report malformed port");
+
+    const auto oversized_port = NavigationPolicy::validate({"https://example.com:65536/", false});
+    expect(!oversized_port.accepted, "reject port above TCP range");
+
+    const auto zero_port = NavigationPolicy::validate({"https://example.com:0/", false});
+    expect(!zero_port.accepted, "reject port zero");
+
+    const auto empty_host = NavigationPolicy::validate({"https:///path", false});
+    expect(!empty_host.accepted, "reject empty host");
+
+    const auto malformed_host = NavigationPolicy::validate({"https://bad..example/", false});
+    expect(!malformed_host.accepted, "reject empty DNS label");
+
+    const auto invalid_host_character = NavigationPolicy::validate({"https://bad_host.example/", false});
+    expect(!invalid_host_character.accepted, "reject invalid host character");
+
+    const auto valid_port = NavigationPolicy::validate({"https://example.com:443/path", false});
+    expect(valid_port.accepted, "accept valid HTTPS port");
+
+    const auto valid_ipv6 = NavigationPolicy::validate({"https://[::1]:8443/", false});
+    expect(valid_ipv6.accepted, "accept bracketed IPv6 authority");
+
     expect(std::string(ahm_engine_version()) == "1.0.0", "C API version is 1.0.0");
     expect(ahm_engine_is_web_url("https://example.com") == 1, "C API accepts HTTPS");
     expect(ahm_engine_is_web_url("HTTP://example.com") == 1, "C API accepts case-insensitive HTTP");

@@ -52,6 +52,7 @@ AHM Browser یک مرورگر چندسکویی با رابط اختصاصی AHM 
 
 ## راهنما و پشتیبانی
 - [وضعیت قابلیت‌ها](docs/FEATURES.md)
+- [برنامهٔ کیفیت جهانی و معیارهای انتشار](docs/GLOBAL_QUALITY_PLAN.md)
 - [قابلیت‌های اختصاصی AHM](docs/EXCLUSIVE_FEATURES.md)
 - [مشخصات امنیت و قابلیت‌های AHM Engine](docs/ENGINE_SECURITY_AND_FEATURES.md)
 - [هستهٔ Go و سرویس‌های محلی](docs/GO_CORE.md)
@@ -112,3 +113,18 @@ This is a development roadmap, not a claim that these features are already avail
 - [Security and vulnerability reporting](SECURITY.md)
 - [Report a problem or request a feature](https://github.com/amirhossin1395/AHM-Browser/issues)
 - [View automated builds](https://github.com/amirhossin1395/AHM-Browser/actions)
+
+
+## اسناد محصول و انتشار
+
+- [راهنمای حرفه‌ای فارسی](docs/USER_GUIDE_FA.md)
+- [پیش‌نویس سیاست حفظ حریم خصوصی](docs/PRIVACY_POLICY_FA.md)
+- [امنیت حساب و همگام‌سازی](docs/ACCOUNT_AND_SYNC_SECURITY.md)
+- [مدل امنیت پروتکل داخلی AHM](docs/AHMPROTOCOL_SECURITY.md)
+- [آمادگی انتشار اندروید در کافه‌بازار و مایکت](docs/ANDROID_STORE_RELEASE.md)
+- [وضعیت واقعی پیاده‌سازی و موانع انتشار](docs/IMPLEMENTATION_STATUS.md)
+- [برنامه کیفیت جهانی](docs/GLOBAL_QUALITY_PLAN.md)
+- [اعلامیه حقوق نشر](COPYRIGHT.md)
+- [منبع و راهنمای API حساب و همگام‌سازی Cloudflare](cloudflare/README.md)
+
+© 2026 AHM. All rights reserved for original AHM Browser materials; third-party licenses remain applicable.
