@@ -42,7 +42,7 @@ function configureSessionSecurity(targetSession) {
   targetSession.on("will-download", (event, item) => {
     const id = crypto.randomUUID();
     const filename = path.basename(item.getFilename() || "download")
-      .replace(/[<>:"\\/\\\\|?*\\x00-\\x1F]/g, "_").slice(0, 160) || "download";
+      .replace(/[<>:"|?*\x00-\x1F]/g, "_").replaceAll("\\", "_").slice(0, 160) || "download";
     const notify = (state, extra = {}) => {
       if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
       mainWindow.webContents.send("ahm:download:update", {
