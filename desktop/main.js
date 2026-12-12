@@ -6,8 +6,10 @@ const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const { inspectUrl } = require("./link-guard");
+const { DEFAULT_TRACKERS, EASYPRIVACY_URL, parseTrackerList, shouldBlockRequest } = require("./tracker-shield");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, coreProcess;
+let shieldState = { enabled: true, domains: new Set(DEFAULT_TRACKERS), source: "built-in", updatedAt: null };
 const configuredSessions = new WeakSet();
 let coreSequence = 0;
 const corePending = new Map();
@@ -28,6 +30,13 @@ function configureSessionSecurity(targetSession) {
   configuredSessions.add(targetSession);
   targetSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   targetSession.setPermissionCheckHandler(() => false);
+  targetSession.webRequest.onBeforeRequest(
+    { urls: ["http://*/*", "https://*/*"] },
+    (details, callback) => {
+      const cancel = shieldState.enabled && shouldBlockRequest(details, shieldState.domains);
+      callback({ cancel });
+    }
+  );
 }
 
 function configureSecurity() {
@@ -43,8 +52,7 @@ function configureSecurity() {
     }
   });
 
-  browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  browserSession.setPermissionCheckHandler(() => false);
+  configureSessionSecurity(browserSession);
   app.on("web-contents-created", (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event, url) => {
@@ -232,6 +240,80 @@ function publicVaultEntry(entry) {
   return { id: entry.id, origin: entry.origin, username: entry.username, createdAt: entry.createdAt };
 }
 
+async function saveShieldState() {
+  const payload = {
+    enabled: shieldState.enabled,
+    domains: [...shieldState.domains],
+    source: shieldState.source,
+    updatedAt: shieldState.updatedAt
+  };
+  const temporary = shieldPath + ".tmp";
+  await fs.writeFile(temporary, JSON.stringify(payload), { encoding: "utf8", mode: 0o600 });
+  try { await fs.chmod(temporary, 0o600); } catch {}
+  await fs.rename(temporary, shieldPath);
+}
+
+async function loadShieldState() {
+  try {
+    const saved = JSON.parse(await fs.readFile(shieldPath, "utf8"));
+    const domains = Array.isArray(saved.domains)
+      ? saved.domains.filter(host => typeof host === "string" && /^[a-z0-9.-]{3,253}$/i.test(host))
+      : [];
+    shieldState = {
+      enabled: saved.enabled !== false,
+      domains: new Set(domains.length ? domains : DEFAULT_TRACKERS),
+      source: typeof saved.source === "string" ? saved.source : "built-in",
+      updatedAt: typeof saved.updatedAt === "string" ? saved.updatedAt : null
+    };
+  } catch {
+    shieldState = { enabled: true, domains: new Set(DEFAULT_TRACKERS), source: "built-in", updatedAt: null };
+  }
+}
+
+function publicShieldStatus() {
+  return {
+    enabled: shieldState.enabled,
+    domainCount: shieldState.domains.size,
+    source: shieldState.source,
+    updatedAt: shieldState.updatedAt
+  };
+}
+
+function registerShieldIpc() {
+  ipcMain.handle("ahm:shield:status", event => {
+    assertTrustedUi(event);
+    return publicShieldStatus();
+  });
+  ipcMain.handle("ahm:shield:set-enabled", async (event, enabled) => {
+    assertTrustedUi(event);
+    if (typeof enabled !== "boolean") throw new Error("وضعیت AHM Shield معتبر نیست.");
+    shieldState.enabled = enabled;
+    await saveShieldState();
+    return publicShieldStatus();
+  });
+  ipcMain.handle("ahm:shield:update", async event => {
+    assertTrustedUi(event);
+    const response = await fetch(EASYPRIVACY_URL, {
+      redirect: "error",
+      signal: AbortSignal.timeout(15000),
+      headers: { "user-agent": "AHM-Browser-Shield/1.0" }
+    });
+    if (!response.ok || new URL(response.url).origin !== "https://raw.githubusercontent.com") {
+      throw new Error("دریافت فهرست ضدردیابی ناموفق بود.");
+    }
+    const length = Number(response.headers.get("content-length") || 0);
+    if (length > 5 * 1024 * 1024) throw new Error("فهرست ضدردیابی بیش از حد بزرگ است.");
+    const body = await response.text();
+    const domains = parseTrackerList(body);
+    if (domains.size < 100) throw new Error("فهرست دریافتی معتبر یا کامل به نظر نمی‌رسد؛ فهرست قبلی حفظ شد.");
+    shieldState.domains = domains;
+    shieldState.source = "EasyPrivacy";
+    shieldState.updatedAt = new Date().toISOString();
+    await saveShieldState();
+    return publicShieldStatus();
+  });
+}
+
 function registerLinkGuardIpc() {
   ipcMain.handle("ahm:linkguard:inspect", (event, rawUrl) => {
     assertTrustedUi(event);
@@ -386,9 +468,11 @@ app.whenReady().then(async () => {
   extensionRoot = path.join(app.getPath("userData"), "extensions");
   extensionRegistryPath = path.join(app.getPath("userData"), "extensions.json");
   vaultPath = path.join(app.getPath("userData"), "vault.enc");
+  shieldPath = path.join(app.getPath("userData"), "shield.json");
+  await loadShieldState();
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); registerShieldIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
