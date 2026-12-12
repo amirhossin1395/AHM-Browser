@@ -93,7 +93,7 @@ const CLOSED_TABS_KEY = "ahm-closed-tabs-v1";
 function persistTabs() {
   if (restoringTabs || window.ahmBrowser?.isPrivate) return;
   try {
-    const saved = tabs.map(tab => ({ url: tab.webview.getURL(), title: tab.title })).filter(x => x.url === "about:blank" || x.url.startsWith("https://"));
+    const saved = tabs.map(tab => { let url = "about:blank"; try { url = tab.webview.getURL(); } catch {} return { url, title: tab.title }; }).filter(x => x.url === "about:blank" || x.url.startsWith("https://"));
     localStorage.setItem(TAB_SESSION_KEY, JSON.stringify({ tabs: saved, active: Math.max(0, tabs.findIndex(x => x.id === activeTabId)) }));
   } catch {}
 }
@@ -137,8 +137,16 @@ function renderTabButtons() {
   add.title = "زبانه جدید"; add.addEventListener("click", () => createTab());
   tabstrip.append(add);
 }
+function loadTabUrl(web, url) {
+  if (!url || url === "about:blank") return;
+  try {
+    const result = web.loadURL(url);
+    if (result && typeof result.catch === "function") result.catch(() => { const tab = tabs.find(x => x.webview === web); if (tab) tab.pendingUrl = url; });
+  } catch { const tab = tabs.find(x => x.webview === web); if (tab) tab.pendingUrl = url; }
+}
 function attachTabEvents(tab) {
   const web = tab.webview;
+  web.addEventListener("dom-ready", () => { if (tab.pendingUrl) { const url = tab.pendingUrl; tab.pendingUrl = null; loadTabUrl(web, url); } });
   web.addEventListener("did-navigate", e => {
     if (tab.id !== activeTabId) return;
     address.value = e.url; setSecurity(e.url); persistTabs();
@@ -165,13 +173,15 @@ function activateTab(id) {
   if (!target) return;
   for (const tab of tabs) tab.webview.style.display = tab.id === id ? "block" : "none";
   activeTabId = id; view = target.webview;
-  const url = view.getURL();
+  let url = "about:blank";
+  try { url = view.getURL(); } catch {}
   const isHome = !url || url === "about:blank";
   view.style.display = isHome ? "none" : "block";
   home.hidden = !isHome;
   if (isHome) { address.value = ""; securityStatus.textContent = t("secureNote"); }
   else { address.value = url; setSecurity(url); }
   renderTabButtons();
+  persistTabs();
 }
 function createTab(url = "about:blank") {
   const web = document.createElement("webview");
@@ -179,9 +189,9 @@ function createTab(url = "about:blank") {
   web.setAttribute("partition", window.ahmBrowser?.isPrivate ? "ahm-private-window" : "persist:ahm-default");
   web.style.display = "none";
   document.querySelector("main").append(web);
-  const tab = { id: nextTabId++, webview: web, title: "زبانه جدید" };
+  const tab = { id: nextTabId++, webview: web, title: "زبانه جدید", pendingUrl: url !== "about:blank" ? url : null };
   tabs.push(tab); attachTabEvents(tab); activateTab(tab.id);
-  if (url !== "about:blank") web.loadURL(url);
+  if (url !== "about:blank") loadTabUrl(web, url);
   return tab;
 }
 function closeTab(id) {
@@ -200,7 +210,7 @@ function navigate(value) {
   if (!target) return;
   if (/^http:\/\//i.test(target)) target = target.replace(/^http:/i, "https:");
   address.value = target; home.hidden = true; view.style.display = "block";
-  setSecurity(target); view.loadURL(target); persistTabs();
+  setSecurity(target); loadTabUrl(view, target); persistTabs();
 }
 const firstTab = { id: nextTabId++, webview: view, title: "زبانه جدید" };
 tabs.push(firstTab); attachTabEvents(firstTab); activateTab(firstTab.id);
@@ -214,7 +224,8 @@ function restoreTabSession() {
   if (!urls.length) return;
   restoringTabs = true;
   try {
-    firstTab.webview.loadURL(urls[0]);
+    firstTab.pendingUrl = urls[0] !== "about:blank" ? urls[0] : null;
+    if (firstTab.pendingUrl) loadTabUrl(firstTab.webview, firstTab.pendingUrl);
     for (const url of urls.slice(1)) createTab(url);
     const target = tabs[Math.min(Number(saved.active) || 0, tabs.length - 1)];
     if (target) activateTab(target.id);
