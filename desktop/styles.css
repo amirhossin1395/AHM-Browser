@@ -38,3 +38,7 @@
 .reader-content p{margin:0 0 1.25em}
 
 .vault-form[hidden]{display:none}
+
+#downloads-panel progress{accent-color:#2788e8;height:9px}
+#downloads-panel li{align-items:center}
+#downloads-panel li strong{overflow-wrap:anywhere;max-width:290px}
