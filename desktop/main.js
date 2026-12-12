@@ -7,7 +7,7 @@ const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const { inspectUrl } = require("./link-guard");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;\nconst configuredSessions = new WeakSet();
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
@@ -22,6 +22,13 @@ function isWebUrl(value) {
 function assertTrustedUi(event) {
   if (!event.senderFrame || event.senderFrame.url !== appPageUrl) throw new Error("درخواست از رابط اصلی AHM Browser ارسال نشده است.");
 }
+function configureSessionSecurity(targetSession) {
+  if (configuredSessions.has(targetSession)) return;
+  configuredSessions.add(targetSession);
+  targetSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+  targetSession.setPermissionCheckHandler(() => false);
+}
+
 function configureSecurity() {
   app.on("certificate-error", (event, webContents, url, error, certificate, callback) => {
     // Never bypass certificate verification. Invalid, expired, self-signed,
@@ -356,7 +363,12 @@ function createWindow() {
     }
   });
   mainWindow.webContents.on("will-attach-webview", (event, prefs, params) => {
-    if (!isWebUrl(params.src || "about:blank")) { event.preventDefault(); return; }
+    const partition = params.partition || "";
+    if (!/^persist:ahm-profile-[a-z0-9-]{8,64}$/.test(partition) || !isWebUrl(params.src || "about:blank")) {
+      event.preventDefault();
+      return;
+    }
+    configureSessionSecurity(session.fromPartition(partition));
     delete prefs.preload;
     prefs.nodeIntegration = false;
     prefs.nodeIntegrationInSubFrames = false;
