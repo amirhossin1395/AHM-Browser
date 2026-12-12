@@ -230,7 +230,7 @@ async function unlockVault(passphrase) {
     return { configured: false, unlocked: true };
   }
 
-  if (raw.startsWith("AHMV1\\n")) {
+  if (raw.startsWith("AHMV1\n")) {
     let envelope;
     try { envelope = JSON.parse(raw.slice(6)); }
     catch { throw new Error("ساختار فایل AHM Vault خراب است."); }
