@@ -457,7 +457,7 @@ class BrowserActivity : Activity() {
         }
         AlertDialog.Builder(this)
             .setTitle("نشانک‌های محلی")
-            .setItems(entries.map { "${it.title}\\n${it.url}" }.toTypedArray()) { _, index ->
+            .setItems(entries.map { "${it.title}\n${it.url}" }.toTypedArray()) { _, index ->
                 browser.loadUrl(entries[index].url)
             }
             .setPositiveButton("بستن", null)
@@ -470,7 +470,7 @@ class BrowserActivity : Activity() {
         if (entries.isEmpty()) {
             builder.setMessage("تاریخچه خالی است.")
         } else {
-            builder.setItems(entries.map { "${it.title}\\n${it.url}" }.toTypedArray()) { _, index ->
+            builder.setItems(entries.map { "${it.title}\n${it.url}" }.toTypedArray()) { _, index ->
                 browser.loadUrl(entries[index].url)
             }
             builder.setNegativeButton("پاک‌کردن تاریخچه") { _, _ ->
