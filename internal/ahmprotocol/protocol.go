@@ -73,9 +73,13 @@ func Parse(raw string) (Route, error) {
 		}
 	}
 
+	routePath := u.Path
+	if routePath == "" {
+		routePath = "/"
+	}
 	pagePaths, ok := routes[name]
-	if !ok || !pagePaths[u.Path] {
+	if !ok || !pagePaths[routePath] {
 		return Route{}, fmt.Errorf("unknown or non-canonical AHM page")
 	}
-	return Route{Name: name, Path: u.Path}, nil
+	return Route{Name: name, Path: routePath}, nil
 }
