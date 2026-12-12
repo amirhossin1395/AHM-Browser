@@ -51,7 +51,7 @@ The Android project currently contains a Kotlin Activity using Android System We
 ## Current blockers before submission
 
 - The Android app still uses Android System WebView rather than the pinned native Chromium build.
-- The app currently has no completed AHM account UI or username/password flow.
+- The Android app now has a native account screen and Android Keystore-backed session storage. The new username/password and account-management Worker routes are in the repository but have not yet been deployed to the live API, so end-to-end account acceptance testing remains blocked.
 - End-to-end encrypted sync and real multi-device validation are not complete.
 - The current Gradle setup and release signing pipeline require CI/device verification.
 - Store acceptance cannot be guaranteed by code alone; each marketplace makes the final review decision.
