@@ -5,6 +5,7 @@ const crypto = require("node:crypto");
 const { pathToFileURL } = require("node:url");
 const { spawn } = require("node:child_process");
 const readline = require("node:readline");
+const { inspectUrl } = require("./link-guard");
 
 let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;
 let coreSequence = 0;
@@ -223,6 +224,14 @@ function publicVaultEntry(entry) {
   return { id: entry.id, origin: entry.origin, username: entry.username, createdAt: entry.createdAt };
 }
 
+function registerLinkGuardIpc() {
+  ipcMain.handle("ahm:linkguard:inspect", (event, rawUrl) => {
+    assertTrustedUi(event);
+    if (typeof rawUrl !== "string" || rawUrl.length > 4096) throw new Error("نشانی برای بررسی معتبر نیست.");
+    return inspectUrl(rawUrl);
+  });
+}
+
 function registerVaultIpc() {
   ipcMain.handle("ahm:vault:status", event => {
     assertTrustedUi(event);
@@ -366,7 +375,7 @@ app.whenReady().then(async () => {
   vaultPath = path.join(app.getPath("userData"), "vault.enc");
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); registerVaultIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
