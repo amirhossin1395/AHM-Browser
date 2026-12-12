@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace "com.ahm.browser"
-    compileSdk 36
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.ahm.browser"
-        minSdk 24
-        targetSdk 36
+        minSdk 30
+        targetSdk 37
         versionCode 101
         versionName "1.0.1"
     }
