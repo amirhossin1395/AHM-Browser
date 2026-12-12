@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, session } = require("electron");
+const { app, BrowserWindow, dialog, ipcMain, session, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const crypto = require("node:crypto");
@@ -10,6 +10,7 @@ let mainWindow, browserSession, extensionRoot, extensionRegistryPath, coreProces
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
+const activeDownloads = new Map();
 const appPageUrl = pathToFileURL(path.join(__dirname, "index.html")).href;
 
 function isWebUrl(value) {
@@ -29,13 +30,114 @@ function configureSecurity() {
     callback(false);
     let host = "unknown";
     try { host = new URL(url).hostname; } catch {}
-    if (mainWindow && !mainWindow.isDestroyed()) {
-      mainWindow.webContents.send("ahm:security:certificate-error", { host, error });
+    if (webContents && !webContents.isDestroyed()) webContents.send("ahm:security:certificate-error", { host, error });
+  });
+
+  const permissionGrants = new Set();
+  const supportedSitePermissions = new Set(["media", "geolocation", "notifications"]);
+  const permissionKey = (origin, permission) => origin + "|" + permission;
+
+  browserSession.setPermissionRequestHandler(async (contents, permission, callback, details) => {
+    let origin = "";
+    try { origin = new URL(details?.requestingUrl || contents.getURL()).origin; } catch {}
+    if (!origin.startsWith("https://") || !supportedSitePermissions.has(permission) ||
+        !mainWindow || mainWindow.isDestroyed()) {
+      callback(false);
+      return;
+    }
+    const key = permissionKey(origin, permission);
+    if (permissionGrants.has(key)) {
+      callback(true);
+      return;
+    }
+    const host = new URL(origin).hostname;
+    const mediaTypes = Array.isArray(details?.mediaTypes) ? details.mediaTypes.join("، ") : "";
+    try {
+      const choice = await dialog.showMessageBox(mainWindow, {
+        type: "question",
+        title: "مجوز دسترسی وب‌سایت",
+        message: "آیا به این وب‌سایت اجازه می‌دهی؟",
+        detail: "وب‌سایت: " + host + "\\nدرخواست: " + permission +
+          (mediaTypes ? "\\nرسانه: " + mediaTypes : "") +
+          "\\nاین اجازه فقط تا پایان اجرای مرورگر نگهداری می‌شود.",
+        buttons: ["اجازه دادن", "مسدود کردن"],
+        defaultId: 1,
+        cancelId: 1,
+        noLink: true
+      });
+      const allowed = choice.response === 0;
+      if (allowed) permissionGrants.add(key);
+      callback(allowed);
+    } catch {
+      callback(false);
+    }
+  });
+  browserSession.on("will-download", async (_event, item) => {
+    item.pause();
+    const id = crypto.randomUUID();
+    try {
+      const choice = await dialog.showSaveDialog(mainWindow, {
+        title: "ذخیرهٔ فایل دانلودشده",
+        defaultPath: path.join(app.getPath("downloads"), item.getFilename()),
+        buttonLabel: "ذخیره"
+      });
+      if (choice.canceled || !choice.filePath) {
+        item.cancel();
+        return;
+      }
+      item.setSavePath(choice.filePath);
+      activeDownloads.set(id, { id, item, filename: item.getFilename(), path: choice.filePath, state: "progressing", received: 0, total: item.getTotalBytes() });
+      const publish = () => {
+        const row = activeDownloads.get(id);
+        if (!row || !mainWindow || mainWindow.isDestroyed()) return;
+        mainWindow.webContents.send("ahm:downloads:updated", {
+          id, filename: row.filename, path: row.path, state: row.state,
+          received: row.received, total: row.total,
+          percent: row.total > 0 ? Math.floor(row.received * 100 / row.total) : 0
+        });
+      };
+      item.on("updated", (_event, state) => {
+        const row = activeDownloads.get(id);
+        if (!row) return;
+        row.state = state;
+        row.received = item.getReceivedBytes();
+        row.total = item.getTotalBytes();
+        publish();
+      });
+      item.once("done", (_event, state) => {
+        const row = activeDownloads.get(id);
+        if (!row) return;
+        row.state = state;
+        row.received = item.getReceivedBytes();
+        row.total = item.getTotalBytes();
+        publish();
+      });
+      publish();
+      item.resume();
+    } catch (error) {
+      console.error("Download handling failed:", error);
+      try { item.cancel(); } catch {}
     }
   });
 
-  browserSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
-  browserSession.setPermissionCheckHandler(() => false);
+  browserSession.setPermissionCheckHandler((_contents, permission, requestingOrigin) => {
+    try {
+      const origin = new URL(requestingOrigin).origin;
+      return supportedSitePermissions.has(permission) &&
+        permissionGrants.has(permissionKey(origin, permission));
+    } catch {
+      return false;
+    }
+  });
+  const trackerPatterns = [
+    "*://doubleclick.net/*", "*://*.doubleclick.net/*",
+    "*://*.googlesyndication.com/*", "*://*.googleadservices.com/*",
+    "*://*.googletagmanager.com/*", "*://*.google-analytics.com/*",
+    "*://connect.facebook.net/*", "*://*.scorecardresearch.com/*",
+    "*://*.quantserve.com/*", "*://*.hotjar.com/*", "*://*.clarity.ms/*",
+    "*://*.amazon-adsystem.com/*", "*://*.ads-twitter.com/*", "*://*.analytics.twitter.com/*"
+  ];
+  browserSession.webRequest.onBeforeRequest({ urls: trackerPatterns }, (_details, callback) => callback({ cancel: true }));
   app.on("web-contents-created", (_event, contents) => {
     contents.setWindowOpenHandler(() => ({ action: "deny" }));
     contents.on("will-navigate", (event, url) => {
@@ -184,6 +286,36 @@ function requestGoCore(method, params = {}) {
 }
 
 function registerExtensionIpc() {
+  ipcMain.handle("ahm:privacy:clear", async event => {
+    assertTrustedUi(event);
+    await browserSession.clearStorageData({ storages: ["cookies", "localstorage", "indexdb", "serviceworkers", "cachestorage", "filesystem", "websql"] });
+    await browserSession.clearCache();
+    try { await requestGoCore("history.clear", {}); } catch (error) { console.warn("History clear:", error.message); }
+    return { success: true };
+  });
+  ipcMain.handle("ahm:private:open", event => {
+    assertTrustedUi(event);
+    createWindow(true);
+    return { success: true };
+  });
+  ipcMain.handle("ahm:downloads:list", event => {
+    assertTrustedUi(event);
+    return [...activeDownloads.values()].map(({ item, ...row }) => ({ ...row, received: item.getReceivedBytes(), total: item.getTotalBytes() }));
+  });
+  ipcMain.handle("ahm:downloads:cancel", (event, id) => {
+    assertTrustedUi(event);
+    const row = activeDownloads.get(id);
+    if (!row) throw new Error("دانلود پیدا نشد.");
+    row.item.cancel();
+    return { success: true };
+  });
+  ipcMain.handle("ahm:downloads:show", (event, id) => {
+    assertTrustedUi(event);
+    const row = activeDownloads.get(id);
+    if (!row || !row.path) throw new Error("مسیر فایل موجود نیست.");
+    shell.showItemInFolder(row.path);
+    return { success: true };
+  });
   ipcMain.handle("ahm:core:request", (event, method, params) => {
     assertTrustedUi(event);
     if (typeof method !== "string" || !/^(health|settings\.(get|set)|bookmarks\.(list|add|remove)|history\.(add|list|clear))$/.test(method)) {
@@ -242,19 +374,23 @@ function registerExtensionIpc() {
     return { success: true };
   });
 }
-function createWindow() {
-  mainWindow = new BrowserWindow({
+function createWindow(privateMode = false) {
+  const privatePartition = privateMode ? "ahm-private-" + crypto.randomUUID() : null;
+  const win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 900, minHeight: 600,
-    backgroundColor: "#080d18", title: "AHM Browser",
+    backgroundColor: "#080d18", title: privateMode ? "AHM Browser — حالت خصوصی" : "AHM Browser",
     webPreferences: {
       preload: path.join(__dirname, "preload.js"), contextIsolation: true,
       nodeIntegration: false, sandbox: true, webviewTag: true, webSecurity: true,
-      allowRunningInsecureContent: false, experimentalFeatures: false
+      allowRunningInsecureContent: false, experimentalFeatures: false,
+      additionalArguments: privateMode ? ["--ahm-private"] : []
     }
   });
-  mainWindow.webContents.on("will-attach-webview", (event, prefs, params) => {
+  if (!privateMode) mainWindow = win;
+  win.webContents.on("will-attach-webview", (event, prefs, params) => {
     if (!isWebUrl(params.src || "about:blank")) { event.preventDefault(); return; }
     delete prefs.preload;
+    params.partition = privateMode ? privatePartition : "persist:ahm-default";
     prefs.nodeIntegration = false;
     prefs.nodeIntegrationInSubFrames = false;
     prefs.contextIsolation = true;
@@ -263,7 +399,17 @@ function createWindow() {
     prefs.allowRunningInsecureContent = false;
     prefs.experimentalFeatures = false;
   });
-  mainWindow.loadFile("index.html");
+  win.loadFile("index.html");
+  if (privateMode) {
+    const privateSession = session.fromPartition(privatePartition);
+    privateSession.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
+    privateSession.setPermissionCheckHandler(() => false);
+    privateSession.on("will-download", event => event.preventDefault());
+    win.on("closed", async () => {
+      try { await privateSession.clearStorageData(); await privateSession.clearCache(); } catch (error) { console.warn("Private session cleanup:", error.message); }
+    });
+  }
+  return win;
 }
 app.whenReady().then(async () => {
   browserSession = session.fromPartition("persist:ahm-default");
