@@ -78,6 +78,7 @@ function setSecurity(url) {
 }
 let lastHistoryURL = "";
 function recordHistory(url, title = "") {
+  if (window.ahmBrowser?.isPrivate) return;
   if (!(url.startsWith("https://") || url.startsWith("http://")) || url === lastHistoryURL) return;
   lastHistoryURL = url;
   window.ahmBrowser?.core?.request("history.add", { title, url }).catch(() => {});
@@ -100,6 +101,7 @@ view.addEventListener("did-navigate",e=>{address.value=e.url;setSecurity(e.url);
 view.addEventListener("did-navigate-in-page",e=>{address.value=e.url;setSecurity(e.url);recordHistory(e.url);});
 view.addEventListener("page-title-updated",e=>{document.title=(e.title||t("title"))+" — "+t("title");recordHistory(view.getURL(),e.title||"");});
 document.getElementById("save-bookmark").addEventListener("click",async()=>{
+  if (window.ahmBrowser?.isPrivate) { securityStatus.textContent = "نشانک در حالت خصوصی ذخیره نمی‌شود."; return; }
   const url=view.getURL();
   if(!(url.startsWith("https://")||url.startsWith("http://"))){securityStatus.textContent=t("secureNote");return;}
   try{await window.ahmBrowser.core.request("bookmarks.add",{title:document.title.split(" — ")[0]||new URL(url).hostname,url});securityStatus.textContent="★ "+t("saveBookmark");}
@@ -271,5 +273,11 @@ window.ahmBrowser.downloads.onUpdated(item => {
   if (!downloadsPanel.hidden) renderDownload(item);
 });
 
+document.getElementById("private-button").addEventListener("click", () => window.ahmBrowser.privateMode.open().catch(error => { securityStatus.textContent = error.message; }));
+if (window.ahmBrowser?.isPrivate) {
+  document.title = "AHM Browser — حالت خصوصی";
+  securityStatus.textContent = "حالت خصوصی فعال است؛ تاریخچه و نشانک ذخیره نمی‌شود.";
+  document.getElementById("save-bookmark").disabled = true;
+}
 applyLanguage();renderEngines();});
 applyLanguage();renderEngines();
