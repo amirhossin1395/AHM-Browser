@@ -89,7 +89,8 @@ class BrowserActivity : Activity() {
         tools.addView(button("خواندن") { openReaderMode() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         tools.addView(button("ترجمه") { translateCurrentPage() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         tools.addView(button("تصویر در تصویر") { enterVideoPip() }, LinearLayout.LayoutParams(0, dp(42), 1f))
-        tools.addView(button("حساب AHM") { showAccountDialog() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tools.addView(button("ناشناس") { startActivity(android.content.Intent(this, PrivateBrowserActivity::class.java)) }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tools.addView(button("حساب AHM · همگام‌سازی") { showAccountDialog() }, LinearLayout.LayoutParams(0, dp(42), 1f))
         root.addView(tools)
 
         security = TextView(this).apply {
