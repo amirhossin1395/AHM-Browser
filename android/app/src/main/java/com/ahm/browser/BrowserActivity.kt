@@ -1,3 +1,4 @@
+// Copyright © 2026 AHM
 package com.ahm.browser
 
 import android.app.Activity
@@ -88,7 +89,7 @@ class BrowserActivity : Activity() {
         root.addView(tools)
 
         security = TextView(this).apply {
-            text = "AHM Browser 1.0.0"
+            text = "AHM Browser 1.0.1 • 2026 AHM ©"
             textSize = 11f
             setTextColor(0xFF9EB2CE.toInt())
             setPadding(dp(8), dp(5), dp(8), dp(5))
@@ -100,6 +101,13 @@ class BrowserActivity : Activity() {
         root.addView(browser, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
         ))
+        root.addView(TextView(this).apply {
+            text = "2026 AHM © · AHM Browser"
+            textSize = 10f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF9EB2CE.toInt())
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+        }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(22)))
         setContentView(root)
         browser.loadUrl(HOME_URL)
     }
