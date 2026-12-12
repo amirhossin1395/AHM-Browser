@@ -497,6 +497,11 @@ async function accountRequest(pathname, options = {}) {
     signal: AbortSignal.timeout(15000)
   });
   const data = await response.json().catch(() => ({}));
+  const setCookies = typeof response.headers.getSetCookie === "function"
+    ? response.headers.getSetCookie()
+    : [response.headers.get("set-cookie") || ""];
+  const rotated = setCookies.map(value => value.match(/(?:^|[,;]\\s*)ahm_session=([^;,\\s]+)/)).find(match => match && match[1]);
+  if (rotated && rotated[1]) await saveAccountSession(rotated[1]);
   if (!response.ok) {
     if (response.status === 401 && options.authenticated !== false) await clearAccountSession();
     throw new Error(data.message || data.error || "ارتباط با حساب AHM ناموفق بود.");
