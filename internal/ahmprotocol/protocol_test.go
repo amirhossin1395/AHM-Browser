@@ -35,6 +35,8 @@ func TestParseRejectsUnsafeOrUnknownURIs(t *testing.T) {
 		"ahm://unknown",
 		"ahm://settings/unknown",
 		"ahm://settings/../../etc",
+		"ahm://settings/../",
+		"ahm://settings/%2e%2e/",
 		"ahm://user@home",
 		"ahm://home:8080",
 		"ahm://home/?next=https://example.com",
