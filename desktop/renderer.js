@@ -336,6 +336,11 @@ document.getElementById("downloads-button").addEventListener("click", async () =
 document.getElementById("close-downloads").addEventListener("click", () => { downloadsPanel.hidden = true; });
 window.ahmBrowser.downloads.onUpdated(item => { if (!downloadsPanel.hidden) renderDownload(item); });
 document.getElementById("private-button").addEventListener("click", () => window.ahmBrowser.privateMode.open().catch(error => { securityStatus.textContent = error.message; }));
+document.getElementById("clear-data-button").addEventListener("click", async () => {
+  if (!confirm("کوکی‌ها، حافظهٔ سایت‌ها، کش و تاریخچه پاک شوند؟ این کار از حساب‌های سایت‌ها خارجت می‌کند.")) return;
+  try { await window.ahmBrowser.privacy.clearBrowsingData(); securityStatus.textContent = "داده‌های مرور پاک شدند."; }
+  catch (error) { securityStatus.textContent = "پاک‌سازی ناموفق بود: " + error.message; }
+});
 
 applyLanguage(); renderEngines();
 if (window.ahmBrowser?.isPrivate) {
