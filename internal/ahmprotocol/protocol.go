@@ -1,10 +1,10 @@
 // Package ahmprotocol parses AHM's local-only internal navigation scheme.
+// Copyright © 2026 AHM
 package ahmprotocol
 
 import (
 	"fmt"
 	"net/url"
-	"path"
 	"strings"
 )
 
@@ -31,40 +31,51 @@ var routes = map[string]map[string]bool{
 	"about":       {"/": true},
 }
 
-// Parse accepts only allowlisted ahmprotocol:// pages. It rejects credentials,
-// ports, query strings, fragments, traversal, and all non-AHM schemes.
+// Parse accepts only canonical, allowlisted ahmprotocol:// pages.
+// It rejects alternate encodings instead of trying to normalize them.
 func Parse(raw string) (Route, error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
+	if raw == "" || raw != strings.TrimSpace(raw) {
+		return Route{}, fmt.Errorf("empty or whitespace-padded AHM URI")
+	}
+	for i := 0; i < len(raw); i++ {
+		c := raw[i]
+		if c <= 0x20 || c >= 0x7f || c == '\\' || c == '%' {
+			return Route{}, fmt.Errorf("non-canonical or unsupported URI character")
+		}
+	}
+
+	u, err := url.Parse(raw)
 	if err != nil {
 		return Route{}, fmt.Errorf("invalid AHM URI: %w", err)
 	}
 	if !strings.EqualFold(u.Scheme, "ahmprotocol") || u.Opaque != "" {
 		return Route{}, fmt.Errorf("unsupported URI scheme")
 	}
-	if u.User != nil || u.Port() != "" || u.RawQuery != "" || u.Fragment != "" {
+	if u.Host == "" || u.User != nil || u.Port() != "" ||
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || u.RawFragment != "" {
 		return Route{}, fmt.Errorf("userinfo, ports, queries, and fragments are not allowed")
 	}
 
 	name := strings.ToLower(u.Hostname())
-	if name == "" || strings.Contains(name, ".") {
-		return Route{}, fmt.Errorf("invalid AHM page")
+	if name == "" || strings.Contains(name, ".") || u.Host != name && u.Host != strings.ToUpper(name) {
+		// Host case is accepted only as a pure ASCII case variant, not as an
+		// authority containing extra delimiters or normalization surprises.
+		if name == "" || strings.Contains(name, ".") || !strings.EqualFold(u.Host, name) {
+			return Route{}, fmt.Errorf("invalid AHM page host")
+		}
 	}
-
-	// Check the decoded, original path before cleaning it. Cleaning first would
-	// erase dot segments such as /../ and could accidentally normalize traversal.
-	decodedPath := u.Path
-	if strings.Contains(decodedPath, "\\") {
-		return Route{}, fmt.Errorf("invalid AHM path")
+	if strings.Contains(u.Path, "//") {
+		return Route{}, fmt.Errorf("repeated path separators are not allowed")
 	}
-	for _, segment := range strings.Split(decodedPath, "/") {
+	for _, segment := range strings.Split(u.Path, "/") {
 		if segment == "." || segment == ".." {
 			return Route{}, fmt.Errorf("path traversal is not allowed")
 		}
 	}
-	cleanPath := path.Clean("/" + strings.TrimPrefix(decodedPath, "/"))
-	allowedPaths, ok := routes[name]
-	if !ok || !allowedPaths[cleanPath] {
-		return Route{}, fmt.Errorf("unknown AHM page")
+
+	pagePaths, ok := routes[name]
+	if !ok || !pagePaths[u.Path] {
+		return Route{}, fmt.Errorf("unknown or non-canonical AHM page")
 	}
-	return Route{Name: name, Path: cleanPath}, nil
+	return Route{Name: name, Path: u.Path}, nil
 }
