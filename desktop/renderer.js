@@ -713,3 +713,55 @@ document.getElementById("pip-button").addEventListener("click", async () => {
     securityStatus.textContent = "فعال‌سازی تصویر در تصویر ناموفق بود: " + error.message;
   }
 });
+
+const downloadsPanel = document.getElementById("downloads-panel");
+const downloadsList = document.getElementById("downloads-list");
+const downloadsStatus = document.getElementById("downloads-status");
+const downloadRecords = new Map();
+
+function renderDownloadRecord(data) {
+  downloadRecords.set(data.id, data);
+  const existing = document.getElementById("download-" + data.id);
+  const item = existing || document.createElement("li");
+  item.id = "download-" + data.id;
+  item.replaceChildren();
+  const details = document.createElement("div");
+  const name = document.createElement("strong");
+  name.textContent = data.filename || "فایل";
+  const state = document.createElement("small");
+  const labels = {
+    "awaiting-destination": "در انتظار انتخاب محل ذخیره",
+    progress: "در حال دریافت",
+    completed: "تکمیل شد",
+    interrupted: "دریافت متوقف شد",
+    cancelled: "لغو شد"
+  };
+  state.textContent = labels[data.state] || "وضعیت نامشخص";
+  details.append(name, state);
+  const controls = document.createElement("div");
+  if (data.state === "progress" || data.state === "awaiting-destination") {
+    const progress = document.createElement("progress");
+    progress.max = 100;
+    progress.value = data.totalBytes > 0 ? Math.min(100, data.receivedBytes / data.totalBytes * 100) : 0;
+    progress.style.width = "110px";
+    controls.append(progress);
+  } else {
+    const amount = document.createElement("small");
+    amount.textContent = data.state === "completed" ? "✓" : "•";
+    controls.append(amount);
+  }
+  item.append(details, controls);
+  if (!existing) downloadsList.prepend(item);
+  while (downloadsList.children.length > 30) downloadsList.lastElementChild.remove();
+  downloadsStatus.textContent = downloadRecords.size + " دریافت در این نشست ثبت شده است.";
+}
+window.ahmBrowser.downloads.onUpdate(renderDownloadRecord);
+document.getElementById("downloads-button").addEventListener("click", () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = true;
+  shieldPanel.hidden = true;
+  readerPanel.hidden = true;
+  downloadsPanel.hidden = !downloadsPanel.hidden;
+});
+document.getElementById("close-downloads").addEventListener("click", () => { downloadsPanel.hidden = true; });
