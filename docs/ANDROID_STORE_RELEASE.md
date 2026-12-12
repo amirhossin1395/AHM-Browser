@@ -1,61 +1,88 @@
-# Android release readiness: کافه‌بازار و مایکت
+# آمادگی انتشار اندروید در کافه‌بازار و مایکت
 
 Copyright © 2026 AHM
 
-Status: release checklist. This document does not mean the current Android app is approved by either store.
+وضعیت: چک‌لیست انتشار. این سند به معنی تأیید برنامه توسط هیچ‌یک از فروشگاه‌ها نیست.
 
-## Current repository baseline
+## بازهٔ نسخه‌های اندروید
 
-The Android project currently contains a Kotlin Activity using Android System WebView. It is not yet the native Chromium embedder. The app module has a basic Gradle configuration and a launcher activity. A release candidate must not be described as a completed Chromium-based AHM Browser until the native embedder is integrated and tested.
+هدف محصول پشتیبانی از Android 11، 12، 13، 14، 15، 16 و 17 است.
 
-## Store-readiness gates
+| نسخهٔ اندروید | API Level | وضعیت هدف |
+|---|---:|---|
+| Android 11 | 30 | حداقل نسخهٔ قابل نصب |
+| Android 12 | 31 | پشتیبانی هدف |
+| Android 12L | 32 | پشتیبانی هدف |
+| Android 13 | 33 | پشتیبانی هدف |
+| Android 14 | 34 | پشتیبانی هدف |
+| Android 15 | 35 | پشتیبانی هدف |
+| Android 16 | 36 | پشتیبانی هدف |
+| Android 17 | 37 | نسخهٔ هدف کامپایل و رفتار |
 
-### Product and policy
-- Publish a public privacy policy that accurately lists network requests, account data, sync categories, retention, deletion and third-party services. The current Persian draft is `docs/PRIVACY_POLICY_FA.md` and must be reviewed against the final released build before publication.
-- Provide terms of use, support contact and a clear app description in Persian.
-- Declare the app's age/content rating accurately.
-- Explain every permission and remove permissions that are not essential.
-- Provide reviewers with a working demo account if account features are enabled. Never publish a real user's credentials.
-- Ensure all web content, logos, fonts and third-party assets are licensed for distribution.
-- Provide account deletion and cloud-data deletion flows where accounts and cloud data exist.
-- Disclose analytics, crash reporting and advertising accurately. Do not add trackers without a documented privacy purpose.
+تنظیمات فعلی ماژول Android عبارت‌اند از minSdk 30، compileSdk 37 و targetSdk 37. این تنظیمات دامنهٔ نصب و API هدف را مشخص می‌کنند، اما به‌تنهایی اثبات‌کنندهٔ عملکرد کامل روی همهٔ دستگاه‌ها نیستند.
 
-### Android build
-- Keep compileSdk and targetSdk aligned with the current Android requirements and test behavior changes on the target API.
-- Build a signed release APK for direct testing and the store-supported upload format requested by each marketplace.
-- Use a unique, stable applicationId. Do not change it after the first public release.
-- Keep the release signing key offline/backed up securely. Never commit keystore files or passwords.
-- Increment versionCode on every upload.
-- Enable R8/resource shrinking only after validating release behavior and keep required native libraries.
-- Verify 64-bit ARM support for native Chromium builds and test ABI packaging.
-- Verify no debug flags, test endpoints, verbose logs, development menus or debug signing keys remain in release artifacts.
+## وضعیت پایهٔ مخزن
 
-### Browser-specific validation
-- Verify safe TLS behavior and rejection of invalid certificates.
-- Verify downloads, file chooser, external intents, back navigation, orientation, keyboard, accessibility and lifecycle behavior.
-- Verify JavaScript permissions, camera/microphone/geolocation prompts and third-party cookie policy are explicit.
-- Test private mode storage separation and cleanup after force-stop, crash and process recreation.
-- Test Safe Browsing, tracker protection and URL handling without claiming perfect blocking.
-- Test memory pressure, low-storage behavior, battery use, crash recovery and long browsing sessions.
-- Test on real devices across supported Android versions, screen sizes and OEM variants.
+پروژهٔ Android شامل Activity مبتنی بر Kotlin و Android System WebView است. این برنامه هنوز embedder بومی Chromium نیست. تا زمان یکپارچه‌سازی و آزمون موتور بومی، نباید محصول را دارای موتور مستقل Chromium معرفی کرد.
 
-### Store submission package
-- Release artifact signed with the permanent release key.
-- App icon, screenshots, feature graphic if requested, Persian and English descriptions.
-- Privacy policy URL, support URL and contact email.
-- Accurate data-safety/privacy declarations and content rating.
-- Reviewer instructions and demo account if sign-in is required.
-- Release notes, version code/name and SHA-256 checksum.
-- Third-party notices and open-source license bundle.
+## سیاست حساب اختیاری
 
-## Current blockers before submission
+- کاربر بدون ساخت حساب یا ورود باید بتواند برنامه را اجرا کند و از وب‌گردی و داده‌های محلی استفاده کند.
+- حساب AHM فقط برای همگام‌سازی انتخابی اطلاعات بین دستگاه‌های کاربر است، نه پیش‌شرط استفاده از مرورگر.
+- ورود با نام کاربری/گذرواژه یا GitHub صرفاً روش احراز هویت برای حساب همگام‌سازی است.
+- همگام‌سازی باید با اقدام صریح کاربر فعال شود و دسته‌های دادهٔ قابل همگام‌سازی جداگانه انتخاب شوند.
+- تا تکمیل رمزگذاری سمت کلاینت و آزمون واقعی چنددستگاهی، همگام‌سازی رمزگذاری‌شده آمادهٔ انتشار عمومی محسوب نمی‌شود.
 
-- The Android app still uses Android System WebView rather than the pinned native Chromium build.
-- The Android app now has a native account screen and Android Keystore-backed session storage. The new username/password and account-management Worker routes are in the repository but have not yet been deployed to the live API, so end-to-end account acceptance testing remains blocked.
-- End-to-end encrypted sync and real multi-device validation are not complete.
-- The current Gradle setup and release signing pipeline require CI/device verification.
-- Store acceptance cannot be guaranteed by code alone; each marketplace makes the final review decision.
+## دروازه‌های انتشار فروشگاهی
 
-## Submission rule
+### محصول و سیاست‌ها
+- انتشار سیاست حریم خصوصی عمومی که درخواست‌های شبکه، داده‌های حساب، دسته‌های همگام‌سازی، نگهداری، حذف و سرویس‌های ثالث را دقیق توضیح دهد. پیش‌نویس فارسی فعلی docs/PRIVACY_POLICY_FA.md است و باید با نسخهٔ نهایی برنامه تطبیق داده شود.
+- ارائهٔ شرایط استفاده، راه تماس پشتیبانی و توضیحات روشن برنامه به فارسی.
+- اعلام دقیق رده‌بندی سنی/محتوایی برنامه.
+- توضیح هر مجوز و حذف مجوزهای غیرضروری.
+- اگر قابلیت حساب فعال است، ارائهٔ حساب آزمایشی برای بررسی‌کنندگان بدون انتشار اطلاعات حساب واقعی کاربران.
+- اطمینان از مجوز توزیع همهٔ محتواهای وب، لوگوها، فونت‌ها و دارایی‌های ثالث.
+- فراهم‌کردن مسیر حذف حساب و حذف داده‌های ابری در صورت وجود حساب و دادهٔ ابری.
+- اعلام دقیق تحلیل‌گرها، گزارش خرابی و تبلیغات. ردیاب بدون هدف حریم خصوصی مستند اضافه نشود.
 
-Do not upload a development APK as a production release. First complete the gates above, run a release build, inspect the merged manifest and permissions, test the signed artifact on physical devices, and have the store owner submit it through their own developer account.
+### ساخت اندروید
+- minSdk باید 30 باقی بماند تا Android 11 و نسخه‌های جدیدتر پشتیبانی شوند.
+- compileSdk و targetSdk باید با الزامات روز اندروید و فروشگاه هماهنگ باشند؛ پیکربندی فعلی مخزن API 37 است.
+- ساخت APK امضاشده برای آزمایش مستقیم و قالب بارگذاری موردنیاز هر فروشگاه.
+- استفاده از applicationId یکتا و ثابت. پس از اولین انتشار عمومی تغییر نکند.
+- نگهداری امن و پشتیبان‌گیری آفلاین از کلید امضای انتشار. فایل keystore و گذرواژهٔ آن هرگز commit نشوند.
+- افزایش versionCode در هر بار بارگذاری.
+- فعال‌کردن R8 و کوچک‌سازی منابع فقط پس از اعتبارسنجی نسخهٔ انتشار و حفظ کتابخانه‌های native لازم.
+- بررسی پشتیبانی ARM64 برای ساخت‌های native Chromium و بسته‌بندی ABIها.
+- اطمینان از نبود پرچم‌های debug، endpoint آزمایشی، گزارش‌های پرجزئیات، منوهای توسعه و کلید امضای debug در خروجی انتشار.
+
+### آزمون سازگاری Android 11 تا 17
+- آزمون نصب، اجرا، وب‌گردی، بازگشت/جلو، بازشدن لینک خارجی، دانلود، چرخهٔ عمر Activity و بازیابی پس از توقف فرایند روی APIهای 30 تا 37.
+- آزمون مجوزها، انتخاب فایل، کیبورد، چرخش صفحه و حالت چندپنجره‌ای.
+- آزمون TLS نامعتبر، Safe Browsing، کوکی‌های شخص ثالث و مجوزهای JavaScript.
+- آزمون مصرف حافظه، کمبود فضای ذخیره‌سازی، باتری، بازیابی خرابی و نشست‌های طولانی.
+- آزمون روی دستگاه واقعی با سازندگان مختلف، اندازه‌های صفحه، تبلت و نمایشگرهای بزرگ.
+- برای Android 17 و targetSdk 37، رابط باید تغییر اندازهٔ آزاد پنجره و حالت‌های چندوظیفگی نمایشگر بزرگ را رعایت کند؛ به قفل‌کردن جهت یا نسبت تصویر متکی نباشد.
+
+### بستهٔ ارسال فروشگاه
+- خروجی انتشار با کلید دائمی انتشار امضا شده باشد.
+- آیکون برنامه، تصاویر صفحه، تصویر شاخص در صورت نیاز و توضیحات فارسی و انگلیسی.
+- نشانی سیاست حریم خصوصی، نشانی پشتیبانی و ایمیل تماس.
+- اظهارنامهٔ دقیق ایمنی داده/حریم خصوصی و رده‌بندی محتوا.
+- راهنمای بررسی‌کننده و حساب آزمایشی فقط در صورتی که ورود برای قابلیت مورد بررسی ضروری باشد.
+- یادداشت انتشار، نام/کد نسخه و checksum با SHA-256.
+- اعلان‌های مجوزهای متن‌باز و فهرست مجوزهای کتابخانه‌های ثالث.
+
+## موانع فعلی پیش از ارسال
+
+- برنامهٔ Android هنوز از Android System WebView استفاده می‌کند و به ساخت pinned native Chromium متصل نیست.
+- پنل حساب بومی و ذخیرهٔ نشست مبتنی بر Android Keystore اضافه شده است. مسیرهای جدید نام کاربری/گذرواژه و مدیریت حساب در Worker مخزن هستند اما روی API زنده منتشر نشده‌اند؛ بنابراین آزمون سرتاسری حساب هنوز مسدود است.
+- رمزگذاری سرتاسری سمت کلاینت و همگام‌سازی واقعی چنددستگاهی کامل نیست.
+- بیلد API 37 باید در CI تأیید شود و آزمون runtime روی APIهای 30 تا 37 و دستگاه‌های واقعی هنوز لازم است.
+- سازگاری کامل رابط با پنجره‌های بزرگ Android 17 باید به‌صورت عملی آزموده شود.
+- خط لولهٔ امضای انتشار و بررسی دستگاهی باید تکمیل شود.
+- پذیرش فروشگاه فقط با کد تضمین نمی‌شود؛ تصمیم نهایی با بررسی هر فروشگاه است.
+
+## قانون ارسال
+
+APK توسعه را به‌عنوان نسخهٔ عمومی بارگذاری نکنید. ابتدا همهٔ دروازه‌های بالا را تکمیل کنید، نسخهٔ release بسازید، manifest ادغام‌شده و مجوزها را بررسی کنید، artifact امضاشده را روی دستگاه‌های فیزیکی آزمایش کنید و مالک حساب توسعه‌دهنده آن را از طریق حساب خودش ارسال کند.
