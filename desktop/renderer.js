@@ -154,7 +154,7 @@ function activateTab(id) {
   view = tab.webview;
   for (const item of tabs) item.webview.style.display = item.id === id ? "flex" : "none";
   home.hidden = !!(tab.url && tab.url !== "about:blank");
-  if (home.hidden) browserHost.style.display = "block";
+  if (home.hidden) browserHost.style.display = "flex";
   else browserHost.style.display = "none";
   address.value = tab.url && tab.url !== "about:blank" ? tab.url : "";
   securityStatus.textContent = tab.url && tab.url.startsWith("https:") ? t("https") : t("secureNote");
