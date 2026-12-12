@@ -42,3 +42,11 @@
 #downloads-panel progress{accent-color:#2788e8;height:9px}
 #downloads-panel li{align-items:center}
 #downloads-panel li strong{overflow-wrap:anywhere;max-width:290px}
+
+.account-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.account-actions button,#account-panel button{border:1px solid #294366;background:#13243d;color:#dceaff;border-radius:9px;padding:9px 12px;cursor:pointer}
+.account-identity{color:#dceaff;overflow-wrap:anywhere;line-height:1.8}
+#account-status{min-height:1.5em;color:#9eb2ce}
+#account-status[data-state="error"]{color:#ff9b9b}
+#account-status[data-state="ok"]{color:#9fe0b0}
+#account-panel>small{display:block;text-align:end;color:#8da7c7;margin-top:8px}
