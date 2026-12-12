@@ -7,7 +7,8 @@ const { spawn } = require("node:child_process");
 const readline = require("node:readline");
 const { inspectUrl } = require("./link-guard");
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;\nconst configuredSessions = new WeakSet();
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, coreProcess;
+const configuredSessions = new WeakSet();
 let coreSequence = 0;
 const corePending = new Map();
 const installedExtensions = new Map();
