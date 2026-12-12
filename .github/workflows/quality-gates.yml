@@ -16,6 +16,7 @@ on:
       - "android/**"
       - "internal/**"
       - "services/**"
+      - "cloudflare/**"
       - "go.mod"
       - ".github/workflows/quality-gates.yml"
 
@@ -31,7 +32,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl --fail --silent --show-error \
+          curl --fail --location --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" \
@@ -78,7 +79,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          curl --fail --silent --show-error \
+          curl --fail --location --silent --show-error \
             -H "Authorization: Bearer $GH_TOKEN" \
             -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" \
