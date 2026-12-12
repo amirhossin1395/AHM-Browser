@@ -1,10 +1,13 @@
 package com.ahm.browser
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.app.PictureInPictureParams
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.util.Rational
 import android.view.Gravity
 import android.view.inputmethod.EditorInfo
 import android.webkit.CookieManager
@@ -20,6 +23,7 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.ScrollView
 import android.widget.Toast
 import android.webkit.WebResourceResponse
 import java.io.ByteArrayInputStream
@@ -74,6 +78,15 @@ class BrowserActivity : Activity() {
         toolbar.addView(go, LinearLayout.LayoutParams(dp(56), dp(48)))
         root.addView(toolbar)
 
+        val tools = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+        }
+        tools.addView(button("خواندن") { openReaderMode() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tools.addView(button("ترجمه") { translateCurrentPage() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        tools.addView(button("تصویر در تصویر") { enterVideoPip() }, LinearLayout.LayoutParams(0, dp(42), 1f))
+        root.addView(tools)
+
         security = TextView(this).apply {
             text = "AHM Browser 1.0.0"
             textSize = 11f
@@ -89,6 +102,67 @@ class BrowserActivity : Activity() {
         ))
         setContentView(root)
         browser.loadUrl(HOME_URL)
+    }
+
+    private fun openReaderMode() {
+        val script = """
+            (() => {
+              const candidates = [...document.querySelectorAll("article,main,[role='main']")];
+              const root = candidates.sort((a,b) => (b.innerText || "").length - (a.innerText || "").length)[0] || document.body;
+              return { title: document.title || "حالت مطالعه", text: (root?.innerText || "").slice(0, 100000) };
+            })()
+        """.trimIndent()
+        browser.evaluateJavascript(script) { raw ->
+            try {
+                val data = org.json.JSONObject(raw ?: "{}")
+                val title = data.optString("title", "حالت مطالعه")
+                val text = data.optString("text", "")
+                if (text.isBlank()) {
+                    Toast.makeText(this, "متنی برای نمایش پیدا نشد.", Toast.LENGTH_SHORT).show()
+                    return@evaluateJavascript
+                }
+                val content = TextView(this).apply {
+                    this.text = text
+                    textSize = 17f
+                    setTextColor(Color.rgb(28, 38, 54))
+                    setPadding(dp(18), dp(14), dp(18), dp(14))
+                }
+                val scroll = ScrollView(this).apply { addView(content) }
+                AlertDialog.Builder(this)
+                    .setTitle(title)
+                    .setView(scroll)
+                    .setPositiveButton("بستن", null)
+                    .show()
+            } catch (_: Exception) {
+                Toast.makeText(this, "حالت مطالعه برای این صفحه در دسترس نیست.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun translateCurrentPage() {
+        val current = browser.url ?: return
+        if (!current.startsWith("https://")) return
+        val translated = "https://translate.google.com/translate?sl=auto&tl=fa&u=" + Uri.encode(current)
+        browser.loadUrl(translated)
+    }
+
+    private fun enterVideoPip() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            Toast.makeText(this, "تصویر در تصویر به Android 8 یا جدیدتر نیاز دارد.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        browser.evaluateJavascript(
+            "(() => { const videos=[...document.querySelectorAll('video')]; return videos.some(v => !v.paused && v.readyState >= 2 && v.videoWidth > 0); })()"
+        ) { result ->
+            if (result == "true") {
+                val params = PictureInPictureParams.Builder()
+                    .setAspectRatio(Rational(16, 9))
+                    .build()
+                enterPictureInPictureMode(params)
+            } else {
+                Toast.makeText(this, "ابتدا یک ویدیوی قابل‌پخش را اجرا کن.", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     private fun configureWebView() {
