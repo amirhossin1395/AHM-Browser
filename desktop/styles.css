@@ -12,3 +12,9 @@
 .command-result small{color:#8fa9c8}
 .command-result.selected,.command-result:hover{background:#183253;border-color:#345d8b}
 .command-results p{padding:10px;color:#a8bdd9}
+
+.find-bar{position:fixed;z-index:900;top:76px;right:18px;display:flex;align-items:center;gap:6px;padding:9px;background:#0d192b;border:1px solid #416b9d;border-radius:12px;box-shadow:0 12px 40px #0009}
+.find-bar[hidden]{display:none}
+.find-bar input{width:min(300px,42vw);border:1px solid #345477;background:#081321;color:#f5f8ff;border-radius:8px;padding:9px 11px;font:inherit}
+.find-bar small{min-width:55px;text-align:center;color:#a8bdd9}
+.find-bar button{padding:7px 10px;background:#13243d;border:1px solid #294366;color:#dceaff;border-radius:8px}
