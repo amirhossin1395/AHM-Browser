@@ -492,3 +492,44 @@ vaultForm.addEventListener("submit", async event => {
     vaultStatus.textContent = error.message;
   }
 });
+
+const shieldPanel = document.getElementById("shield-panel");
+const shieldEnabled = document.getElementById("shield-enabled");
+const shieldStatus = document.getElementById("shield-status");
+const shieldUpdateButton = document.getElementById("update-shield");
+
+async function refreshShield() {
+  const state = await window.ahmBrowser.shield.status();
+  shieldEnabled.checked = state.enabled;
+  const updated = state.updatedAt ? new Date(state.updatedAt).toLocaleString() : "فهرست داخلی";
+  shieldStatus.textContent = (state.enabled ? "فعال" : "غیرفعال") +
+    " • " + state.domainCount + " دامنه • " + state.source + " • " + updated;
+}
+
+document.getElementById("shield-button").addEventListener("click", async () => {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = true;
+  shieldPanel.hidden = !shieldPanel.hidden;
+  if (!shieldPanel.hidden) {
+    try { await refreshShield(); }
+    catch (error) { shieldStatus.textContent = error.message; }
+  }
+});
+document.getElementById("close-shield").addEventListener("click", () => { shieldPanel.hidden = true; });
+shieldEnabled.addEventListener("change", async () => {
+  shieldEnabled.disabled = true;
+  try { await window.ahmBrowser.shield.setEnabled(shieldEnabled.checked); await refreshShield(); }
+  catch (error) { shieldStatus.textContent = error.message; shieldEnabled.checked = !shieldEnabled.checked; }
+  finally { shieldEnabled.disabled = false; }
+});
+shieldUpdateButton.addEventListener("click", async () => {
+  shieldUpdateButton.disabled = true;
+  shieldStatus.textContent = "در حال دریافت و بررسی فهرست EasyPrivacy...";
+  try {
+    const state = await window.ahmBrowser.shield.update();
+    await refreshShield();
+    shieldStatus.textContent += " • فهرست با موفقیت به‌روزرسانی شد.";
+  } catch (error) { shieldStatus.textContent = "به‌روزرسانی انجام نشد: " + error.message; }
+  finally { shieldUpdateButton.disabled = false; }
+});
