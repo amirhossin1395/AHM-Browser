@@ -19,7 +19,7 @@
     </select>
     <button id="extensions-button" type="button" data-i18n="extensions">افزونه‌ها</button>
     <button id="bookmarks-button" type="button" data-i18n="bookmarks">نشانک‌ها</button>
-    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="shield-button" type="button">AHM Shield</button><button id="reader-button" type="button">حالت مطالعه</button><button id="translate-button" type="button">ترجمه</button><button id="pip-button" type="button">تصویر در تصویر</button><button id="downloads-button" type="button">دریافت‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
+    <button id="history-button" type="button" data-i18n="history">تاریخچه</button><button id="vault-button" type="button">AHM Vault</button><button id="account-button" type="button">حساب AHM</button><button id="shield-button" type="button">AHM Shield</button><button id="reader-button" type="button">حالت مطالعه</button><button id="translate-button" type="button">ترجمه</button><button id="pip-button" type="button">تصویر در تصویر</button><button id="downloads-button" type="button">دریافت‌ها</button><button id="new-tab" aria-label="New tab" data-i18n-title="newTab">＋</button>
   </header>
   <div class="securitybar"><span id="security-status" data-state="unknown">AHM Browser 1.0.0</span></div>
   <section class="tab-management"><div class="profile-controls"><label for="profile-select">پروفایل</label><select id="profile-select" aria-label="پروفایل"></select><button id="new-profile" type="button">پروفایل جدید</button><button id="new-tab-group" type="button">گروه جدید</button><select id="tab-group-select" aria-label="گروه تب‌ها"><option value="default">بدون گروه</option></select></div><nav id="tabstrip" class="tabstrip" aria-label="تب‌ها"></nav></section>
@@ -49,6 +49,43 @@
     </form>
     <ul id="vault-list"></ul>
     <p id="vault-status" role="status" aria-live="polite"></p>
+  </section>
+  <section id="account-panel" class="extensions-panel" hidden>
+    <div class="extensions-heading"><h2>حساب AHM</h2><button id="close-account" type="button">بستن</button></div>
+    <div id="account-signed-out">
+      <p>با حساب AHM، تنظیمات و همگام‌سازی دستگاه‌ها را مدیریت کن.</p>
+      <form id="account-form" class="vault-form">
+        <label for="account-username">نام کاربری</label>
+        <input id="account-username" type="text" autocomplete="username" minlength="3" maxlength="32" required>
+        <label for="account-password">گذرواژه</label>
+        <input id="account-password" type="password" autocomplete="current-password" minlength="12" maxlength="1024" required>
+        <div class="account-actions">
+          <button id="account-login" type="button">ورود</button>
+          <button id="account-register" type="button">ساخت حساب</button>
+        </div>
+      </form>
+      <button id="account-github-login" type="button">ورود با GitHub</button>
+    </div>
+    <div id="account-signed-in" hidden>
+      <p id="account-identity" class="account-identity"></p>
+      <button id="account-github-link" type="button">پیوند حساب GitHub</button>
+      <form id="account-password-change" class="vault-form">
+        <label for="account-current-password">گذرواژهٔ فعلی</label>
+        <input id="account-current-password" type="password" autocomplete="current-password" required>
+        <label for="account-new-password">گذرواژهٔ جدید</label>
+        <input id="account-new-password" type="password" autocomplete="new-password" minlength="12" maxlength="1024" required>
+        <button type="submit">تغییر گذرواژه</button>
+      </form>
+      <label for="account-delete-confirm">برای حذف حساب، نام کاربری خود را وارد کن</label>
+      <input id="account-delete-confirm" type="text" autocomplete="off" maxlength="32">
+      <button id="account-delete" type="button">حذف حساب و داده‌های ابری</button>
+      <div class="account-actions">
+        <button id="account-logout-all" type="button">خروج از همهٔ دستگاه‌ها</button>
+        <button id="account-logout" type="button">خروج</button>
+      </div>
+    </div>
+    <p id="account-status" role="status" aria-live="polite"></p>
+    <small>© 2026 AHM</small>
   </section>
   <section id="reader-panel" class="extensions-panel reader-panel" hidden>
     <div class="extensions-heading"><h2 id="reader-title">حالت مطالعه</h2><div class="reader-actions"><button id="reader-font-down" type="button" aria-label="کوچک‌کردن متن">A−</button><button id="reader-font-up" type="button" aria-label="بزرگ‌کردن متن">A+</button><button id="close-reader" type="button">بستن</button></div></div>
