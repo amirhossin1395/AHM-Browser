@@ -11,7 +11,7 @@ The Android project currently contains a Kotlin Activity using Android System We
 ## Store-readiness gates
 
 ### Product and policy
-- Publish a public privacy policy that accurately lists network requests, account data, sync categories, retention, deletion and third-party services.
+- Publish a public privacy policy that accurately lists network requests, account data, sync categories, retention, deletion and third-party services. The current Persian draft is `docs/PRIVACY_POLICY_FA.md` and must be reviewed against the final released build before publication.
 - Provide terms of use, support contact and a clear app description in Persian.
 - Declare the app's age/content rating accurately.
 - Explain every permission and remove permissions that are not essential.
