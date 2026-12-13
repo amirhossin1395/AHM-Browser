@@ -8,12 +8,15 @@ const readline = require("node:readline");
 const { inspectUrl } = require("./link-guard");
 const { DEFAULT_TRACKERS, EASYPRIVACY_URL, parseTrackerList, shouldBlockRequest } = require("./tracker-shield");
 const { deriveVaultKey, encryptVaultPayload, decryptVaultPayload } = require("./vault-crypto");
+const { normalizeDownloadHistory, upsertDownloadHistory } = require("./download-history");
 
 const API_ORIGIN = "https://ahm-browser-api.ahmterra.workers.dev";
 const ACCOUNT_SESSION_COOKIE = "ahm_session";
 
-let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, accountSessionPath, coreProcess;
+let mainWindow, browserSession, extensionRoot, extensionRegistryPath, vaultPath, shieldPath, accountSessionPath, downloadHistoryPath, coreProcess;
 let vaultKey = null, vaultSalt = null, accountSessionToken = null;
+let downloadHistory = [];
+let downloadHistoryWrite = Promise.resolve();
 let shieldState = { enabled: true, domains: new Set(DEFAULT_TRACKERS), source: "built-in", updatedAt: null };
 const configuredSessions = new WeakSet();
 let coreSequence = 0;
@@ -47,13 +50,17 @@ function configureSessionSecurity(targetSession) {
     const filename = path.basename(item.getFilename() || "download")
       .replace(/[<>:"|?*\x00-\x1F]/g, "_").replaceAll("\\", "_").slice(0, 160) || "download";
     const notify = (state, extra = {}) => {
-      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
-      mainWindow.webContents.send("ahm:download:update", {
+      const record = {
         id, filename, state,
         receivedBytes: item.getReceivedBytes(),
         totalBytes: item.getTotalBytes(),
-        ...extra
-      });
+        savePath: extra.savePath || item.getSavePath() || "",
+        updatedAt: new Date().toISOString()
+      };
+      downloadHistory = upsertDownloadHistory(downloadHistory, record, 100);
+      void persistDownloadHistory();
+      if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
+      mainWindow.webContents.send("ahm:download:update", record);
     };
     item.pause();
     notify("awaiting-destination");
@@ -72,6 +79,51 @@ function configureSessionSecurity(targetSession) {
       notify("progress", { savePath: filePath });
       item.resume();
     }).catch(() => item.cancel());
+  });
+}
+
+async function loadDownloadHistory() {
+  try {
+    const raw = JSON.parse(await fs.readFile(downloadHistoryPath, "utf8"));
+    downloadHistory = normalizeDownloadHistory(raw, 100).map(record => {
+      if (record.state === "progress" || record.state === "awaiting-destination") {
+        return { ...record, state: "interrupted", updatedAt: new Date().toISOString() };
+      }
+      return record;
+    });
+    await persistDownloadHistory();
+  } catch (error) {
+    if (error.code !== "ENOENT") {
+      console.warn("AHM download history could not be loaded.");
+      downloadHistory = [];
+    }
+  }
+}
+
+function persistDownloadHistory() {
+  const snapshot = JSON.stringify(normalizeDownloadHistory(downloadHistory, 100), null, 2);
+  downloadHistoryWrite = downloadHistoryWrite.then(async () => {
+    await fs.mkdir(path.dirname(downloadHistoryPath), { recursive: true });
+    const temporaryPath = downloadHistoryPath + ".tmp";
+    await fs.writeFile(temporaryPath, snapshot, { encoding: "utf8", mode: 0o600 });
+    await fs.rename(temporaryPath, downloadHistoryPath);
+  });
+  return downloadHistoryWrite.catch(error => {
+    console.warn("AHM download history could not be saved.");
+    throw error;
+  });
+}
+
+function registerDownloadIpc() {
+  ipcMain.handle("ahm:downloads:list", event => {
+    assertTrustedUi(event);
+    return normalizeDownloadHistory(downloadHistory, 100);
+  });
+  ipcMain.handle("ahm:downloads:clear", async event => {
+    assertTrustedUi(event);
+    downloadHistory = [];
+    await persistDownloadHistory();
+    return [];
   });
 }
 
@@ -749,11 +801,13 @@ app.whenReady().then(async () => {
   vaultPath = path.join(app.getPath("userData"), "vault.enc");
   shieldPath = path.join(app.getPath("userData"), "shield.json");
   accountSessionPath = path.join(app.getPath("userData"), "account-session.enc");
+  downloadHistoryPath = path.join(app.getPath("userData"), "downloads-history.json");
+  await loadDownloadHistory();
   await loadAccountSession();
   await loadShieldState();
   configureSecurity();
   try { await startGoCore(); } catch (error) { console.warn("AHM Go Core could not start:", error.message); }
-  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); registerShieldIpc(); registerAccountIpc(); await restoreExtensions(); createWindow();
+  registerExtensionIpc(); registerVaultIpc(); registerLinkGuardIpc(); registerShieldIpc(); registerAccountIpc(); registerDownloadIpc(); await restoreExtensions(); createWindow();
   app.on("activate", () => { if (BrowserWindow.getAllWindows().length === 0) createWindow(); });
 });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });
