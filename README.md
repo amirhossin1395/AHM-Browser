@@ -112,3 +112,5 @@ This is a development roadmap, not a claim that these features are already avail
 - [Security and vulnerability reporting](SECURITY.md)
 - [Report a problem or request a feature](https://github.com/amirhossin1395/AHM-Browser/issues)
 - [View automated builds](https://github.com/amirhossin1395/AHM-Browser/actions)
+---
+Development of AHM Browser is currently on hold. I'm no longer actively working on this project. If you're interested in collaborating or taking over development, feel free to contact me via email at amirhosseinhajimoradkhani@gmail.com.
