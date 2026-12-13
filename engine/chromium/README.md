@@ -1,40 +1,43 @@
 # AHM Chromium Engine bootstrap
 
-This directory defines the reproducible source checkout and first native build of the AHM Chromium engine.
+This directory contains the pinned Chromium checkout scripts and the current development-only bootstrap targets.
 
-## What this milestone delivers
+## Exact scope of the current targets
 
-- An exact upstream Chromium source revision, not a floating main branch.
-- A depot_tools-based checkout that also syncs Chromium's DEPS dependencies.
-- Native Chromium Content Shell builds for Linux, Windows and Android ARM64.
-- No dependency on the Android System WebView for the Android engine artifact.
+| Platform | Current output | What it proves | What it does not prove |
+|---|---|---|---|
+| Linux | `ahm_chromium_bootstrap` | GN/Ninja can attempt the AHM overlay target against the pinned source | It is not a standalone AHM browser; the target is test-only and still depends on Content Shell |
+| Windows | `ahm_chromium_bootstrap.exe` | Same transitional bootstrap target on Windows | It is not a production browser or a completed native UI |
+| Android ARM64 | `ContentShell.apk` | Upstream Chromium Content Shell can be used as an Android smoke-test target | It is not an AHM APK, has no AHM Android embedder/JNI integration, and is not the Android product |
 
-**Important:** Content Shell is Chromium's minimal test embedder. It proves that AHM can build and run Chromium's Blink/V8/network stack on a platform, but it is not yet the finished AHM browser UI or a custom production embedder. The next milestone is replacing Content Shell with the AHM C++ browser embedder and connecting tabs, profiles, downloads, permissions and the existing UI.
+**Do not publish or describe any of these outputs as a finished AHM Browser release.** The Android script explicitly builds upstream `content_shell_apk`; the AHM Android embedder target does not exist yet.
 
 ## Pinned upstream source
 
-The revision is stored in CHROMIUM_REVISION. It is pinned to the upstream Chromium commit:
+The revision is stored in `CHROMIUM_REVISION`:
 
+```
 fb832d5a090e4307aac549755fa9f870733fadab
+```
 
 Upstream: https://chromium.googlesource.com/chromium/src/
 
-Do not update this pin casually. Chromium revisions, DEPS and build tooling must move together. Every update requires a source sync, all target builds, browser tests and security review. The Chromium project uses depot_tools, GN and Ninja/Siso; do not use a shallow git clone of the Chromium source tree.
+Do not update this pin casually. Chromium revisions, DEPS and build tooling must move together. Every update requires a source sync, all target builds, browser tests and security review. Chromium uses depot_tools, GN and Ninja/Siso; do not use a shallow clone of the Chromium source tree.
 
 ## Workspace
 
 By default, the source checkout is stored outside this repository:
-- Linux: ~/.cache/ahm-chromium
-- Windows: %LOCALAPPDATA%\AHM\chromium
+- Linux: `~/.cache/ahm-chromium`
+- Windows: `%LOCALAPPDATA%\AHM\chromium`
 
-Override with AHM_CHROMIUM_WORKDIR. The source tree is very large and must not be committed to AHM-Browser.
+Override with `AHM_CHROMIUM_WORKDIR`. The source tree is very large and must not be committed to AHM-Browser.
 
 ## Requirements
 
 A full Chromium build is resource-intensive. Expect tens of gigabytes of free disk space, substantial RAM, and a long initial build. GitHub-hosted free runners are not a suitable place to compile every Chromium target from scratch. Use a dedicated Linux/Windows build machine or a properly sized self-hosted runner.
 
-- Linux: follow Chromium's official Linux build prerequisites and install build dependencies before running the build script.
-- Windows: Visual Studio 2022 with the C++ desktop workload and Windows SDK, plus Chromium's Windows build prerequisites.
+- Linux: follow Chromium's official Linux build prerequisites.
+- Windows: Visual Studio 2022 with the C++ desktop workload and Windows SDK, plus Chromium's Windows prerequisites.
 - Android: Linux host, Android SDK/NDK components installed through Chromium's own setup, and ARM64 target support.
 
 Official guides:
@@ -51,7 +54,7 @@ bash engine/chromium/sync.sh
 bash engine/chromium/build-linux.sh
 ```
 
-Android (on Linux):
+Android smoke test (Linux host):
 
 ```bash
 bash engine/chromium/build-android.sh
@@ -63,18 +66,28 @@ Windows (PowerShell):
 .\engine\chromium\build-windows.ps1
 ```
 
-Build outputs:
-- Linux: out/AHM-Linux/content_shell
-- Windows: out/AHM-Windows/content_shell.exe
-- Android: out/AHM-Android/apks/ContentShell.apk
+Expected outputs:
+- Linux: `out/AHM-Linux/ahm_chromium_bootstrap`
+- Windows: `out/AHM-Windows/ahm_chromium_bootstrap.exe`
+- Android smoke test only: `out/AHM-Android/apks/ContentShell.apk`
 
-The scripts intentionally stop on errors and verify that the checked-out Chromium HEAD matches the pinned revision.
+The scripts verify that the checked-out Chromium HEAD matches the pinned revision. The Linux and Windows bootstrap target remains `testonly = true` and uses Content Shell; it has not yet been validated by a full Chromium build in CI.
+
+## What remains before a product embedder exists
+
+1. Replace `ShellMainDelegate` with AHM-owned `content::ContentMainDelegate` implementation and create AHM-owned browser, renderer, GPU and utility clients where required.
+2. Implement the browser startup lifecycle and `BrowserMainParts` integration for the pinned Chromium revision.
+3. Define real GN targets without `content/shell` dependencies and remove the temporary `testonly` status only after those targets are independently buildable.
+4. Implement native window/view hosting, WebContents ownership, profile/BrowserContext and StoragePartition lifecycle.
+5. Implement permission, download, SSL state, zoom, find and external-protocol delegates.
+6. Implement Android Java/Kotlin lifecycle, JNI, native library loading and process model. Only then replace System WebView in the Android app.
+7. Run real GN/Ninja builds and browser/runtime tests on Linux, Windows and Android ARM64.
 
 ## Security and release policy
 
 - Never ship a build with Chromium sandbox disabled.
 - Never ignore TLS certificate errors.
 - Keep the Chromium revision and all DEPS dependencies pinned.
-- Track upstream security fixes and roll the pin promptly after validation.
+- Track upstream security fixes and roll the pin only after validation.
 - Generate SBOMs and publish checksums plus signed release manifests before public distribution.
-- Content Shell is a development proof, not a stable consumer browser. Do not label its APK/EXE as a production AHM Browser release.
+- Content Shell and the current bootstrap are development proofs, not stable consumer browser releases.
