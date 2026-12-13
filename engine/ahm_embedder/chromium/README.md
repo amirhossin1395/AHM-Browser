@@ -1,17 +1,23 @@
-# AHM Chromium native bootstrap
+# AHM Chromium native embedder
 
-این هدف اولین executable بومی AHM بر پایهٔ Chromium Content است.
+این بخش پیاده‌سازی بومی AHM روی Chromium Content است. وضعیت فعلی را با دقت از محصول نهایی جدا نگه می‌داریم.
 
-## وضعیت دقیق
+## پیاده‌سازی‌های ثبت‌شده
 
 - `ahm_chromium_bootstrap` از `ContentMain` واقعی Chromium استفاده می‌کند.
-- `AHMContentMainDelegate` هنوز از `ShellMainDelegate` ارث می‌برد و `AHMContentBrowserClient` را می‌سازد.
-- `AHMContentBrowserClient` هنوز BrowserClient نمونهٔ Content Shell را گسترش می‌دهد.
-- کلاس `WebContentsTabs` برای مالکیت مستقل یک `content::WebContents` به‌ازای هر شناسهٔ تب اضافه شده است.
-- هر WebContents هنگام ساخت به یک `content::BrowserContext` داده‌شده متصل می‌شود. این کلاس خودش BrowserContext یا پروفایل اختصاصی ایجاد نمی‌کند.
-- کد WebContents هنوز در برابر revision قفل‌شدهٔ Chromium کامپایل و اجرا نشده است؛ بنابراین این بخش «کد اضافه‌شده، تأییدنشده» محسوب می‌شود.
-- چرخهٔ عمر پنجره و BrowserContext اجرایی هنوز از Content Shell می‌آید؛ این کد هنوز Embedder مستقل محصول نیست.
-- این target با `testonly = true` ساخته می‌شود و برای انتشار محصول نیست.
+- `AHMContentMainDelegate` و `AHMContentBrowserClient` فعلی هنوز از Content Shell ارث می‌برند.
+- `WebContentsTabs` یک `content::WebContents` مستقل برای هر تب ایجاد می‌کند، تب‌ها را به شناسهٔ پروفایل نسبت می‌دهد، ناوبری HTTP(S) را انجام می‌دهد و تب‌های یک پروفایل را می‌بندد.
+- `AHMProfileContext` قرارداد پایهٔ `content::BrowserContext` را پیاده می‌کند: پروفایل دائمی از مسیر مستقل استفاده می‌کند و حالت خصوصی از مسیر موقت یکتا بهره می‌برد.
+- سرویس‌های اختیاری مجوز، اعلان، دانلود، Guest و sync هنوز delegate اختصاصی ندارند و در حال حاضر nullptr برمی‌گردانند؛ قابلیت‌های وابسته به آن‌ها فعال نیستند.
+- `ProfileManager` مالک BrowserContextهاست، از استفادهٔ هم‌زمان چند پروفایل دائمی از یک مسیر جلوگیری می‌کند، تب‌ها را به پروفایل وصل می‌کند و پیش از تخریب context، تب‌ها و StoragePartitionها را می‌بندد.
+- کلاس‌های جدید هنوز به revision قفل‌شدهٔ Chromium کامپایل و اجرا نشده‌اند؛ بنابراین وضعیت آن‌ها «کد اضافه‌شده، تأییدنشده» است.
+
+## مرزهای فعلی
+
+- `ProfileManager` یک factory می‌گیرد؛ ساخت و ثبت آن هنوز از `BrowserMainParts` اختصاصی فراخوانی نمی‌شود.
+- پنجرهٔ بومی، View embedding و اتصال کنترل‌های رابط AHM به WebContents هنوز پیاده‌سازی نشده است.
+- `AHMContentMainDelegate` و چرخهٔ عمر اصلی هنوز از Content Shell می‌آیند.
+- هدف GN همچنان `testonly = true` است و برای انتشار محصول نیست.
 - هیچ‌کدام از تنظیمات build، sandbox را خاموش نمی‌کنند یا بررسی TLS را دور نمی‌زنند.
 
 ## Build
@@ -33,8 +39,9 @@ Windows (PowerShell، خود اسکریپت دریافت و sync را انجام
 
 ## کارهای باقی‌مانده
 
-1. پیاده‌سازی BrowserContext و ProfileManager اختصاصی AHM، با ذخیره‌سازی مجزا و ترتیب صحیح shutdown.
-2. جایگزینی ShellMainDelegate و چرخهٔ عمر Content Shell با BrowserMainParts و BrowserClient مستقل.
+1. ساخت BrowserMainParts و ContentBrowserClient مستقل AHM و ایجاد ProfileManager از چرخهٔ عمر واقعی مرورگر.
+2. تست ساخت و runtime روی revision قفل‌شده؛ تست جداسازی cookie/cache/storage بین پروفایل‌ها و پاک‌سازی کامل private profile.
 3. اتصال WebContents به پنجره و سطح نمایش بومی.
-4. اتصال ناوبری، رویدادهای بارگذاری و وضعیت تب به رابط AHM.
-5. افزودن تست‌های runtime برای جداسازی پروفایل، کوکی، cache، shutdown، sandbox و Site Isolation.
+4. اتصال تب‌ها، نوار نشانی، دکمه‌های عقب/جلو/بارگذاری و رویدادهای ناوبری به رابط AHM.
+5. delegateهای واقعی permission، download، SSL state، zoom و سایر سرویس‌های موردنیاز.
+6. افزودن آزمون sandbox، Site Isolation، GPU و shutdown روی هر پلتفرم.
