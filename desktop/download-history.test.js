@@ -23,7 +23,7 @@ test("sanitizes records and stores only approved local metadata", () => {
     receivedBytes: -5
   }));
   assert.equal(clean.receivedBytes, 0);
-  assert.equal(clean.filename, "__private_report_.pdf");
+  assert.equal(clean.filename, "_private_report_.pdf");
   assert.equal("sourceUrl" in clean, false);
   assert.equal("headers" in clean, false);
 });
