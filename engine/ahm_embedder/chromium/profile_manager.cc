@@ -28,6 +28,14 @@ bool ProfileManager::CreateProfile(ProfileId id,
     return false;
   }
 
+  if (!off_the_record) {
+    for (const auto& entry : profiles_) {
+      if (!entry.second.off_the_record && entry.second.data_path == data_path) {
+        return false;
+      }
+    }
+  }
+
   std::unique_ptr<content::BrowserContext> context =
       factory_(data_path, off_the_record);
   if (!context || context->GetPath().empty() ||
