@@ -1,5 +1,5 @@
 // Copyright 2026 AHM
-// Per-tab WebContents ownership for the AHM Chromium embedder.
+// Per-profile, per-tab WebContents ownership for the AHM Chromium embedder.
 
 #ifndef AHM_EMBEDDER_CHROMIUM_WEB_CONTENTS_TABS_H_
 #define AHM_EMBEDDER_CHROMIUM_WEB_CONTENTS_TABS_H_
@@ -8,8 +8,11 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <string>
 
 #include "content/public/browser/web_contents.h"
+
+class GURL;
 
 namespace content {
 class BrowserContext;
@@ -18,9 +21,10 @@ class BrowserContext;
 namespace ahm {
 
 using TabId = std::uint64_t;
+using ProfileId = std::string;
 
-// Owns one independent WebContents per tab. The BrowserContext is supplied by
-// the embedder's profile layer and MUST outlive this manager and all its tabs.
+// Owns one independent WebContents per tab. BrowserContext instances are
+// owned by ProfileManager and must outlive every WebContents created from them.
 class WebContentsTabs final {
  public:
   WebContentsTabs();
@@ -28,21 +32,32 @@ class WebContentsTabs final {
   WebContentsTabs& operator=(const WebContentsTabs&) = delete;
   ~WebContentsTabs();
 
-  // Creates an empty tab bound to |browser_context|. Returns 0 on invalid
-  // input or creation failure. Each call creates a distinct WebContents.
-  TabId CreateTab(content::BrowserContext* browser_context);
+  // Creates an empty tab for an already-registered profile.
+  // Returns 0 on invalid input or creation failure.
+  TabId CreateTab(const ProfileId& profile_id,
+                  content::BrowserContext* browser_context);
 
-  // Destroys the WebContents before returning. The associated BrowserContext
-  // must remain alive until this call has completed.
+  // Only HTTP(S) and about:blank are accepted by this low-level navigation
+  // entry point. User input must be normalized by AHM's URL policy first.
+  bool NavigateTab(TabId id, const GURL& url);
+
   bool CloseTab(TabId id);
+  std::size_t CloseTabsForProfile(const ProfileId& profile_id);
+  void CloseAll();
 
   content::WebContents* GetTab(TabId id);
   const content::WebContents* GetTab(TabId id) const;
+  const ProfileId* GetProfileId(TabId id) const;
   std::size_t tab_count() const noexcept;
 
  private:
+  struct Tab {
+    ProfileId profile_id;
+    std::unique_ptr<content::WebContents> contents;
+  };
+
   TabId next_tab_id_ = 1;
-  std::map<TabId, std::unique_ptr<content::WebContents>> tabs_;
+  std::map<TabId, Tab> tabs_;
 };
 
 }  // namespace ahm
