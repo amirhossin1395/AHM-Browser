@@ -1,12 +1,15 @@
 import("//build/config/win/console_app.gni")
 import("//build/config/win/manifest.gni")
 
-# AHM's native Chromium launch target. The process lifecycle is still a
-# transitional Content Shell bootstrap; WebContents tab ownership is AHM code.
+# AHM's native Chromium launch target. The launch lifecycle is still a
+# transitional Content Shell bootstrap. AHM owns the profile/tab orchestration
+# layer, but the profile-context factory and native window embedder are pending.
 executable("ahm_chromium_bootstrap") {
   testonly = true
   sources = [
     "main.cc",
+    "profile_manager.cc",
+    "profile_manager.h",
     "web_contents_tabs.cc",
     "web_contents_tabs.h",
   ]
@@ -17,6 +20,7 @@ executable("ahm_chromium_bootstrap") {
     "//content/shell:pak",
     "//content/public/app",
     "//content/public/browser",
+    "//ui/base",
   ]
 
   data_deps = [
