@@ -10,7 +10,7 @@
 - نسخهٔ نمایشی: `1.0.1`
 - حداقل Android: API 30
 - compileSdk و targetSdk فعلی: API 37
-- Android Gradle Plugin: 8.9.4؛ مطابق حداقل نسخهٔ اعلام‌شده در راهنمای Android 17
+- Android Gradle Plugin: 8.10.1؛ همراه Gradle 8.11.1 در workflow اعتبارسنجی
 - موتور فعلی Android: Android System WebView؛ نه native Chromium embedder مستقل AHM
 - مجوز اعلام‌شده در Manifest: INTERNET
 - خروجی انتشار و امضای نهایی: هنوز ساخته و تأیید نشده است.
