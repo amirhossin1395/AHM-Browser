@@ -117,3 +117,10 @@ jobs:
       - name: Compile Android debug variant
         working-directory: source/android
         run: gradle --no-daemon :app:assembleDebug :app:testDebugUnitTest
+      - name: Upload Android debug APK for QA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahm-browser-android-debug-qa
+          path: source/android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
