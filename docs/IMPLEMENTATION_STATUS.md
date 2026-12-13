@@ -73,9 +73,10 @@ Copyright © 2026 AHM
 ## CI و آزمون سازگاری
 
 - workflow اندروید برای کامپایل با Android SDK 37 تنظیم شده است؛ سورس را از آرشیو رسمی GitHub و با SHA دقیق head می‌گیرد تا با قالب SHA-256 مخزن سازگار باشد.
-- اجرای Android validation روی commit `120178d` در مرحلهٔ Checkout شکست خورد و اصلاً به نصب SDK یا Gradle نرسید؛ ابتدا checkout به SHA مستقیم تغییر کرد، سپس برای سازگاری با قالب SHA-256 مخزن، workflow در commit `615d905` به دریافت آرشیو رسمی GitHub تغییر یافت. نتیجهٔ اجرای جدید هنوز تأیید نشده است.
+- اجرای Android validation روی commit `120178d` در مرحلهٔ Checkout شکست خورد و اصلاً به نصب SDK یا Gradle نرسید؛ workflow سپس برای سازگاری با قالب SHA-256 مخزن به دریافت آرشیو رسمی GitHub تغییر یافت. در commit `615d905` هر چهار job کیفیت شامل Android API 37، Go، Desktop و Worker موفق شدند و اجرای موتور C++ نیز روی Linux و Windows موفق بود.
+- workflow کیفیت اکنون APK آزمایشی Debug را به‌عنوان artifact با نگهداری ۷ روزه بارگذاری می‌کند؛ این artifact فقط برای QA است و خروجی Release یا مایکت نیست.
 - اجرای قبلی هستهٔ C++ روی Linux و Windows موفق شده است.
-- در اجرای اخیر، تست‌های دسکتاپ برای اصلاح fixture تاریخچهٔ دانلود سبز شده‌اند.
+- در اجرای commit `615d905`، تست‌های دسکتاپ، Go، Worker، Android API 37 و هستهٔ C++ روی Linux و Windows سبز شدند.
 - workflow هستهٔ C++ اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
 - CI جدید مربوط به تغییرات ProfileContext و ProfileManager در حال اجرا است؛ نتیجهٔ آن هنوز تأیید نشده است.
 - کلاس‌های WebContentsTabs، AHMProfileContext و ProfileManager هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده‌اند.
