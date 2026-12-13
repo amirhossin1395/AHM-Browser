@@ -756,6 +756,21 @@ function renderDownloadRecord(data) {
   downloadsStatus.textContent = downloadRecords.size + " دریافت در این نشست ثبت شده است.";
 }
 window.ahmBrowser.downloads.onUpdate(renderDownloadRecord);
+window.ahmBrowser.downloads.list().then(records => {
+  for (const record of [...records].reverse()) renderDownloadRecord(record);
+}).catch(() => {
+  downloadsStatus.textContent = "خواندن تاریخچهٔ دریافت‌ها ناموفق بود.";
+});
+document.getElementById("clear-downloads").addEventListener("click", async () => {
+  try {
+    await window.ahmBrowser.downloads.clear();
+    downloadRecords.clear();
+    downloadsList.replaceChildren();
+    downloadsStatus.textContent = "تاریخچهٔ دریافت‌ها پاک شد.";
+  } catch (error) {
+    downloadsStatus.textContent = "پاک‌کردن تاریخچه ناموفق بود: " + error.message;
+  }
+});
 document.getElementById("downloads-button").addEventListener("click", () => {
   panel.hidden = true;
   dataPanel.hidden = true;
