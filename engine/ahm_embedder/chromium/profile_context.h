@@ -55,6 +55,11 @@ class AHMProfileContext final : public content::BrowserContext {
   base::ScopedTempDir off_the_record_directory_;
 };
 
+// Factory suitable for ProfileManager. Returns nullptr if the profile storage
+// root cannot be created.
+std::unique_ptr<content::BrowserContext> CreateAHMProfileContext(
+    const base::FilePath& profile_path, bool off_the_record);
+
 }  // namespace ahm
 
 #endif  // AHM_EMBEDDER_CHROMIUM_PROFILE_CONTEXT_H_
