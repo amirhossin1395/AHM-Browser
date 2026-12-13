@@ -36,6 +36,8 @@ contextBridge.exposeInMainWorld("ahmBrowser", {
     delete: username => ipcRenderer.invoke("ahm:account:delete", username)
   },
   downloads: {
+    list: () => ipcRenderer.invoke("ahm:downloads:list"),
+    clear: () => ipcRenderer.invoke("ahm:downloads:clear"),
     onUpdate: callback => {
       if (typeof callback !== "function") return () => {};
       const listener = (_event, data) => callback(data);
