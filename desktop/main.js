@@ -58,7 +58,9 @@ function configureSessionSecurity(targetSession) {
         updatedAt: new Date().toISOString()
       };
       downloadHistory = upsertDownloadHistory(downloadHistory, record, 100);
-      void persistDownloadHistory();
+      // Persist start, destination selection and terminal states. Frequent
+      // progress events stay in memory to avoid writing to disk every tick.
+      if (state !== "progress" || extra.savePath) void persistDownloadHistory();
       if (!mainWindow || mainWindow.isDestroyed() || mainWindow.webContents.isDestroyed()) return;
       mainWindow.webContents.send("ahm:download:update", record);
     };
