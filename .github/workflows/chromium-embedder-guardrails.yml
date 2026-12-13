@@ -1,0 +1,63 @@
+name: AHM Chromium embedder guardrails
+
+on:
+  push:
+    branches:
+      - feature/ahm-completion-foundation
+    paths:
+      - "engine/**"
+      - ".github/workflows/chromium-embedder-guardrails.yml"
+  pull_request:
+    paths:
+      - "engine/**"
+      - ".github/workflows/chromium-embedder-guardrails.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  source-guardrails:
+    name: Chromium source and script guardrails
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download exact commit source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" \
+            -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+
+      - name: Validate shell scripts
+        working-directory: source
+        run: |
+          bash -n engine/chromium/sync.sh
+          bash -n engine/chromium/install-embedder.sh
+          bash -n engine/chromium/build-linux.sh
+          bash -n engine/chromium/build-android.sh
+
+      - name: Ensure Android smoke build is not mislabeled as AHM product
+        working-directory: source
+        run: |
+          grep -q 'content_shell_apk' engine/chromium/build-android.sh
+          grep -q 'This is NOT an AHM Browser APK' engine/chromium/build-android.sh
+          grep -q 'AHM Android embedder target is not implemented yet' engine/chromium/build-android.sh
+
+      - name: Ensure desktop bootstrap remains explicitly non-production
+        working-directory: source
+        run: |
+          grep -q 'testonly = true' engine/ahm_embedder/chromium/BUILD.gn
+          grep -q 'content/shell:content_shell_app' engine/ahm_embedder/chromium/BUILD.gn
+          grep -q 'ShellMainDelegate' engine/ahm_embedder/chromium/main.cc
+
+      - name: Ensure all embedder sources are staged
+        working-directory: source
+        run: |
+          for file in main.cc profile_manager.cc profile_manager.h profile_context.cc profile_context.h web_contents_tabs.cc web_contents_tabs.h; do
+            test -s "engine/ahm_embedder/chromium/$file"
+            grep -q "\"$file\"" engine/ahm_embedder/chromium/BUILD.gn
+          done
