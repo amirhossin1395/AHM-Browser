@@ -1,18 +1,22 @@
 import("//build/config/win/console_app.gni")
 import("//build/config/win/manifest.gni")
 
-# AHM's first native Chromium launch target.
-# This intentionally reuses Content Shell's test embedder as a bootstrap.
-# It is NOT the final AHM ContentBrowserClient or production browser UI.
+# AHM's native Chromium launch target. The process lifecycle is still a
+# transitional Content Shell bootstrap; WebContents tab ownership is AHM code.
 executable("ahm_chromium_bootstrap") {
   testonly = true
-  sources = [ "main.cc" ]
+  sources = [
+    "main.cc",
+    "web_contents_tabs.cc",
+    "web_contents_tabs.h",
+  ]
 
   deps = [
     "//content/shell:content_shell_app",
     "//content/shell:content_shell_lib",
     "//content/shell:pak",
     "//content/public/app",
+    "//content/public/browser",
   ]
 
   data_deps = [
