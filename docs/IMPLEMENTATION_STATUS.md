@@ -97,3 +97,12 @@ Copyright © 2026 AHM
 - انتشار سیاست حریم خصوصی نهایی و تکمیل اطلاعات فروشگاه‌ها.
 
 تا عبور از این موارد، AHM Browser یک پروژهٔ فعال در حال توسعه است و نباید به‌عنوان مرورگر نهایی، کاملاً امن یا تأییدشدهٔ فروشگاه‌ها معرفی شود.
+
+## ممیزی تکمیلی شاخهٔ توسعه در ۱۳ دسامبر ۲۰۲۶
+
+- HEAD شاخهٔ `feature/ahm-completion-foundation` در زمان ممیزی `b9b7f08a15fb8f07ecc7b0700940bbdde2e927c18b1e0d69c3c0a630bf68e5d0` بود؛ PR شمارهٔ ۵ باز و Draft است.
+- دو workflow روی همین HEAD با موفقیت پایان یافتند: Native Engine run `49076679478` و Android/Go validation run `49076679480`. این نتیجه فقط تست‌های تعریف‌شده در workflowها را تأیید می‌کند، نه build کامل Chromium.
+- بازبینی اسکریپت `engine/chromium/build-android.sh` نشان داد که در وضعیت فعلی target عمومی `content_shell_apk` را می‌سازد و خروجی را `ContentShell.apk` می‌نامد؛ این اسکریپت AHM Android embedder یا APK محصولی را build نمی‌کند. بنابراین هر تعبیر قبلی از آن به‌عنوان APK بومی AHM نادرست است.
+- فایل `engine/ahm_embedder/chromium/BUILD.gn` فقط target دسکتاپ `ahm_chromium_bootstrap` را تعریف می‌کند، آن هم با `testonly = true` و وابستگی به Content Shell. target اختصاصی Android، JNI و lifecycle بومی Android در این overlay وجود ندارد.
+- `engine/chromium/build-linux.sh` و `build-windows.ps1` تلاش می‌کنند target آزمایشی bootstrap را بسازند؛ تا زمانی که این دو اسکریپت با checkout واقعی revision قفل‌شده اجرا و خروجی runtime تأیید نشوند، نباید از «ساخت موفق موتور مستقل» صحبت کرد.
+- گام فنی مسدودکننده: طراحی و پیاده‌سازی embedder واقعی AHM بدون ارث‌بری از Content Shell، تعریف targetهای مستقل Linux/Windows و Android، سپس افزودن CI واقعی برای sync سورس Chromium و GN/Ninja build. حفظ sandbox، TLS و Site Isolation الزامی است.
