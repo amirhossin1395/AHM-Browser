@@ -5,6 +5,8 @@
 #ifndef AHM_EMBEDDER_CHROMIUM_PROFILE_CONTEXT_H_
 #define AHM_EMBEDDER_CHROMIUM_PROFILE_CONTEXT_H_
 
+#include <memory>
+
 #include "base/files/file_path.h"
 #include "base/files/scoped_temp_dir.h"
 #include "content/public/browser/browser_context.h"
