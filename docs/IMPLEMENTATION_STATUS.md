@@ -79,6 +79,7 @@ Copyright © 2026 AHM
 - در اجرای commit `615d905`، تست‌های دسکتاپ، Go، Worker، Android API 37 و هستهٔ C++ روی Linux و Windows سبز شدند.
 - workflow هستهٔ C++ اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
 - اجرای CI روی HEAD شاخه، commit `2b10066`، در runهای `49075901208` و `49075901204` موفق شد: Worker، Android API 37 Debug compile، Go، Desktop و C++20 روی Windows/Linux همگی سبز شدند. این اجرا همچنان full Chromium checkout یا build هدف `ahm_chromium_bootstrap` را انجام نمی‌دهد؛ بنابراین موفقیت آن، تأیید embedder نیست.
+- اجرای CI روی HEAD شاخه، commit `8036e244`، موفق شد: هستهٔ C++20 روی Windows و Linux build و تست شد؛ تست staging کامل overlay گذشت؛ Go، Desktop، Worker و Android API 37 Debug compile نیز موفق شدند. اجراها: Native Engine `49076483412` و `49076486859`؛ Android/Go `49076486873`. این نتایج هنوز full Chromium checkout/build یا اجرای مرورگر embedder را ثابت نمی‌کنند.
 - کلاس‌های WebContentsTabs، AHMProfileContext و ProfileManager هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده‌اند.
 - موفقیت کامپایل API 37 سازگاری نصب و اجرای واقعی روی تمام نسخه‌های Android 11 تا 17 را ثابت نمی‌کند.
 - ماتریس آزمون runtime باید روی APIهای 30 تا 37 و چند دستگاه/اندازهٔ صفحه اجرا شود.
