@@ -42,6 +42,7 @@ jobs:
           bash -n engine/chromium/install-embedder.sh
           bash -n engine/chromium/build-linux.sh
           bash -n engine/chromium/build-android.sh
+          bash engine/chromium/test-install-embedder.sh
       - name: Configure
         run: cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
       - name: Compile
