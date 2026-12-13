@@ -8,7 +8,9 @@
 
 #include "build/build_config.h"
 #include "content/public/app/content_main.h"
+#include "content/public/browser/content_browser_client.h"
 #include "content/shell/app/shell_main_delegate.h"
+#include "content/shell/browser/shell_content_browser_client.h"
 
 #if BUILDFLAG(IS_WIN)
 #include "base/command_line.h"
@@ -18,7 +20,32 @@
 #include "sandbox/win/src/sandbox_types.h"
 #endif
 
+#include <memory>
+#include <string>
 #include <utility>
+
+namespace {
+
+class AHMContentBrowserClient final : public content::ShellContentBrowserClient {
+ public:
+  std::string GetUserAgent() override {
+    // Preserve Chromium's compatibility UA while identifying the AHM shell.
+    return content::ShellContentBrowserClient::GetUserAgent() + " AHM/0.1.0";
+  }
+};
+
+class AHMContentMainDelegate final : public content::ShellMainDelegate {
+ public:
+  content::ContentBrowserClient* CreateContentBrowserClient() override {
+    browser_client_ = std::make_unique<AHMContentBrowserClient>();
+    return browser_client_.get();
+  }
+
+ private:
+  std::unique_ptr<AHMContentBrowserClient> browser_client_;
+};
+
+}  // namespace
 
 #if BUILDFLAG(IS_WIN)
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
@@ -29,7 +56,7 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
   sandbox::SandboxInterfaceInfo sandbox_info = {nullptr};
   content::InitializeSandboxInfo(&sandbox_info);
 
-  content::ShellMainDelegate delegate;
+  AHMContentMainDelegate delegate;
   content::ContentMainParams params(&delegate);
   params.instance = instance;
   params.sandbox_info = &sandbox_info;
@@ -37,7 +64,7 @@ int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
 }
 #else
 int main(int argc, const char** argv) {
-  content::ShellMainDelegate delegate;
+  AHMContentMainDelegate delegate;
   content::ContentMainParams params(&delegate);
   params.argc = argc;
   params.argv = argv;
