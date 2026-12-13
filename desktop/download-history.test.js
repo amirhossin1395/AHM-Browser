@@ -8,7 +8,7 @@ const {
 } = require("./download-history");
 
 const record = (id, extra = {}) => ({
-  id, filename: "report.pdf", state: "completed",
+    filename: "../private\\\\report" + String.fromCharCode(0) + ".pdf",
   receivedBytes: 100, totalBytes: 100,
   savePath: "/downloads/report.pdf",
   updatedAt: "2026-12-13T00:00:00.000Z",
