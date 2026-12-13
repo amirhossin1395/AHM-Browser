@@ -111,9 +111,9 @@ function persistDownloadHistory() {
     await fs.writeFile(temporaryPath, snapshot, { encoding: "utf8", mode: 0o600 });
     await fs.rename(temporaryPath, downloadHistoryPath);
   });
-  return downloadHistoryWrite.catch(error => {
+  return downloadHistoryWrite.then(() => true).catch(() => {
     console.warn("AHM download history could not be saved.");
-    throw error;
+    return false;
   });
 }
 
@@ -125,7 +125,7 @@ function registerDownloadIpc() {
   ipcMain.handle("ahm:downloads:clear", async event => {
     assertTrustedUi(event);
     downloadHistory = [];
-    await persistDownloadHistory();
+    if (!await persistDownloadHistory()) throw new Error("ذخیرهٔ پاک‌سازی تاریخچهٔ دریافت‌ها ناموفق بود.");
     return [];
   });
 }
