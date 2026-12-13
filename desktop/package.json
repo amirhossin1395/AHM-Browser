@@ -31,6 +31,7 @@
       "link-guard.js",
       "tracker-shield.js",
       "vault-crypto.js",
+      "download-history.js",
       "styles.css",
       "assets/**/*"
     ],
