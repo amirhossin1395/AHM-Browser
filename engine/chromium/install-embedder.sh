@@ -19,5 +19,7 @@ fi
 
 rm -rf "$TARGET_OVERLAY"
 mkdir -p "$TARGET_OVERLAY"
-cp "$SOURCE_OVERLAY/BUILD.gn" "$SOURCE_OVERLAY/main.cc" "$TARGET_OVERLAY/"
+# Copy the complete embedder overlay, including every source/header listed by BUILD.gn.
+# Copying only BUILD.gn and main.cc leaves the target with missing .cc/.h files.
+cp -a "$SOURCE_OVERLAY/." "$TARGET_OVERLAY/"
 printf 'Installed AHM GN overlay at %s\n' "$TARGET_OVERLAY"
