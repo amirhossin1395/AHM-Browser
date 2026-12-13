@@ -14,6 +14,8 @@
 
 ## مرزهای فعلی
 
+- رابط دسکتاپ فعلی با Electron و Chromium داخلی Electron اجرا می‌شود؛ پنل‌ها و تب‌های آن از `webview` و session partitionهای Electron استفاده می‌کنند. این اتصال به معنی استفاده از `ahm_chromium_bootstrap` نیست.
+
 - `ProfileManager` یک factory می‌گیرد؛ ساخت و ثبت آن هنوز از `BrowserMainParts` اختصاصی فراخوانی نمی‌شود.
 - پنجرهٔ بومی، View embedding و اتصال کنترل‌های رابط AHM به WebContents هنوز پیاده‌سازی نشده است.
 - `AHMContentMainDelegate` و چرخهٔ عمر اصلی هنوز از Content Shell می‌آیند.
