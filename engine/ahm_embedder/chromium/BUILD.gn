@@ -1,0 +1,37 @@
+# AHM's first native Chromium launch target.
+# This intentionally reuses Content Shell's test embedder as a bootstrap.
+# It is NOT the final AHM ContentBrowserClient or production browser UI.
+executable("ahm_chromium_bootstrap") {
+  testonly = true
+  sources = [ "main.cc" ]
+
+  deps = [
+    "//content/shell:content_shell_app",
+    "//content/shell:content_shell_lib",
+    "//content/shell:pak",
+    "//content/public/app",
+  ]
+
+  data_deps = [
+    "//tools/v8_context_snapshot:v8_context_snapshot",
+  ]
+
+  if (is_win) {
+    deps += [
+      "//build/win:default_exe_manifest",
+      "//sandbox",
+    ]
+    if (win_console_app) {
+      defines = [ "WIN_CONSOLE_APP" ]
+    } else {
+      configs -= [ "//build/config/win:console" ]
+      configs += [ "//build/config/win:windowed" ]
+    }
+    configs += [ "//build/config/win:delayloads" ]
+    ldflags = [ "/STACK:0x800000" ]
+  }
+
+  if (is_linux && !is_component_build) {
+    configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
+  }
+}
