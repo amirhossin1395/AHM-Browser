@@ -20,9 +20,8 @@ bash engine/chromium/sync.sh
 bash engine/chromium/build-linux.sh
 ```
 
-Windows:
+Windows (PowerShell، خود اسکریپت دریافت و sync را انجام می‌دهد):
 ```powershell
-.\engine\chromium\sync.sh
 .\engine\chromium\build-windows.ps1
 ```
 
