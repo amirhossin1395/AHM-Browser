@@ -23,20 +23,22 @@ ProfileManager::~ProfileManager() {
 bool ProfileManager::CreateProfile(ProfileId id,
                                    base::FilePath data_path,
                                    bool off_the_record) {
-  if (!factory_ || id.empty() || data_path.empty() || !data_path.IsAbsolute() ||
-      profiles_.find(id) != profiles_.end()) {
+  if (!factory_ || id.empty() || profiles_.find(id) != profiles_.end() ||
+      (!off_the_record && (data_path.empty() || !data_path.IsAbsolute()))) {
     return false;
   }
 
   std::unique_ptr<content::BrowserContext> context =
       factory_(data_path, off_the_record);
-  if (!context || context->GetPath() != data_path ||
+  if (!context || context->GetPath().empty() ||
+      !context->GetPath().IsAbsolute() ||
+      (!off_the_record && context->GetPath() != data_path) ||
       context->IsOffTheRecord() != off_the_record) {
     return false;
   }
 
   Profile profile;
-  profile.data_path = std::move(data_path);
+  profile.data_path = context->GetPath();
   profile.off_the_record = off_the_record;
   profile.context = std::move(context);
   profiles_.emplace(std::move(id), std::move(profile));
