@@ -5,19 +5,33 @@
 #include <utility>
 
 #include "content/public/browser/browser_context.h"
+#include "url/gurl.h"
 
 namespace ahm {
 
-ProfileManager::ProfileManager() = default;
-ProfileManager::~ProfileManager() = default;
+ProfileManager::ProfileManager(ProfileContextFactory factory)
+    : factory_(std::move(factory)) {}
 
-bool ProfileManager::AddProfile(
-    ProfileId id,
-    base::FilePath data_path,
-    bool off_the_record,
-    std::unique_ptr<content::BrowserContext> context) {
-  if (id.empty() || !context || data_path.empty() || !data_path.IsAbsolute() ||
+ProfileManager::~ProfileManager() {
+  tabs_.CloseAll();
+  for (auto& entry : profiles_) {
+    ShutdownProfile(entry.second);
+  }
+  profiles_.clear();
+}
+
+bool ProfileManager::CreateProfile(ProfileId id,
+                                   base::FilePath data_path,
+                                   bool off_the_record) {
+  if (!factory_ || id.empty() || data_path.empty() || !data_path.IsAbsolute() ||
       profiles_.find(id) != profiles_.end()) {
+    return false;
+  }
+
+  std::unique_ptr<content::BrowserContext> context =
+      factory_(data_path, off_the_record);
+  if (!context || context->GetPath() != data_path ||
+      context->IsOffTheRecord() != off_the_record) {
     return false;
   }
 
@@ -35,12 +49,26 @@ bool ProfileManager::RemoveProfile(const ProfileId& id) {
     return false;
   }
 
-  // BrowserContext shutdown is intentionally not initiated here. The owner
-  // must first close all WebContents and then perform Chromium's required
-  // NotifyWillBeDestroyed()/ShutdownStoragePartitions() sequence on the UI
-  // thread before transferring/destroying the context.
+  tabs_.CloseTabsForProfile(id);
+  ShutdownProfile(it->second);
   profiles_.erase(it);
   return true;
+}
+
+TabId ProfileManager::CreateTab(const ProfileId& profile_id) {
+  const auto it = profiles_.find(profile_id);
+  if (it == profiles_.end() || !it->second.context) {
+    return 0;
+  }
+  return tabs_.CreateTab(profile_id, it->second.context.get());
+}
+
+bool ProfileManager::NavigateTab(TabId tab_id, const GURL& url) {
+  return tabs_.NavigateTab(tab_id, url);
+}
+
+bool ProfileManager::CloseTab(TabId tab_id) {
+  return tabs_.CloseTab(tab_id);
 }
 
 content::BrowserContext* ProfileManager::GetContext(const ProfileId& id) {
@@ -54,9 +82,16 @@ const content::BrowserContext* ProfileManager::GetContext(
   return it == profiles_.end() ? nullptr : it->second.context.get();
 }
 
-const base::FilePath* ProfileManager::GetDataPath(const ProfileId& id) const {
-  const auto it = profiles_.find(id);
-  return it == profiles_.end() ? nullptr : &it->second.data_path;
+content::WebContents* ProfileManager::GetTab(TabId id) {
+  return tabs_.GetTab(id);
+}
+
+const ProfileId* ProfileManager::GetTabProfileId(TabId id) const {
+  return tabs_.GetProfileId(id);
+}
+
+bool ProfileManager::Contains(const ProfileId& id) const {
+  return profiles_.find(id) != profiles_.end();
 }
 
 bool ProfileManager::IsOffTheRecord(const ProfileId& id) const {
@@ -64,12 +99,21 @@ bool ProfileManager::IsOffTheRecord(const ProfileId& id) const {
   return it != profiles_.end() && it->second.off_the_record;
 }
 
-bool ProfileManager::Contains(const ProfileId& id) const {
-  return profiles_.find(id) != profiles_.end();
-}
-
 std::size_t ProfileManager::profile_count() const noexcept {
   return profiles_.size();
+}
+
+std::size_t ProfileManager::tab_count() const noexcept {
+  return tabs_.tab_count();
+}
+
+void ProfileManager::ShutdownProfile(Profile& profile) {
+  if (!profile.context) {
+    return;
+  }
+  profile.context->NotifyWillBeDestroyed();
+  profile.context->ShutdownStoragePartitions();
+  profile.context.reset();
 }
 
 }  // namespace ahm
