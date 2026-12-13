@@ -12,12 +12,18 @@
 
 #if BUILDFLAG(IS_WIN)
 #include "base/command_line.h"
+#include "base/win/dark_mode_support.h"
+#include "base/win/win_util.h"
 #include "content/public/app/sandbox_helper_win.h"
 #include "sandbox/win/src/sandbox_types.h"
 #endif
 
+#include <utility>
+
 #if BUILDFLAG(IS_WIN)
 int APIENTRY wWinMain(HINSTANCE instance, HINSTANCE, wchar_t*, int) {
+  base::win::PinUser32();
+  base::win::AllowDarkModeForApp(true);
   // Chromium requires sandbox information before ContentMain starts.
   base::CommandLine::Init(0, nullptr);
   sandbox::SandboxInterfaceInfo sandbox_info = {nullptr};
