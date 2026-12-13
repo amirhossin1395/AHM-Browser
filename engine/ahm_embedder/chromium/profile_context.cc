@@ -97,4 +97,13 @@ AHMProfileContext::GetBrowsingDataRemoverDelegate() {
   return nullptr;
 }
 
+std::unique_ptr<content::BrowserContext> CreateAHMProfileContext(
+    const base::FilePath& profile_path, bool off_the_record) {
+  auto context = std::make_unique<AHMProfileContext>(profile_path, off_the_record);
+  if (!context->is_valid()) {
+    return nullptr;
+  }
+  return context;
+}
+
 }  // namespace ahm
