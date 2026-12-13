@@ -48,7 +48,8 @@ Copyright © 2026 AHM
 | اعتبارسنجی authority/host/port در سیاست URL بومی | پیاده‌سازی و تست شده؛ CI لینوکس موفق و CI ویندوز در حال بررسی است |
 | parser صفحات داخلی ahmprotocol:// | پیاده‌سازی Go و C++ و تست‌های پایه موجود |
 | ثبت handler داخلی در Chromium Content | انجام نشده |
-| Chromium Content embedder اختصاصی AHM | انجام نشده |
+| Chromium Content bootstrap بومی Linux/Windows | هدف GN و ContentMain executable اضافه شده؛ هنوز build واقعی Chromium اجرا و خروجی بررسی نشده است؛ از Content Shell delegate استفاده می‌کند | 
+| Chromium Content embedder اختصاصی AHM | انجام نشده؛ AHMContentMainDelegate و AHMContentBrowserClient اختصاصی هنوز ساخته نشده‌اند |
 | WebContents واقعی برای هر تب | انجام نشده |
 | تست sandbox، Site Isolation و GPU روی هر پلتفرم | انجام نشده |
 
@@ -68,6 +69,7 @@ Copyright © 2026 AHM
 
 - workflow اندروید اکنون برای کامپایل با Android SDK 37 تنظیم شده است.
 - اجرای CI برای commit `039c0fb` موفق بوده است: ساخت Android API 37 و JUnit، تست‌های Go، بررسی Worker و تست‌های دسکتاپ؛ workflow هستهٔ C++ نیز روی Linux و Windows موفق شده است.
+- هدف بومی Chromium با نام `ahm_chromium_bootstrap` اضافه شده، اما هنوز به دلیل نیاز به دریافت و build کامل سورس Chromium روی ماشین توسعه، build اجرایی آن تأیید نشده است.
 - تاریخچهٔ دانلود دسکتاپ به‌صورت محلی و محدود به ۱۰۰ رکورد ذخیره می‌شود؛ URL منبع دانلود یا headerها در تاریخچه نگهداری نمی‌شوند. تست‌های واحد مربوط به پاک‌سازی داده و سقف تاریخچه اضافه شده‌اند.
 - بیلد Android API 37 و تست‌های JUnit برای commit پیشین `ddded778` موفق شده‌اند؛ تغییرات جدید سیاست URL در اجرای CI مربوط به HEAD فعلی دوباره بررسی می‌شوند.
 - تست‌های اعتبارسنجی URL در C++ روی Linux موفق شده‌اند؛ اجرای MSVC روی Windows هنوز در حال بررسی است.
