@@ -44,7 +44,8 @@ bool WebContentsTabs::NavigateTab(TabId id, const GURL& url) {
   }
 
   const bool is_blank = url == GURL("about:blank");
-  if (!is_blank && !url.SchemeIsHTTPOrHTTPS()) {
+  if (!is_blank && (!url.SchemeIsHTTPOrHTTPS() || url.has_username() ||
+                    url.has_password())) {
     return false;
   }
 
