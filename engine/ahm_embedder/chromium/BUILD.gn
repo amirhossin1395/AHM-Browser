@@ -13,7 +13,7 @@ executable("ahm_chromium_bootstrap") {
   ]
 
   data_deps = [
-    "//tools/v8_context_snapshot:v8_context_snapshot",
+    "//tools/v8_context_snapshot",
   ]
 
   if (is_win) {
