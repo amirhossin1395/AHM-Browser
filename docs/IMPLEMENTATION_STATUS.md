@@ -106,3 +106,12 @@ Copyright © 2026 AHM
 - فایل `engine/ahm_embedder/chromium/BUILD.gn` فقط target دسکتاپ `ahm_chromium_bootstrap` را تعریف می‌کند، آن هم با `testonly = true` و وابستگی به Content Shell. target اختصاصی Android، JNI و lifecycle بومی Android در این overlay وجود ندارد.
 - `engine/chromium/build-linux.sh` و `build-windows.ps1` تلاش می‌کنند target آزمایشی bootstrap را بسازند؛ تا زمانی که این دو اسکریپت با checkout واقعی revision قفل‌شده اجرا و خروجی runtime تأیید نشوند، نباید از «ساخت موفق موتور مستقل» صحبت کرد.
 - گام فنی مسدودکننده: طراحی و پیاده‌سازی embedder واقعی AHM بدون ارث‌بری از Content Shell، تعریف targetهای مستقل Linux/Windows و Android، سپس افزودن CI واقعی برای sync سورس Chromium و GN/Ninja build. حفظ sandbox، TLS و Site Isolation الزامی است.
+
+
+## بازبینی CI در ۱۳ دسامبر ۲۰۲۶، commit `b0ff8d809772c5ac53dfd053f9479782649ad79639321a28939e058b8f163954`
+
+- اجرای Android/Go با شناسهٔ `49077422533` کامل شد و هر چهار job موفق بودند: Android API 37 Debug compile و unit tests، Go protocol/service tests، Desktop syntax/unit tests و Cloudflare Worker syntax.
+- اجرای Native Engine با شناسهٔ `49077422528` کامل شد و هر دو job موفق بودند: Windows MSVC build/tests و Linux C++20 build/tests.
+- اجرای guardrails با شناسهٔ `49077422484` نیز موفق بود. این بررسی، syntax اسکریپت‌ها، برچسب‌گذاری صادقانهٔ APK آزمایشی Content Shell، testonly بودن bootstrap وابسته به Content Shell و حضور فایل‌های embedder در GN را کنترل می‌کند.
+- PR شمارهٔ ۵ همچنان باز، Draft و ادغام‌نشده است.
+- این نتایج، موفقیت تست‌های تعریف‌شده در CI را تأیید می‌کنند؛ full Chromium checkout، ساخت GN/Ninja برای AHM embedder، اجرای runtime موتور مستقل، Android embedder/JNI یا APK محصولی AHM را اثبات نمی‌کنند.
