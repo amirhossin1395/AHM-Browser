@@ -8,7 +8,7 @@ function sanitizeDownloadRecord(input) {
   if (!/^[a-zA-Z0-9-]{8,80}$/.test(id)) return null;
 
   const filename = typeof input.filename === "string"
-    ? input.filename.replace(/[<>:"|?*\\x00-\\x1F]/g, "_").replaceAll("\\\\", "_").slice(0, 160)
+    ? input.filename.replace(/[<>:"|?*\x00-\x1F]/g, "_").replaceAll("\\", "_").slice(0, 160)
     : "download";
   const state = STATES.has(input.state) ? input.state : "interrupted";
   const number = value => Number.isFinite(value) && value >= 0
