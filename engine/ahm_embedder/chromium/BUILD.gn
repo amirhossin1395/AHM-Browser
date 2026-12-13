@@ -1,3 +1,6 @@
+import("//build/config/win/console_app.gni")
+import("//build/config/win/manifest.gni")
+
 # AHM's first native Chromium launch target.
 # This intentionally reuses Content Shell's test embedder as a bootstrap.
 # It is NOT the final AHM ContentBrowserClient or production browser UI.
@@ -28,10 +31,14 @@ executable("ahm_chromium_bootstrap") {
       configs += [ "//build/config/win:windowed" ]
     }
     configs += [ "//build/config/win:delayloads" ]
+    data_deps += [ "//third_party/crashpad/crashpad/handler:crashpad_handler" ]
     ldflags = [ "/STACK:0x800000" ]
   }
 
-  if (is_linux && !is_component_build) {
-    configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
+  if (is_linux) {
+    data_deps += [ "//components/crash/core/app:chrome_crashpad_handler" ]
+    if (!is_component_build) {
+      configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
+    }
   }
 }
