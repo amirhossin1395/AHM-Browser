@@ -10,6 +10,8 @@ executable("ahm_chromium_bootstrap") {
     "main.cc",
     "profile_manager.cc",
     "profile_manager.h",
+    "profile_context.cc",
+    "profile_context.h",
     "web_contents_tabs.cc",
     "web_contents_tabs.h",
   ]
