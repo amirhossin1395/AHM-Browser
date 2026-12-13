@@ -1,6 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+$RepoRoot = (Resolve-Path (Join-Path $ScriptDir "../..")).Path
 $Revision = (Get-Content (Join-Path $ScriptDir "CHROMIUM_REVISION") -Raw).Trim()
 if ($Revision -notmatch '^[0-9a-f]{40}$') {
     throw "CHROMIUM_REVISION must contain one full 40-character commit SHA."
@@ -46,14 +47,24 @@ try {
         throw "Chromium revision mismatch: expected $Revision, got $Actual"
     }
 
-    gn gen out/AHM-Windows --args="is_debug=false is_component_build=false symbol_level=1"
-    if ($LASTEXITCODE -ne 0) { throw "GN generation failed." }
-    autoninja -C out/AHM-Windows content_shell
-    if ($LASTEXITCODE -ne 0) { throw "Chromium Content Shell build failed." }
+    $OverlaySource = Join-Path $RepoRoot "engine\ahm_embedder\chromium"
+    $OverlayTarget = Join-Path $SourceDir "ahm_embedder"
+    if (-not (Test-Path (Join-Path $OverlaySource "BUILD.gn")) -or
+        -not (Test-Path (Join-Path $OverlaySource "main.cc"))) {
+        throw "AHM Chromium GN overlay is incomplete."
+    }
+    if (Test-Path $OverlayTarget) { Remove-Item -Recurse -Force $OverlayTarget }
+    Copy-Item -Recurse $OverlaySource $OverlayTarget
 
-    $Exe = Join-Path $SourceDir "out\AHM-Windows\content_shell.exe"
+    $GnArgs = 'is_debug=false is_component_build=false symbol_level=1 content_shell_product_name="AHM Browser Engine" content_shell_version="0.1.0.0"'
+    gn gen out/AHM-Windows "--args=$GnArgs"
+    if ($LASTEXITCODE -ne 0) { throw "GN generation failed." }
+    autoninja -C out/AHM-Windows ahm_embedder:ahm_chromium_bootstrap
+    if ($LASTEXITCODE -ne 0) { throw "AHM Chromium bootstrap build failed." }
+
+    $Exe = Join-Path $SourceDir "out\AHM-Windows\ahm_chromium_bootstrap.exe"
     if (-not (Test-Path $Exe)) { throw "Expected output missing: $Exe" }
-    Write-Host "Built native Chromium Content Shell: $Exe"
+    Write-Host "Built AHM Chromium bootstrap: $Exe"
 } finally {
     Pop-Location
 }

@@ -1,0 +1,92 @@
+name: AHM Android signed release build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ahm-android-signed-release
+  cancel-in-progress: false
+
+jobs:
+  signed-release:
+    name: Build and verify signed Android APK and AAB
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      AHM_RELEASE_STORE_PASSWORD: ${{ secrets.AHM_RELEASE_STORE_PASSWORD }}
+      AHM_RELEASE_KEY_ALIAS: ${{ secrets.AHM_RELEASE_KEY_ALIAS }}
+      AHM_RELEASE_KEY_PASSWORD: ${{ secrets.AHM_RELEASE_KEY_PASSWORD }}
+      AHM_RELEASE_STORE_FILE: ${{ runner.temp }}/ahm-release.jks
+    steps:
+      - name: Download exact repository revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          curl --fail --location --silent --show-error \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" \
+            -o source.tar.gz
+          mkdir source
+          tar -xzf source.tar.gz --strip-components=1 -C source
+
+      - name: Check release signing secrets
+        env:
+          AHM_RELEASE_KEYSTORE_BASE64: ${{ secrets.AHM_RELEASE_KEYSTORE_BASE64 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in AHM_RELEASE_KEYSTORE_BASE64 AHM_RELEASE_STORE_PASSWORD AHM_RELEASE_KEY_ALIAS AHM_RELEASE_KEY_PASSWORD; do
+            if [[ -z "${!name:-}" ]]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          printf '%s' "$AHM_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$AHM_RELEASE_STORE_FILE"
+          test -s "$AHM_RELEASE_STORE_FILE"
+          chmod 600 "$AHM_RELEASE_STORE_FILE"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools"
+
+      - name: Install Android SDK 37
+        run: sdkmanager --channel=3 "platforms;android-37.0" "build-tools;37.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Build signed release APK and App Bundle
+        working-directory: source/android
+        run: gradle --no-daemon :app:verifyReleaseSigning :app:assembleRelease :app:bundleRelease
+
+      - name: Verify APK signature and certificate
+        run: |
+          set -euo pipefail
+          APK="source/android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          echo "Signed APK verification passed."
+
+      - name: Upload signed release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ahm-browser-android-signed-release
+          path: |
+            source/android/app/build/outputs/apk/release/*.apk
+            source/android/app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary signing material
+        if: always()
+        run: rm -f "$AHM_RELEASE_STORE_FILE"

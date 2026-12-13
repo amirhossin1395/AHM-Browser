@@ -3,16 +3,51 @@ plugins {
     id "org.jetbrains.kotlin.android"
 }
 
+def releaseStoreFile = System.getenv("AHM_RELEASE_STORE_FILE")
+def releaseStorePassword = System.getenv("AHM_RELEASE_STORE_PASSWORD")
+def releaseKeyAlias = System.getenv("AHM_RELEASE_KEY_ALIAS")
+def releaseKeyPassword = System.getenv("AHM_RELEASE_KEY_PASSWORD")
+def hasReleaseSigning = [releaseStoreFile, releaseStorePassword, releaseKeyAlias, releaseKeyPassword]
+    .every { value -> value != null && !value.trim().isEmpty() }
+
 android {
     namespace "com.ahm.browser"
-    compileSdk 35
+    compileSdk 37
 
     defaultConfig {
         applicationId "com.ahm.browser"
-        minSdk 24
-        targetSdk 35
-        versionCode 100
-        versionName "1.0.0"
+        minSdk 30
+        targetSdk 37
+        versionCode 101
+        versionName "1.0.1"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePassword
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPassword
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+        release {
+            // Release signing is enabled only when the four AHM_RELEASE_*
+            // environment variables are present. Never commit a keystore.
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+            shrinkResources false
+        }
     }
 
     compileOptions {
@@ -21,4 +56,37 @@ android {
     }
 
     kotlinOptions { jvmTarget = "17" }
+
+    testOptions {
+        unitTests {
+            returnDefaultValues = true
+        }
+    }
+}
+
+tasks.register("verifyReleaseSigning") {
+    group = "verification"
+    description = "Fails if release signing credentials are not configured."
+    doLast {
+        if (!hasReleaseSigning) {
+            throw new GradleException(
+                "Release signing is not configured. Set AHM_RELEASE_STORE_FILE, " +
+                "AHM_RELEASE_STORE_PASSWORD, AHM_RELEASE_KEY_ALIAS and " +
+                "AHM_RELEASE_KEY_PASSWORD in the local environment or CI secrets."
+            )
+        }
+        if (!file(releaseStoreFile).isFile()) {
+            throw new GradleException("AHM release keystore file does not exist.")
+        }
+    }
+}
+
+tasks.configureEach { task ->
+    if (task.name == "assembleRelease" || task.name == "bundleRelease") {
+        task.dependsOn("verifyReleaseSigning")
+    }
+}
+
+dependencies {
+    testImplementation "junit:junit:4.13.2"
 }

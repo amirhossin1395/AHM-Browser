@@ -1,0 +1,54 @@
+import("//build/config/win/console_app.gni")
+import("//build/config/win/manifest.gni")
+
+# AHM's native Chromium launch target. The launch lifecycle is still a
+# transitional Content Shell bootstrap. AHM owns the profile/tab orchestration
+# layer, but the profile-context factory and native window embedder are pending.
+executable("ahm_chromium_bootstrap") {
+  testonly = true
+  sources = [
+    "main.cc",
+    "profile_manager.cc",
+    "profile_manager.h",
+    "profile_context.cc",
+    "profile_context.h",
+    "web_contents_tabs.cc",
+    "web_contents_tabs.h",
+  ]
+
+  deps = [
+    "//content/shell:content_shell_app",
+    "//content/shell:content_shell_lib",
+    "//content/shell:pak",
+    "//content/public/app",
+    "//content/public/browser",
+    "//ui/base",
+  ]
+
+  data_deps = [
+    "//tools/v8_context_snapshot",
+  ]
+
+  if (is_win) {
+    deps += [
+      "//build/win:default_exe_manifest",
+      "//sandbox",
+    ]
+    if (win_console_app) {
+      defines = [ "WIN_CONSOLE_APP" ]
+    } else {
+      configs -= [ "//build/config/win:console" ]
+      configs += [ "//build/config/win:windowed" ]
+    }
+    configs += [ "//build/config/win:delayloads" ]
+    data_deps += [ "//third_party/crashpad/crashpad/handler:crashpad_handler" ]
+    ldflags = [ "/STACK:0x800000" ]
+  }
+
+  if (is_linux) {
+    data_deps += [ "//components/crash/core/app:chrome_crashpad_handler" ]
+    if (!is_component_build) {
+      configs += [ "//build/config/gcc:rpath_for_built_shared_libraries" ]
+    }
+  }
+}

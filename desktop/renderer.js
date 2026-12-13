@@ -720,6 +720,8 @@ const downloadsStatus = document.getElementById("downloads-status");
 const downloadRecords = new Map();
 
 function renderDownloadRecord(data) {
+  const current = downloadRecords.get(data.id);
+  if (current && Date.parse(current.updatedAt || 0) > Date.parse(data.updatedAt || 0)) return;
   downloadRecords.set(data.id, data);
   const existing = document.getElementById("download-" + data.id);
   const item = existing || document.createElement("li");
@@ -756,6 +758,21 @@ function renderDownloadRecord(data) {
   downloadsStatus.textContent = downloadRecords.size + " دریافت در این نشست ثبت شده است.";
 }
 window.ahmBrowser.downloads.onUpdate(renderDownloadRecord);
+window.ahmBrowser.downloads.list().then(records => {
+  for (const record of [...records].reverse()) renderDownloadRecord(record);
+}).catch(() => {
+  downloadsStatus.textContent = "خواندن تاریخچهٔ دریافت‌ها ناموفق بود.";
+});
+document.getElementById("clear-downloads").addEventListener("click", async () => {
+  try {
+    await window.ahmBrowser.downloads.clear();
+    downloadRecords.clear();
+    downloadsList.replaceChildren();
+    downloadsStatus.textContent = "تاریخچهٔ دریافت‌ها پاک شد.";
+  } catch (error) {
+    downloadsStatus.textContent = "پاک‌کردن تاریخچه ناموفق بود: " + error.message;
+  }
+});
 document.getElementById("downloads-button").addEventListener("click", () => {
   panel.hidden = true;
   dataPanel.hidden = true;
@@ -765,3 +782,160 @@ document.getElementById("downloads-button").addEventListener("click", () => {
   downloadsPanel.hidden = !downloadsPanel.hidden;
 });
 document.getElementById("close-downloads").addEventListener("click", () => { downloadsPanel.hidden = true; });
+
+
+const accountPanel = document.getElementById("account-panel");
+const accountSignedOut = document.getElementById("account-signed-out");
+const accountSignedIn = document.getElementById("account-signed-in");
+const accountStatus = document.getElementById("account-status");
+const accountIdentity = document.getElementById("account-identity");
+
+function setAccountStatus(message, isError = false) {
+  accountStatus.textContent = message;
+  accountStatus.dataset.state = isError ? "error" : "ok";
+}
+
+function renderAccountState(state) {
+  const authenticated = !!state?.authenticated && !!state.account;
+  accountSignedOut.hidden = authenticated;
+  accountSignedIn.hidden = !authenticated;
+  if (authenticated) {
+    const account = state.account;
+    const methods = Array.isArray(account.authMethods) ? account.authMethods.join("، ") : "";
+    accountIdentity.textContent = "واردشده با نام کاربری: " + (account.login || account.username || "حساب AHM") +
+      (methods ? " · روش‌های ورود: " + methods : "");
+    document.getElementById("account-delete-confirm").placeholder = account.login || "";
+  } else {
+    accountIdentity.textContent = "";
+    document.getElementById("account-delete-confirm").value = "";
+  }
+}
+
+async function refreshAccountState() {
+  try {
+    const state = await window.ahmBrowser.account.me();
+    renderAccountState(state);
+    return state;
+  } catch (error) {
+    renderAccountState({ authenticated: false });
+    setAccountStatus("دریافت وضعیت حساب ناموفق بود: " + error.message, true);
+    return null;
+  }
+}
+
+function openAccountPanel() {
+  panel.hidden = true;
+  dataPanel.hidden = true;
+  vaultPanel.hidden = true;
+  shieldPanel.hidden = true;
+  readerPanel.hidden = true;
+  downloadsPanel.hidden = true;
+  accountPanel.hidden = !accountPanel.hidden;
+  if (!accountPanel.hidden) void refreshAccountState();
+}
+
+document.getElementById("account-button").addEventListener("click", openAccountPanel);
+document.getElementById("close-account").addEventListener("click", () => { accountPanel.hidden = true; });
+
+document.getElementById("account-login").addEventListener("click", async () => {
+  const username = document.getElementById("account-username").value.trim();
+  const password = document.getElementById("account-password").value;
+  setAccountStatus("در حال ورود...");
+  try {
+    const state = await window.ahmBrowser.account.login({ username, password });
+    renderAccountState(state);
+    document.getElementById("account-password").value = "";
+    setAccountStatus("ورود به حساب با موفقیت انجام شد.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-register").addEventListener("click", async () => {
+  const username = document.getElementById("account-username").value.trim();
+  const password = document.getElementById("account-password").value;
+  setAccountStatus("در حال ساخت حساب...");
+  try {
+    const state = await window.ahmBrowser.account.register({ username, password });
+    renderAccountState(state);
+    document.getElementById("account-password").value = "";
+    setAccountStatus("حساب AHM ساخته شد.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-github-login").addEventListener("click", async () => {
+  setAccountStatus("پنجرهٔ امن GitHub در حال بازشدن است...");
+  try {
+    const state = await window.ahmBrowser.account.github("login");
+    renderAccountState(state);
+    setAccountStatus("ورود با GitHub موفق بود.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-github-link").addEventListener("click", async () => {
+  setAccountStatus("برای پیوند حساب، پنجرهٔ امن GitHub باز می‌شود...");
+  try {
+    const state = await window.ahmBrowser.account.github("link");
+    renderAccountState(state);
+    setAccountStatus("حساب GitHub به حساب AHM پیوند خورد.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-password-change").addEventListener("submit", async event => {
+  event.preventDefault();
+  const currentPassword = document.getElementById("account-current-password").value;
+  const newPassword = document.getElementById("account-new-password").value;
+  setAccountStatus("در حال تغییر گذرواژه...");
+  try {
+    await window.ahmBrowser.account.changePassword({ currentPassword, newPassword });
+    document.getElementById("account-current-password").value = "";
+    document.getElementById("account-new-password").value = "";
+    setAccountStatus("گذرواژه تغییر کرد و نشست‌های قبلی باطل شدند.");
+    await refreshAccountState();
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-logout").addEventListener("click", async () => {
+  setAccountStatus("در حال خروج...");
+  try {
+    await window.ahmBrowser.account.logout();
+    renderAccountState({ authenticated: false });
+    setAccountStatus("از حساب خارج شدی.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-logout-all").addEventListener("click", async () => {
+  setAccountStatus("در حال ابطال همهٔ نشست‌ها...");
+  try {
+    await window.ahmBrowser.account.logoutAll();
+    renderAccountState({ authenticated: false });
+    setAccountStatus("همهٔ نشست‌های حساب باطل شدند.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+document.getElementById("account-delete").addEventListener("click", async () => {
+  const username = document.getElementById("account-delete-confirm").value.trim();
+  if (!username || !window.confirm("حساب AHM و تمام داده‌های همگام‌سازی ابری حذف شوند؟ این کار برگشت‌پذیر نیست.")) return;
+  setAccountStatus("در حال حذف حساب و داده‌های ابری...");
+  try {
+    await window.ahmBrowser.account.delete(username);
+    renderAccountState({ authenticated: false });
+    setAccountStatus("حساب و داده‌های ابری حذف شدند.");
+  } catch (error) {
+    setAccountStatus(error.message, true);
+  }
+});
+
+void refreshAccountState();

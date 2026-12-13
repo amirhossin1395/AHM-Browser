@@ -139,25 +139,16 @@ class PrivateBrowserActivity : Activity() {
     }
 
     private fun navigate() {
-        val raw = address.text.toString().trim()
-        if (raw.isEmpty()) return
-        val target = when {
-            raw.startsWith("https://", true) -> raw
-            raw.startsWith("http://", true) -> "https://" + raw.substringAfter("://")
-            DOMAIN_PATTERN.matches(raw) -> "https://" + raw
-            else -> "https://www.google.com/search?q=" + Uri.encode(raw)
-        }
-        if (!isAllowedHttps(target)) {
-            Toast.makeText(this, "فقط HTTPS مجاز است.", Toast.LENGTH_SHORT).show()
+        val target = BrowserUrlPolicy.normalizeInput(address.text.toString())
+        if (target == null) {
+            Toast.makeText(this, "نشانی واردشده معتبر نیست.", Toast.LENGTH_SHORT).show()
             return
         }
+        address.setText(target)
         privateWebView?.loadUrl(target)
     }
 
-    private fun isAllowedHttps(raw: String): Boolean = try {
-        val uri = Uri.parse(raw)
-        uri.scheme.equals("https", true) && !uri.host.isNullOrBlank() && uri.userInfo == null
-    } catch (_: Exception) { false }
+    private fun isAllowedHttps(raw: String): Boolean = BrowserUrlPolicy.isAllowedHttps(raw)
 
     private fun clearPrivateData(clearView: Boolean = true, after: () -> Unit = {}) {
         val cookies = CookieManager.getInstance()
@@ -193,6 +184,5 @@ class PrivateBrowserActivity : Activity() {
     companion object {
         private var privateDataDirectoryConfigured = false
         private const val HOME_URL = "https://www.google.com"
-        private val DOMAIN_PATTERN = Regex("(?i)^[\\w-]+(\\.[\\w-]+)+([/:?#].*)?$")
     }
 }
