@@ -31,6 +31,7 @@ function sanitizeDownloadRecord(input) {
 
 function normalizeDownloadHistory(input, limit = 100) {
   if (!Array.isArray(input)) return [];
+  const safeLimit = Number.isFinite(limit) ? Math.max(1, Math.min(500, Math.floor(limit))) : 100;
   const seen = new Set();
   const result = [];
   for (const raw of input) {
@@ -38,7 +39,7 @@ function normalizeDownloadHistory(input, limit = 100) {
     if (!record || seen.has(record.id)) continue;
     seen.add(record.id);
     result.push(record);
-    if (result.length >= Math.max(1, Math.min(500, limit))) break;
+    if (result.length >= safeLimit) break;
   }
   return result;
 }
