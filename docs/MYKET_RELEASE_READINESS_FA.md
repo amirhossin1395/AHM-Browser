@@ -10,9 +10,11 @@
 - نسخهٔ نمایشی: `1.0.1`
 - حداقل Android: API 30
 - compileSdk و targetSdk فعلی: API 37
+- Android Gradle Plugin: 8.9.4؛ مطابق حداقل نسخهٔ اعلام‌شده در راهنمای Android 17
 - موتور فعلی Android: Android System WebView؛ نه native Chromium embedder مستقل AHM
 - مجوز اعلام‌شده در Manifest: INTERNET
 - خروجی انتشار و امضای نهایی: هنوز ساخته و تأیید نشده است.
+- workflow اعتبارسنجی Android: تست واحد و APK آزمایشی Debug را می‌سازد؛ این artifact برای انتشار مایکت نیست.
 
 ## کارهای آماده‌سازی که در مخزن انجام شده‌اند
 
