@@ -720,6 +720,8 @@ const downloadsStatus = document.getElementById("downloads-status");
 const downloadRecords = new Map();
 
 function renderDownloadRecord(data) {
+  const current = downloadRecords.get(data.id);
+  if (current && Date.parse(current.updatedAt || 0) > Date.parse(data.updatedAt || 0)) return;
   downloadRecords.set(data.id, data);
   const existing = document.getElementById("download-" + data.id);
   const item = existing || document.createElement("li");
