@@ -5,7 +5,7 @@
 
 ## وضعیت واقعی
 - کد C++20 موجود، قرارداد اولیهٔ میزبان موتور و سیاست URL است، نه موتور رندر.
-- پوشهٔ `engine/chromium/` اکنون نسخهٔ دقیق Chromium را pin می‌کند و اسکریپت دریافت سورس و ساخت native Content Shell برای Linux، Windows و Android ARM64 دارد.
+- پوشهٔ `engine/chromium/` نسخهٔ دقیق Chromium را pin می‌کند. Linux و Windows اکنون هدف بومی `ahm_chromium_bootstrap` را می‌سازند؛ Android هنوز Content Shell APK می‌سازد.
 - Content Shell فقط اثبات اولیهٔ ساخت و اجرای Blink/V8/Chromium است؛ هنوز مرورگر نهایی AHM یا embedder اختصاصی محصول نیست.
 - دسکتاپ فعلی همچنان از Electron و Chromium همراه آن استفاده می‌کند.
 - Android فعلی همچنان از Android System WebView استفاده می‌کند تا زمانی که APK مبتنی بر Chromium بومی ساخته و روی دستگاه آزموده شود.
@@ -41,8 +41,8 @@ bash engine/chromium/build-android.sh
 
 ## گام‌های بعدی
 1. اجرای واقعی buildهای Content Shell روی ماشین‌های Linux، Windows و Android.
-2. ساخت embedder اختصاصی AHM با Content API و اتصال به API مشترک C++.
-3. اتصال UI، تب‌ها، پروفایل‌ها، دانلود، مجوزها و ذخیره‌سازی به embedder.
+2. جایگزینی ShellMainDelegate در bootstrap با AHMContentMainDelegate و AHMContentBrowserClient اختصاصی.
+3. ایجاد WebContents و BrowserContext اختصاصی و اتصال UI، تب‌ها، پروفایل‌ها، دانلود، مجوزها و ذخیره‌سازی.
 4. جایگزینی WebView سیستم در Android با build بومی Chromium.
 5. فعال‌سازی و آزمون sandbox، Site Isolation، TLS و به‌روزرسانی‌های امنیتی.
 6. آزمون سازگاری وب، عملکرد، مصرف حافظه و پایداری پیش از انتشار.
