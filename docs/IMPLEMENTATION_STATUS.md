@@ -122,3 +122,13 @@ Copyright © 2026 AHM
 - `engine/chromium/README.md` اصلاح شد تا خروجی هر پلتفرم را دقیق تفکیک کند: Linux/Windows هدف آزمایشی `ahm_chromium_bootstrap` وابسته به Content Shell و Android خروجی upstream با نام `ContentShell.apk` است.
 - `engine/README.md` اصلاح شد تا صریحاً اعلام کند C++20 فعلی backend رندر نیست، Android همچنان System WebView دارد و موتور مستقل محصولی AHM هنوز ساخته نشده است.
 - هیچ‌یک از این تغییرات ادعای تکمیل موتور یا انتشار محصول ندارند؛ هدف جلوگیری از برداشت اشتباه دربارهٔ خروجی‌های smoke-test است.
+
+
+
+## خط لولهٔ امضای انتشار Android در ۱۳ دسامبر ۲۰۲۶
+
+- workflow دستی `.github/workflows/android-signed-release.yml` اضافه شد. این workflow فقط با اجرای دستی از Actions شروع می‌شود، کلید را از GitHub Actions Secrets می‌خواند، APK و AAB نوع Release را می‌سازد و امضای APK را با `apksigner verify` بررسی می‌کند.
+- راهنمای تنظیم امن رازها در `docs/ANDROID_RELEASE_SIGNING.md` ثبت شد.
+- workflow چهار secret لازم دارد: `AHM_RELEASE_KEYSTORE_BASE64`، `AHM_RELEASE_STORE_PASSWORD`، `AHM_RELEASE_KEY_ALIAS` و `AHM_RELEASE_KEY_PASSWORD`. هیچ کلید یا رمزی در مخزن قرار نگرفته است.
+- این workflow هنوز اجرا نشده است؛ تا زمانی که مالک مخزن این چهار secret را در GitHub تنظیم نکند، APK/AAB امضاشده‌ای تولید نشده است. ابزار اتصال فعلی امکان ثبت secretهای مخزن را ندارد و نباید مقادیر خصوصی در گفتگو فرستاده شوند.
+- خروجی workflow فقط artifact است و انتشار خودکار در GitHub Releases یا فروشگاه انجام نمی‌دهد.
