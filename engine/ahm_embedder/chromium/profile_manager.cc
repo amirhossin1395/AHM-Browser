@@ -5,9 +5,12 @@
 #include <utility>
 
 #include "content/public/browser/browser_context.h"
+#include "profile_context.h"
 #include "url/gurl.h"
 
 namespace ahm {
+
+ProfileManager::ProfileManager() : ProfileManager(CreateAHMProfileContext) {}
 
 ProfileManager::ProfileManager(ProfileContextFactory factory)
     : factory_(std::move(factory)) {}
