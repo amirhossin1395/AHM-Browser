@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - "android/**"
+      - "desktop/**"
       - "internal/**"
       - "services/**"
       - "cloudflare/**"
