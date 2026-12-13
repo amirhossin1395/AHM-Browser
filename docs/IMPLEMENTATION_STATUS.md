@@ -45,15 +45,17 @@ Copyright © 2026 AHM
 | قابلیت | وضعیت |
 |---|---|
 | C++20 engine facade و مدیریت تب مستقل از UI | پیاده‌سازی شده و تست‌های پایه دارد؛ هنوز renderer یا backend رندر واقعی ندارد |
-| اعتبارسنجی authority/host/port در سیاست URL بومی | پیاده‌سازی و تست شده؛ CI لینوکس و ویندوز در اجرای اخیر موفق شده‌اند |
+| اعتبارسنجی authority/host/port در سیاست URL بومی | پیاده‌سازی و تست شده؛ CI لینوکس و ویندوز در اجرای قبلی موفق شده‌اند |
 | parser صفحات داخلی ahmprotocol:// | پیاده‌سازی Go و C++ و تست‌های پایه موجود |
 | ثبت handler داخلی در Chromium Content | انجام نشده |
 | Chromium Content bootstrap بومی Linux/Windows | هدف GN و ContentMain executable اضافه شده؛ ساخت کامل Chromium هنوز اجرا و خروجی بررسی نشده است |
 | AHMContentMainDelegate / AHMContentBrowserClient اولیه | پیاده‌سازی شده؛ به ShellMainDelegate و ShellContentBrowserClient وابسته است و فعلاً User-Agent را سفارشی می‌کند |
-| WebContents مستقل برای هر تب | کلاس مالکیت WebContents برای هر تب اضافه شده؛ هنوز با Chromium قفل‌شده کامپایل/اجرا و به UI وصل نشده است |
-| BrowserContext و پروفایل اختصاصی AHM | انجام نشده؛ context فعلی از Content Shell می‌آید |
+| WebContents مستقل برای هر تب | کلاس مدیریت WebContents، پروفایل تب و ناوبری HTTP(S) اضافه شده؛ هنوز با Chromium قفل‌شده کامپایل/اجرا و به UI وصل نشده است |
+| BrowserContext مستقل AHM | کلاس AHMProfileContext با مسیر دائمی و مسیر موقت private اضافه شده؛ هنوز با Chromium قفل‌شده کامپایل/اجرا و از BrowserMainParts ساخته نمی‌شود |
+| مدیریت پروفایل | ProfileManager با factory تزریقی، مالکیت context، جداسازی مسیرهای دائمی و ترتیب shutdown اضافه شده؛ اتصال به چرخهٔ عمر مرورگر باقی است |
+| delegateهای permission، download، SSL state و zoom | هنوز پیاده‌سازی نشده‌اند؛ سرویس‌های اختیاری context فعلاً nullptr هستند |
 | اتصال پنجرهٔ بومی و رابط AHM به WebContents | انجام نشده |
-| Chromium Content embedder مستقل AHM | انجام نشده؛ BrowserMainParts، BrowserContext، پنجره و چرخهٔ عمر مستقل لازم‌اند |
+| Chromium Content embedder مستقل AHM | انجام نشده؛ BrowserMainParts و چرخهٔ عمر مستقل لازم‌اند |
 | تست sandbox، Site Isolation و GPU روی هر پلتفرم | انجام نشده |
 
 ## حساب و همگام‌سازی
@@ -71,24 +73,24 @@ Copyright © 2026 AHM
 ## CI و آزمون سازگاری
 
 - workflow اندروید برای کامپایل با Android SDK 37 تنظیم شده است.
-- در اجرای اخیر هستهٔ C++ روی Linux و Windows موفق شده است.
-- اجرای اخیر Android API 37، تست‌های Go و بررسی syntax مربوط به Worker موفق شده‌اند.
-- چهار تست تاریخچهٔ دانلود دسکتاپ در همان اجرای CI شکست خوردند؛ fixture تست شناسهٔ رکورد را مقداردهی نمی‌کرد. این fixture اصلاح شده و اجرای تازهٔ CI باید نتیجه را تأیید کند.
-- workflow هستهٔ C++، اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
-- کلاس WebContentsTabs اضافه شده، اما هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده است.
+- اجرای قبلی هستهٔ C++ روی Linux و Windows موفق شده است.
+- در اجرای اخیر، تست‌های دسکتاپ برای اصلاح fixture تاریخچهٔ دانلود سبز شده‌اند.
+- workflow هستهٔ C++ اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
+- CI جدید مربوط به تغییرات ProfileContext و ProfileManager در حال اجرا است؛ نتیجهٔ آن هنوز تأیید نشده است.
+- کلاس‌های WebContentsTabs، AHMProfileContext و ProfileManager هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده‌اند.
 - موفقیت کامپایل API 37 سازگاری نصب و اجرای واقعی روی تمام نسخه‌های Android 11 تا 17 را ثابت نمی‌کند.
-- ماتریس آزمون runtime باید روی APIهای 30، 31، 32، 33، 34، 35، 36 و 37 و چند دستگاه/اندازهٔ صفحه اجرا شود.
-- نتیجهٔ CI مربوط به commit جدید باید پس از اجرا بررسی شود؛ نتیجهٔ اجرای قبلی، اثبات وضعیت commit جدید نیست.
+- ماتریس آزمون runtime باید روی APIهای 30 تا 37 و چند دستگاه/اندازهٔ صفحه اجرا شود.
 
 ## موانع انتشار عمومی
 
 - ساخت کامل Chromium و اجرای target بومی روی Linux و Windows.
-- پیاده‌سازی BrowserContext و ProfileManager اختصاصی AHM و آزمون جداسازی داده‌ها.
+- ایجاد ProfileManager از BrowserMainParts و تست جداسازی واقعی داده‌ها.
 - اتصال WebContents به پنجره و رابط کاربری AHM.
+- پیاده‌سازی delegateهای مجوز، دانلود، SSL و سایر سرویس‌های لازم.
 - پیاده‌سازی و آزمون رمزگذاری سمت کلاینت و تعارض‌های sync.
 - آزمون runtime روی Android 11 تا 17 و سازگاری پنجره‌های بزرگ Android 17.
 - تست فیزیکی Android، امضای release و بررسی artifact.
 - تست سازگاری وب، دسترس‌پذیری، عملکرد و ممیزی مستقل امنیت.
 - انتشار سیاست حریم خصوصی نهایی و تکمیل اطلاعات فروشگاه‌ها.
 
-تا عبور از این موارد، AHM Browser یک پروژهٔ فعال در حال توسعه است و نباید به‌عنوان مرورگر نهایی، کاملاً امن یا تأییدشدهٔ کافه‌بازار/مایکت معرفی شود.
+تا عبور از این موارد، AHM Browser یک پروژهٔ فعال در حال توسعه است و نباید به‌عنوان مرورگر نهایی، کاملاً امن یا تأییدشدهٔ فروشگاه‌ها معرفی شود.
