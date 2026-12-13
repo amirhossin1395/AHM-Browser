@@ -25,7 +25,7 @@ Copyright © 2026 AHM
 | محدودهٔ سازگاری هدف | Android 11 تا 17؛ نیازمند آزمون runtime روی APIهای 30 تا 37 |
 | ساخت Debug با API 37 | در commit `d4fb491` ساخت Debug و تست واحد Android API 37 موفق شدند و artifact آزمایشی APK با نام `ahm-browser-android-debug-qa` تولید شد |
 | دریافت لینک HTTP/HTTPS و ارتقای HTTP به HTTPS | اضافه شده؛ سیاست مشترک اعتبارسنجی URL برای حالت عادی و خصوصی با تست‌های JUnit اضافه شده است |
-| نشانک‌ها و تاریخچهٔ محلی | لایهٔ SQLite و رابط اولیه اضافه شده؛ بیلد CI commit جدید در حال بررسی است |
+| نشانک‌ها و تاریخچهٔ محلی | لایهٔ SQLite و رابط اولیه اضافه شده؛ کامپایل Debug اندروید روی commit `2b10066` در CI موفق شد؛ آزمون runtime و دستگاه واقعی باقی است |
 | حالت خصوصی | Activity و فرایند جدا با WebView data directory مجزا اضافه شده؛ آزمون runtime باقی است |
 | مرور وب، Reader، ترجمه و PiP | پیاده‌سازی پایه موجود |
 | کنترل مجوزها و خطای گواهی TLS | تنظیم شده؛ نیازمند تست دستگاه واقعی |
@@ -78,7 +78,7 @@ Copyright © 2026 AHM
 - اجرای قبلی هستهٔ C++ روی Linux و Windows موفق شده است.
 - در اجرای commit `615d905`، تست‌های دسکتاپ، Go، Worker، Android API 37 و هستهٔ C++ روی Linux و Windows سبز شدند.
 - workflow هستهٔ C++ اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
-- CI جدید مربوط به تغییرات ProfileContext و ProfileManager در حال اجرا است؛ نتیجهٔ آن هنوز تأیید نشده است.
+- اجرای CI روی HEAD شاخه، commit `2b10066`، در runهای `49075901208` و `49075901204` موفق شد: Worker، Android API 37 Debug compile، Go، Desktop و C++20 روی Windows/Linux همگی سبز شدند. این اجرا همچنان full Chromium checkout یا build هدف `ahm_chromium_bootstrap` را انجام نمی‌دهد؛ بنابراین موفقیت آن، تأیید embedder نیست.
 - کلاس‌های WebContentsTabs، AHMProfileContext و ProfileManager هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده‌اند.
 - موفقیت کامپایل API 37 سازگاری نصب و اجرای واقعی روی تمام نسخه‌های Android 11 تا 17 را ثابت نمی‌کند.
 - ماتریس آزمون runtime باید روی APIهای 30 تا 37 و چند دستگاه/اندازهٔ صفحه اجرا شود.
