@@ -45,13 +45,15 @@ Copyright © 2026 AHM
 | قابلیت | وضعیت |
 |---|---|
 | C++20 engine facade و مدیریت تب مستقل از UI | پیاده‌سازی شده و تست‌های پایه دارد؛ هنوز renderer یا backend رندر واقعی ندارد |
-| اعتبارسنجی authority/host/port در سیاست URL بومی | پیاده‌سازی و تست شده؛ CI لینوکس موفق و CI ویندوز در حال بررسی است |
+| اعتبارسنجی authority/host/port در سیاست URL بومی | پیاده‌سازی و تست شده؛ CI لینوکس و ویندوز در اجرای اخیر موفق شده‌اند |
 | parser صفحات داخلی ahmprotocol:// | پیاده‌سازی Go و C++ و تست‌های پایه موجود |
 | ثبت handler داخلی در Chromium Content | انجام نشده |
-| Chromium Content bootstrap بومی Linux/Windows | هدف GN و ContentMain executable اضافه شده؛ هنوز build واقعی Chromium اجرا و خروجی بررسی نشده است | 
+| Chromium Content bootstrap بومی Linux/Windows | هدف GN و ContentMain executable اضافه شده؛ ساخت کامل Chromium هنوز اجرا و خروجی بررسی نشده است |
 | AHMContentMainDelegate / AHMContentBrowserClient اولیه | پیاده‌سازی شده؛ به ShellMainDelegate و ShellContentBrowserClient وابسته است و فعلاً User-Agent را سفارشی می‌کند |
-| Chromium Content embedder مستقل AHM | انجام نشده؛ BrowserMainParts، BrowserContext، WebContents و پنجرهٔ native اختصاصی هنوز لازم‌اند |
-| WebContents واقعی برای هر تب | انجام نشده |
+| WebContents مستقل برای هر تب | کلاس مالکیت WebContents برای هر تب اضافه شده؛ هنوز با Chromium قفل‌شده کامپایل/اجرا و به UI وصل نشده است |
+| BrowserContext و پروفایل اختصاصی AHM | انجام نشده؛ context فعلی از Content Shell می‌آید |
+| اتصال پنجرهٔ بومی و رابط AHM به WebContents | انجام نشده |
+| Chromium Content embedder مستقل AHM | انجام نشده؛ BrowserMainParts، BrowserContext، پنجره و چرخهٔ عمر مستقل لازم‌اند |
 | تست sandbox، Site Isolation و GPU روی هر پلتفرم | انجام نشده |
 
 ## حساب و همگام‌سازی
@@ -68,21 +70,22 @@ Copyright © 2026 AHM
 
 ## CI و آزمون سازگاری
 
-- workflow اندروید اکنون برای کامپایل با Android SDK 37 تنظیم شده است.
-- اجرای CI برای commit `039c0fb` موفق بوده است: ساخت Android API 37 و JUnit، تست‌های Go، بررسی Worker و تست‌های دسکتاپ؛ workflow هستهٔ C++ نیز روی Linux و Windows موفق شده است.
-- هدف بومی Chromium با نام `ahm_chromium_bootstrap` و delegate/client اولیهٔ AHM اضافه شده‌اند؛ هنوز به دلیل نیاز به دریافت و build کامل سورس Chromium روی ماشین توسعه، build اجرایی آن تأیید نشده است.
-- تاریخچهٔ دانلود دسکتاپ به‌صورت محلی و محدود به ۱۰۰ رکورد ذخیره می‌شود؛ URL منبع دانلود یا headerها در تاریخچه نگهداری نمی‌شوند. تست‌های واحد مربوط به پاک‌سازی داده و سقف تاریخچه اضافه شده‌اند.
-- بیلد Android API 37 و تست‌های JUnit برای commit پیشین `ddded778` موفق شده‌اند؛ تغییرات جدید سیاست URL در اجرای CI مربوط به HEAD فعلی دوباره بررسی می‌شوند.
-- تست‌های اعتبارسنجی URL در C++ روی Linux موفق شده‌اند؛ اجرای MSVC روی Windows هنوز در حال بررسی است.
+- workflow اندروید برای کامپایل با Android SDK 37 تنظیم شده است.
+- در اجرای اخیر هستهٔ C++ روی Linux و Windows موفق شده است.
+- اجرای اخیر Android API 37، تست‌های Go و بررسی syntax مربوط به Worker موفق شده‌اند.
+- چهار تست تاریخچهٔ دانلود دسکتاپ در همان اجرای CI شکست خوردند؛ fixture تست شناسهٔ رکورد را مقداردهی نمی‌کرد. این fixture اصلاح شده و اجرای تازهٔ CI باید نتیجه را تأیید کند.
+- workflow هستهٔ C++، اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
+- کلاس WebContentsTabs اضافه شده، اما هنوز با revision قفل‌شدهٔ Chromium کامپایل نشده است.
 - موفقیت کامپایل API 37 سازگاری نصب و اجرای واقعی روی تمام نسخه‌های Android 11 تا 17 را ثابت نمی‌کند.
 - ماتریس آزمون runtime باید روی APIهای 30، 31، 32، 33، 34، 35، 36 و 37 و چند دستگاه/اندازهٔ صفحه اجرا شود.
 - نتیجهٔ CI مربوط به commit جدید باید پس از اجرا بررسی شود؛ نتیجهٔ اجرای قبلی، اثبات وضعیت commit جدید نیست.
 
 ## موانع انتشار عمومی
 
-- انتشار کنترل‌شدهٔ Worker جدید پس از backup و staging.
+- ساخت کامل Chromium و اجرای target بومی روی Linux و Windows.
+- پیاده‌سازی BrowserContext و ProfileManager اختصاصی AHM و آزمون جداسازی داده‌ها.
+- اتصال WebContents به پنجره و رابط کاربری AHM.
 - پیاده‌سازی و آزمون رمزگذاری سمت کلاینت و تعارض‌های sync.
-- اتصال UI به Chromium Content و جایگزینی WebView اندروید.
 - آزمون runtime روی Android 11 تا 17 و سازگاری پنجره‌های بزرگ Android 17.
 - تست فیزیکی Android، امضای release و بررسی artifact.
 - تست سازگاری وب، دسترس‌پذیری، عملکرد و ممیزی مستقل امنیت.
