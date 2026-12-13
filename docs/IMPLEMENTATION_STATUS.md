@@ -23,7 +23,7 @@ Copyright © 2026 AHM
 | حداقل نسخه | Android 11 / API 30 (minSdk 30) |
 | نسخهٔ کامپایل و هدف رفتاری | Android 17 / API 37 (compileSdk 37, targetSdk 37) |
 | محدودهٔ سازگاری هدف | Android 11 تا 17؛ نیازمند آزمون runtime روی APIهای 30 تا 37 |
-| ساخت Debug با API 37 | یک اجرای CI قبلی موفق بوده؛ اجرای commit `120178d` در مرحلهٔ Checkout به‌علت نبودن مرجع موقت PR شکست خورد؛ workflow اکنون به‌جای git checkout از آرشیو رسمی GitHub برای دریافت SHA دقیق head استفاده می‌کند تا با قالب SHA-256 مخزن سازگار باشد؛ اجرای تازه هنوز باید تأیید شود |
+| ساخت Debug با API 37 | در commit `d4fb491` ساخت Debug و تست واحد Android API 37 موفق شدند و artifact آزمایشی APK با نام `ahm-browser-android-debug-qa` تولید شد |
 | دریافت لینک HTTP/HTTPS و ارتقای HTTP به HTTPS | اضافه شده؛ سیاست مشترک اعتبارسنجی URL برای حالت عادی و خصوصی با تست‌های JUnit اضافه شده است |
 | نشانک‌ها و تاریخچهٔ محلی | لایهٔ SQLite و رابط اولیه اضافه شده؛ بیلد CI commit جدید در حال بررسی است |
 | حالت خصوصی | Activity و فرایند جدا با WebView data directory مجزا اضافه شده؛ آزمون runtime باقی است |
@@ -73,8 +73,8 @@ Copyright © 2026 AHM
 ## CI و آزمون سازگاری
 
 - workflow اندروید برای کامپایل با Android SDK 37 تنظیم شده است؛ سورس را از آرشیو رسمی GitHub و با SHA دقیق head می‌گیرد تا با قالب SHA-256 مخزن سازگار باشد.
-- اجرای Android validation روی commit `120178d` در مرحلهٔ Checkout شکست خورد و اصلاً به نصب SDK یا Gradle نرسید؛ workflow سپس برای سازگاری با قالب SHA-256 مخزن به دریافت آرشیو رسمی GitHub تغییر یافت. در commit `615d905` هر چهار job کیفیت شامل Android API 37، Go، Desktop و Worker موفق شدند و اجرای موتور C++ نیز روی Linux و Windows موفق بود.
-- workflow کیفیت اکنون APK آزمایشی Debug را به‌عنوان artifact با نگهداری ۷ روزه بارگذاری می‌کند؛ این artifact فقط برای QA است و خروجی Release یا مایکت نیست.
+- اجرای Android validation روی commit `120178d` در مرحلهٔ Checkout شکست خورد و اصلاً به نصب SDK یا Gradle نرسید؛ workflow سپس برای سازگاری با قالب SHA-256 مخزن به دریافت آرشیو رسمی GitHub تغییر یافت. در commit `d4fb491` هر چهار job کیفیت شامل Android API 37، Go، Desktop و Worker موفق شدند؛ اجرای موتور C++ نیز روی Linux و Windows موفق بود.
+- workflow کیفیت APK آزمایشی Debug را با نام `ahm-browser-android-debug-qa` و مهلت نگهداری ۷ روزه بارگذاری کرد (artifact run `49075710946`، تا ۲۰ دسامبر ۲۰۲۶). این فایل فقط برای QA است و خروجی Release یا مایکت نیست.
 - اجرای قبلی هستهٔ C++ روی Linux و Windows موفق شده است.
 - در اجرای commit `615d905`، تست‌های دسکتاپ، Go، Worker، Android API 37 و هستهٔ C++ روی Linux و Windows سبز شدند.
 - workflow هستهٔ C++ اسکریپت‌های Chromium و تست‌های core را بررسی می‌کند؛ سورس کامل Chromium را دریافت و target بومی را build نمی‌کند.
