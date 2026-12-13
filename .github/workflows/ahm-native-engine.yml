@@ -36,6 +36,12 @@ jobs:
             -o "${RUNNER_TEMP}/ahm-source.tar.gz"
           mkdir -p "${GITHUB_WORKSPACE}"
           tar -xzf "${RUNNER_TEMP}/ahm-source.tar.gz" --strip-components=1 -C "${GITHUB_WORKSPACE}"
+      - name: Validate Chromium bootstrap scripts
+        run: |
+          bash -n engine/chromium/sync.sh
+          bash -n engine/chromium/install-embedder.sh
+          bash -n engine/chromium/build-linux.sh
+          bash -n engine/chromium/build-android.sh
       - name: Configure
         run: cmake -S engine -B build/engine -DCMAKE_BUILD_TYPE=Release
       - name: Compile
