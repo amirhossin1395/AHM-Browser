@@ -30,6 +30,7 @@ AHMProfileContext::~AHMProfileContext() = default;
 
 std::unique_ptr<content::ZoomLevelDelegate>
 AHMProfileContext::CreateZoomLevelDelegate(const base::FilePath& partition_path) {
+  static_cast<void>(partition_path);
   // AHM has not implemented persisted per-origin zoom preferences yet.
   return nullptr;
 }
