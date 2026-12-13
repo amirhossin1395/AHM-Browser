@@ -115,3 +115,10 @@ Copyright © 2026 AHM
 - اجرای guardrails با شناسهٔ `49077422484` نیز موفق بود. این بررسی، syntax اسکریپت‌ها، برچسب‌گذاری صادقانهٔ APK آزمایشی Content Shell، testonly بودن bootstrap وابسته به Content Shell و حضور فایل‌های embedder در GN را کنترل می‌کند.
 - PR شمارهٔ ۵ همچنان باز، Draft و ادغام‌نشده است.
 - این نتایج، موفقیت تست‌های تعریف‌شده در CI را تأیید می‌کنند؛ full Chromium checkout، ساخت GN/Ninja برای AHM embedder، اجرای runtime موتور مستقل، Android embedder/JNI یا APK محصولی AHM را اثبات نمی‌کنند.
+
+
+## اصلاح مستندات معماری موتور در ۱۳ دسامبر ۲۰۲۶
+
+- `engine/chromium/README.md` اصلاح شد تا خروجی هر پلتفرم را دقیق تفکیک کند: Linux/Windows هدف آزمایشی `ahm_chromium_bootstrap` وابسته به Content Shell و Android خروجی upstream با نام `ContentShell.apk` است.
+- `engine/README.md` اصلاح شد تا صریحاً اعلام کند C++20 فعلی backend رندر نیست، Android همچنان System WebView دارد و موتور مستقل محصولی AHM هنوز ساخته نشده است.
+- هیچ‌یک از این تغییرات ادعای تکمیل موتور یا انتشار محصول ندارند؛ هدف جلوگیری از برداشت اشتباه دربارهٔ خروجی‌های smoke-test است.
