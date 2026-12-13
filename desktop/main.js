@@ -83,26 +83,27 @@ function configureSessionSecurity(targetSession) {
 }
 
 async function loadDownloadHistory() {
+  let raw;
   try {
-    const raw = JSON.parse(await fs.readFile(downloadHistoryPath, "utf8"));
-    downloadHistory = normalizeDownloadHistory(raw, 100).map(record => {
-      if (record.state === "progress" || record.state === "awaiting-destination") {
-        return { ...record, state: "interrupted", updatedAt: new Date().toISOString() };
-      }
-      return record;
-    });
-    await persistDownloadHistory();
+    raw = JSON.parse(await fs.readFile(downloadHistoryPath, "utf8"));
   } catch (error) {
-    if (error.code !== "ENOENT") {
-      console.warn("AHM download history could not be loaded.");
-      downloadHistory = [];
-    }
+    if (error.code === "ENOENT") return;
+    console.warn("AHM download history could not be loaded.");
+    return;
   }
+  downloadHistory = normalizeDownloadHistory(raw, 100).map(record => {
+    if (record.state === "progress" || record.state === "awaiting-destination") {
+      return { ...record, state: "interrupted", updatedAt: new Date().toISOString() };
+    }
+    return record;
+  });
+  try { await persistDownloadHistory(); }
+  catch { /* Keep the sanitized in-memory history available for this session. */ }
 }
 
 function persistDownloadHistory() {
   const snapshot = JSON.stringify(normalizeDownloadHistory(downloadHistory, 100), null, 2);
-  downloadHistoryWrite = downloadHistoryWrite.then(async () => {
+  downloadHistoryWrite = downloadHistoryWrite.catch(() => {}).then(async () => {
     await fs.mkdir(path.dirname(downloadHistoryPath), { recursive: true });
     const temporaryPath = downloadHistoryPath + ".tmp";
     await fs.writeFile(temporaryPath, snapshot, { encoding: "utf8", mode: 0o600 });
