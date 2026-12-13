@@ -19,10 +19,11 @@ test("sanitizes records and stores only approved local metadata", () => {
   const clean = sanitizeDownloadRecord(record("download-0001", {
     sourceUrl: "https://private.example/path?token=secret",
     headers: { authorization: "secret" },
+    filename: "../private\\\\report\\u0000.pdf",
     receivedBytes: -5
   }));
   assert.equal(clean.receivedBytes, 0);
-  assert.equal(clean.filename, "report.pdf");
+  assert.equal(clean.filename, "__private_report_.pdf");
   assert.equal("sourceUrl" in clean, false);
   assert.equal("headers" in clean, false);
 });
