@@ -31,6 +31,7 @@ using ProfileContextFactory = std::function<
 // including destruction, must run on Chromium's UI thread.
 class ProfileManager final {
  public:
+  ProfileManager();
   explicit ProfileManager(ProfileContextFactory factory);
   ProfileManager(const ProfileManager&) = delete;
   ProfileManager& operator=(const ProfileManager&) = delete;
