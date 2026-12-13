@@ -37,8 +37,9 @@
 - [x] parser بومی C++ برای routeهای داخلی AHM و تست‌های رد ورودی ناامن
 - [ ] ثبت امن `ahmprotocol://` به‌عنوان handler بومی در Chromium Content
 - [x] ساخت executable bootstrap میزبان با ContentMain و Content Shell delegate (فقط milestone توسعه)
-- [ ] جایگزینی ShellMainDelegate با AHMContentMainDelegate
-- [ ] پیاده‌سازی AHMContentMainDelegate و AHMContentBrowserClient اختصاصی
+- [x] افزودن AHMContentMainDelegate اولیه بر پایهٔ ShellMainDelegate (مرحلهٔ انتقالی؛ هنوز مستقل نیست)
+- [x] افزودن AHMContentBrowserClient اولیه با User-Agent اختصاصی، مبتنی بر ShellContentBrowserClient
+- [ ] پیاده‌سازی کامل AHMContentBrowserClient بدون وابستگی به Content Shell
 - [ ] ثبت lifecycle و shutdown اختصاصی AHM
 - [ ] تست راه‌اندازی و خروج روی Linux و Windows
 - [ ] سبزشدن CI برای parser و core C++ قبل از ادغام
